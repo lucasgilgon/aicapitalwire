@@ -16,6 +16,10 @@ export const site = {
   language: 'en',
   foundedLabel: 'March 2026',
   email: 'giladvisory@proton.me',
+  /** Square mark for Organization.logo. Regenerate with scripts/generate-brand-assets.mjs. */
+  logo: '/images/logo.png',
+  /** Link-preview card for any page that has no image of its own. */
+  ogImage: '/images/og-default.png',
 } as const;
 
 export const author = {

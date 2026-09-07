@@ -38,9 +38,17 @@ export const metadata: Metadata = {
     siteName: site.name,
     locale: site.locale,
     url: site.url,
+    images: [{ url: site.ogImage, width: 1200, height: 630, alt: site.name }],
   },
   twitter: { card: 'summary_large_image', site: '@AICapitalWire' },
-  robots: { index: true, follow: true },
+  // Pages that carry no image of their own inherit this one. Without it a
+  // shared link renders as a bare URL, and the same card is what several AI
+  // search surfaces show beside a citation.
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 },
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -54,6 +62,22 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {adsenseId && <meta name="google-adsense-account" content={adsenseId} />}
       </head>
       <body className="flex min-h-full flex-col">
+        {/*
+          Consent Mode v2 defaults. Google has required a certified CMP for ad
+          traffic in the EEA and the UK since January 2024, and the CMP is what
+          calls `gtag('consent', 'update', ...)` once the reader answers. This
+          only sets the starting position: nothing is stored until they do.
+          It has to run before the ad script, hence `beforeInteractive`.
+          `wait_for_update` gives the banner time to load before any tag
+          decides it was never going to hear back.
+        */}
+        {adsenseId && (
+          <Script id="consent-default" strategy="beforeInteractive">
+            {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}` +
+              `gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',` +
+              `ad_personalization:'denied',analytics_storage:'denied',wait_for_update:500});`}
+          </Script>
+        )}
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:m-2 focus:rounded-brand-md focus:bg-ink focus:px-3 focus:py-2 focus:font-semibold focus:text-paper"
@@ -80,6 +104,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 foundingDate: '2026-03',
                 founder: { '@id': `${site.url}/#author` },
                 sameAs: [author.twitter, author.linkedin],
+                // Google reads `logo` to decide what mark to put beside the
+                // publisher name. It has to be a raster URL it can fetch, so
+                // the inline SVG in the masthead is no use to it.
+                logo: {
+                  '@type': 'ImageObject',
+                  '@id': `${site.url}/#logo`,
+                  url: `${site.url}${site.logo}`,
+                  contentUrl: `${site.url}${site.logo}`,
+                  width: 512,
+                  height: 512,
+                  caption: site.name,
+                },
+                image: { '@id': `${site.url}/#logo` },
               },
               {
                 '@type': 'Person',

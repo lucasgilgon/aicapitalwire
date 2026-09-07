@@ -94,9 +94,11 @@ export default function PrivacyPage() {
             them.
           </p>
           <p>
-            If you are in the European Economic Area or the United Kingdom, advertising cookies are
-            only set after you consent through the consent banner, and you can withdraw that
-            consent at any time.
+            Advertising and analytics storage are set to denied by default on every page load, for
+            every visitor, before any Google script runs. If you are in the European Economic Area
+            or the United Kingdom you will see Google&rsquo;s consent message on your first visit;
+            nothing is stored on your device for advertising purposes unless and until you accept
+            it, and you can change your answer at any time from the link in that message.
           </p>
         </>
       ) : (
