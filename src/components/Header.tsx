@@ -1,0 +1,76 @@
+import Link from 'next/link';
+import Logo from '@/components/Logo';
+import { getArticles } from '@/lib/articles';
+import { nav, site } from '@/lib/site';
+
+/**
+ * The masthead block: dateline, publication name, section rule.
+ *
+ * Deliberately not sticky and not blurred. A translucent bar that follows you
+ * down the page is an app chrome pattern; a masthead is printed once at the
+ * top and then gets out of the way of the reading.
+ */
+export default async function Header() {
+  const articles = await getArticles();
+
+  // A dateline has to be true. This is the last time the desk actually
+  // published, not the build date dressed up as "today".
+  const lastPublished = articles[0]?.pubDate;
+
+  return (
+    <header className="border-b-2 border-rule-strong bg-paper">
+      <div className="mx-auto w-full max-w-6xl px-5">
+        <div className="flex items-center justify-between gap-4 border-b border-rule py-2">
+          <p className="meta">
+            {lastPublished ? (
+              <>
+                Last updated{' '}
+                <time dateTime={lastPublished}>
+                  {new Date(lastPublished).toLocaleDateString('en-GB', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                    timeZone: 'UTC',
+                  })}
+                </time>
+              </>
+            ) : (
+              site.tagline
+            )}
+          </p>
+          <p className="meta flex items-center gap-4">
+            <Link href="/about" className="hover:text-ink">
+              About
+            </Link>
+            <Link href="/contact" className="hover:text-ink">
+              Contact
+            </Link>
+            <a href="/feed.xml" className="hover:text-ink">
+              RSS
+            </a>
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 py-5">
+          <Logo />
+          <p className="meta max-w-xs text-right sm:text-left">{site.tagline}</p>
+        </div>
+
+        <nav aria-label="Sections" className="border-t border-rule">
+          <ul className="-mx-3 flex flex-wrap items-center py-2">
+            {nav.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className="block px-3 py-1 text-sm font-semibold text-ink-soft transition-colors hover:text-accent"
+                >
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+    </header>
+  );
+}

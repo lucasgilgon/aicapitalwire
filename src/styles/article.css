@@ -1,0 +1,509 @@
+/*
+ * The article design system.
+ *
+ * Every styled block that used to carry its own bespoke CSS inside a
+ * WordPress post is expressed here instead, with one canonical class name
+ * per component. `scripts/import-wordpress.mjs` maps the old class names
+ * onto these while importing.
+ */
+
+.article {
+  --a-text: #32373f;
+  --a-heading: #14181f;
+  --a-muted: #6c7078;
+  --a-rule: #ddd7cb;
+  --a-surface: #f3f0e9;
+  --a-accent: #3d6300;
+  --a-good: #3d6300;
+  --a-good-bg: #f1f5e6;
+  --a-bad: #9c1f1f;
+  --a-bad-bg: #faefee;
+
+  color: var(--a-text);
+  /*
+   * Serif body at 19px. The measure is capped here rather than on the page
+   * wrapper so it holds at 66–72 characters, which is the range long-form
+   * reading is actually comfortable at — the previous 88 was a screen width,
+   * not a column.
+   */
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  line-height: 1.65;
+  max-width: 34em;
+}
+
+/* Tables and figures are allowed to break the measure. */
+.article > .table-scroll,
+.article > figure,
+.article > .metrics,
+.article > .bullbear {
+  max-width: none;
+}
+
+.article > * + * {
+  margin-top: 1.15em;
+}
+
+.article h2 {
+  margin-top: 2.5rem;
+  font-size: 1.625rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.article h3 {
+  margin-top: 1.875rem;
+  font-size: 1.3125rem;
+  font-weight: 600;
+  line-height: 1.28;
+}
+
+.article strong {
+  color: var(--a-heading);
+  font-weight: 600;
+}
+
+.article a {
+  color: var(--a-heading);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--a-accent);
+}
+
+.article a:hover {
+  color: var(--a-accent);
+}
+
+/* Furniture inside the body stays sans, so it reads as apparatus. */
+.article table,
+.article .takeaways-label,
+.article .metric-label,
+.article .badge,
+.article .bb-head,
+.article .bar,
+.article .sources,
+.article .disclosure,
+.article figcaption {
+  font-family: var(--font-sans);
+}
+
+/* Tailwind's preflight strips list markers, which prose needs back. */
+.article ul,
+.article ol {
+  padding-left: 1.4em;
+  list-style: revert;
+}
+
+.article ul {
+  list-style-type: disc;
+}
+
+.article ol {
+  list-style-type: decimal;
+}
+
+.article li::marker {
+  color: var(--a-muted);
+}
+
+.article li + li {
+  margin-top: 0.4em;
+}
+
+.article blockquote {
+  margin-left: 0;
+  padding-left: 1.25rem;
+  border-left: 3px solid var(--a-accent);
+  color: var(--a-muted);
+}
+
+.article .table-scroll {
+  overflow-x: auto;
+}
+
+.article table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  border-top: 2px solid var(--a-heading);
+  border-bottom: 2px solid var(--a-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.article tbody tr:nth-child(even) {
+  background: var(--a-surface);
+}
+
+.article th,
+.article td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--a-rule);
+  text-align: left;
+  vertical-align: top;
+}
+
+.article th {
+  border-bottom: 1px solid var(--a-heading);
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--a-heading);
+  white-space: nowrap;
+}
+
+/* Inline emphasis ------------------------------------------------------ */
+
+.article .good {
+  color: var(--a-good);
+  font-weight: 600;
+}
+
+.article .bad {
+  color: var(--a-bad);
+  font-weight: 600;
+}
+
+.article .muted {
+  color: var(--a-muted);
+}
+
+/* Key takeaways -------------------------------------------------------- */
+
+.takeaways {
+  padding: 1.25rem 0 1.25rem 1.25rem;
+  border-left: 3px solid var(--a-heading);
+}
+
+.takeaways-label {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--a-accent);
+}
+
+.takeaways ul {
+  margin: 0;
+}
+
+/* Single big number ---------------------------------------------------- */
+
+/*
+ * A centred 48px accent number is a pricing-page module. Set as a figure
+ * instead: the number leads at the left margin, the gloss sits under it.
+ */
+.stat-callout {
+  padding: 1rem 0 1.25rem;
+  border-top: 2px solid var(--a-heading);
+  border-bottom: 1px solid var(--a-rule);
+}
+
+.stat-num {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 2.75rem;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--a-heading);
+}
+
+.stat-desc {
+  display: block;
+  margin-top: 0.375rem;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--a-muted);
+}
+
+/* Metric grid ---------------------------------------------------------- */
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+}
+
+.metric-box {
+  padding: 0.75rem 0 0;
+  border-top: 1px solid var(--a-heading);
+}
+
+.metric-label {
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--a-muted);
+}
+
+.metric-value {
+  margin-top: 0.25rem;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--a-heading);
+}
+
+.metric-value.good {
+  color: var(--a-good);
+}
+
+.metric-value.bad {
+  color: var(--a-bad);
+}
+
+/* Stock card ----------------------------------------------------------- */
+
+.stock-card {
+  padding: 1.125rem 0 1.25rem;
+  border-top: 2px solid var(--a-heading);
+  border-bottom: 1px solid var(--a-rule);
+}
+
+.stock-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.stock-ticker {
+  font-family: var(--font-sans);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--a-heading);
+}
+
+.stock-name {
+  font-size: 0.875rem;
+  color: var(--a-muted);
+}
+
+.stock-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.badge {
+  padding: 0.1875rem 0.4375rem;
+  border: 1px solid var(--a-rule);
+  border-radius: 2px;
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--a-heading);
+  white-space: nowrap;
+}
+
+.badge-buy {
+  border-color: transparent;
+  background: var(--a-good-bg);
+  color: var(--a-good);
+}
+
+.badge-sell {
+  border-color: transparent;
+  background: var(--a-bad-bg);
+  color: var(--a-bad);
+}
+
+/* Bull vs bear --------------------------------------------------------- */
+
+.bullbear {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+
+.bullbear .bull,
+.bullbear .bear {
+  padding: 0.875rem 0 0;
+  border-top: 2px solid currentColor;
+}
+
+.bullbear .bull {
+  color: var(--a-good);
+}
+
+.bullbear .bear {
+  color: var(--a-bad);
+}
+
+.bullbear .bull > ul,
+.bullbear .bear > ul {
+  color: var(--a-text);
+}
+
+.bb-head {
+  margin: 0 0 0.625rem;
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.bullbear .bull .bb-head {
+  color: var(--a-good);
+}
+
+.bullbear .bear .bb-head {
+  color: var(--a-bad);
+}
+
+.bullbear ul {
+  margin: 0;
+}
+
+/* Labelled progress bar ------------------------------------------------ */
+
+.bar {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) 2fr auto;
+  gap: 0.75rem;
+  align-items: center;
+  font-size: 0.875rem;
+}
+
+.bar-label {
+  color: var(--a-muted);
+}
+
+.bar-track {
+  height: 10px;
+  background: var(--a-surface);
+  overflow: hidden;
+}
+
+.bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--a-heading);
+}
+
+.bar-fill.good {
+  background: var(--a-good);
+}
+
+.bar-fill.bad {
+  background: var(--a-bad);
+}
+
+.bar-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--a-heading);
+}
+
+/* Numbered step -------------------------------------------------------- */
+
+.step {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1rem;
+}
+
+.step-num {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--a-accent);
+}
+
+.step-body > :first-child {
+  margin-top: 0;
+}
+
+/* Verdict, warning, disclosure ----------------------------------------- */
+
+.verdict {
+  padding: 1.25rem 1.375rem;
+  border: 1px solid var(--a-rule);
+  background: var(--a-good-bg);
+}
+
+.warning {
+  padding: 1rem 1.25rem;
+  border-left: 3px solid var(--a-bad);
+  background: var(--a-bad-bg);
+}
+
+.disclosure {
+  font-size: 0.8125rem;
+  font-style: italic;
+  color: var(--a-muted);
+}
+
+/*
+ * Pull quotes are set larger and italic in the reading face — the same voice
+ * as the article, raised. Switching face here would read as a callout widget.
+ */
+.pullquote {
+  margin: 0;
+  padding: 0.25rem 0 0.25rem 1.25rem;
+  border-left: 3px solid var(--a-accent);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-style: italic;
+  line-height: 1.35;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--a-heading);
+}
+
+/* Sources -------------------------------------------------------------- */
+
+.sources {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--a-rule);
+  font-size: 0.875rem;
+  color: var(--a-muted);
+}
+
+.sources-head {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--a-accent);
+}
+
+/* FAQ — emitted as FAQPage structured data ----------------------------- */
+
+.faq {
+  margin: 0;
+}
+
+.faq dt {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--a-rule);
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--a-heading);
+}
+
+.faq dd {
+  margin: 0.5rem 0 0;
+}

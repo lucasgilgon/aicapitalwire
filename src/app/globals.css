@@ -1,26 +1,281 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * AI Capital Wire — editorial layer.
+ *
+ * The brand kit's lime survives, but it is demoted to what a spot colour is
+ * for: kickers and rules. Everything else is paper, ink and hairlines, which
+ * is how every serious analysis desk (FT, Foreign Affairs, Lawfare) sets a
+ * page. Nothing in the app hardcodes a hex — it reads a token from here.
+ */
+
+@theme {
+  /* Paper */
+  --color-paper: #fbf9f5;
+  --color-paper-2: #f3f0e9;
+  --color-paper-3: #eae5db;
+
+  /* Ink */
+  --color-ink: #14181f;
+  --color-ink-soft: #32373f;
+  --color-ink-mute: #6c7078;
+
+  /* Rules */
+  --color-rule: #ddd7cb;
+  --color-rule-strong: #14181f;
+
+  /* Brand lime. Pure lime is a highlighter: it is legal as a graphic fill and
+   * illegal as text. `accent` is the same hue taken down to AA on paper. */
+  --color-lime: #a6ff00;
+  --color-accent: #3d6300;
+  --color-accent-soft: #5f8f0d;
+
+  /* Editorial signals */
+  --color-flag: #9c1f1f;
+
+  /* Semantic aliases used across components */
+  --color-canvas: #fbf9f5;
+  --color-surface: #f3f0e9;
+  --color-line: #ddd7cb;
+  --color-body: #32373f;
+  --color-heading: #14181f;
+  --color-muted: #6c7078;
+
+  /* Type */
+  --font-display: var(--font-serif), Georgia, 'Times New Roman', serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+
+  /* Newsprint is set square. */
+  --radius-brand: 0px;
+  --radius-brand-md: 2px;
+  --radius-brand-lg: 3px;
+
+  --container-brand: 1200px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+@layer base {
+  html {
+    color-scheme: light;
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink-soft);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+
+  ::selection {
+    background: var(--color-lime);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  /* --- Type scale ------------------------------------------------------ */
+
+  /*
+   * Serif display, sans furniture. The weight tops out at 600 — a serif
+   * carries authority through size and form, not through mass, and 900-weight
+   * headlines are what make a page read as marketing.
+   */
+
+  .t-h1 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(2.25rem, 5vw, 3.5rem);
+    line-height: 1.06;
+    letter-spacing: -0.02em;
+  }
+
+  .t-h2 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(1.875rem, 3.6vw, 2.75rem);
+    line-height: 1.12;
+    letter-spacing: -0.017em;
+  }
+
+  .t-h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(1.5rem, 2.4vw, 2rem);
+    line-height: 1.18;
+    letter-spacing: -0.013em;
+  }
+
+  .t-h4 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.625rem;
+    line-height: 1.24;
+    letter-spacing: -0.01em;
+  }
+
+  .t-h5 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.3125rem;
+    line-height: 1.3;
+  }
+
+  .t-h6 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.125rem;
+    line-height: 1.35;
+  }
+
+  .t-small {
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
+  .t-caption {
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
+
+  /* Section kicker. Sans, tight, small — the one place lime is allowed. */
+  .eyebrow {
+    font-family: var(--font-sans);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--color-accent);
+  }
+
+  /* A section head with the lime rule above it — the masthead device. */
+  .section-head {
+    padding-top: 0.625rem;
+    border-top: 2px solid var(--color-lime);
+  }
+
+  /* Bylines, datelines, read time. Never the same face as the headline. */
+  .meta {
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--color-ink-mute);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* --- Buttons --------------------------------------------------------- */
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.625rem 1.125rem;
+    border-radius: var(--radius-brand-md);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .btn-primary {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  .btn-primary:hover {
+    background: var(--color-accent);
+  }
+
+  .btn-secondary {
+    border: 1px solid var(--color-ink);
+    color: var(--color-ink);
+  }
+
+  .btn-secondary:hover {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  /* --- Boxed aside ------------------------------------------------------ */
+
+  /*
+   * Not a "card". No lift, no glow, no shadow — a printed box has none of
+   * those, and hover choreography is the loudest tell of a template site.
+   */
+  .card {
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-brand-lg);
+    background: var(--color-paper-2);
+  }
+
+  /* --- Tag ------------------------------------------------------------- */
+
+  .pill {
+    display: inline-block;
+    padding: 0.1875rem 0.5rem;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-brand-md);
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--color-ink-soft);
+    transition:
+      border-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .pill:hover {
+    border-color: var(--color-ink);
+    color: var(--color-ink);
+  }
+
+  /* --- Headline link ---------------------------------------------------- */
+
+  /*
+   * Headlines darken and gain a rule on hover rather than changing hue.
+   * Colour-shifting headlines are a web-app affordance, not a reading one.
+   */
+  .headline-link {
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 0.12em;
+    text-decoration-thickness: 1px;
+    transition: text-decoration-color 0.15s ease;
+  }
+
+  .headline-link:hover {
+    text-decoration-color: var(--color-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

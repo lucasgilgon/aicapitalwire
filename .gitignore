@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# claude code: worktrees live inside the repo, so committing them would nest a
+# checkout inside itself. local permissions are per-machine.
+.claude/worktrees/
+.claude/settings.local.json
