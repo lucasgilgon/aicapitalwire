@@ -16,6 +16,16 @@ const nextConfig: NextConfig = {
    */
   async redirects() {
     return [
+      // Both hostnames resolve to the same deployment, so without this every
+      // page exists at two URLs. The canonical tag already points at the apex
+      // and Google would consolidate them eventually, but a redirect settles it
+      // at the edge instead of asking a crawler to work it out.
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'www.aicapitalwire.com' }],
+        destination: 'https://aicapitalwire.com/:path*',
+        permanent: true,
+      },
       { source: '/about-us', destination: '/editorial-policy/', permanent: true },
       { source: '/privacy-policy', destination: '/privacy/', permanent: true },
       { source: '/track-record', destination: '/corrections/', permanent: true },
