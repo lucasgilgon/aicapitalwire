@@ -20,10 +20,21 @@ const nextConfig: NextConfig = {
       // page exists at two URLs. The canonical tag already points at the apex
       // and Google would consolidate them eventually, but a redirect settles it
       // at the edge instead of asking a crawler to work it out.
+      //
+      // Split in two so each redirect is a single hop. Matching the whole path
+      // with `:path*` strips the trailing slash, which `trailingSlash` then has
+      // to add back in a second redirect; `:path+` excludes the bare root, so
+      // the slash can be written into the destination without producing `//`.
       {
-        source: '/:path*',
+        source: '/',
         has: [{ type: 'host', value: 'www.aicapitalwire.com' }],
-        destination: 'https://aicapitalwire.com/:path*',
+        destination: 'https://aicapitalwire.com/',
+        permanent: true,
+      },
+      {
+        source: '/:path+',
+        has: [{ type: 'host', value: 'www.aicapitalwire.com' }],
+        destination: 'https://aicapitalwire.com/:path+/',
         permanent: true,
       },
       { source: '/about-us', destination: '/editorial-policy/', permanent: true },
