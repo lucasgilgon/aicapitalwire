@@ -224,6 +224,62 @@
   color: var(--a-muted);
 }
 
+/* Live market chart ----------------------------------------------------- */
+
+/*
+ * The unloaded state is the state most readers will see, so it is designed
+ * rather than left as a grey box: a ruled block that reads as part of the
+ * page and states plainly what pressing the button will do.
+ */
+.tv {
+  margin-inline: 0;
+  border-top: 2px solid var(--a-heading);
+  border-bottom: 1px solid var(--a-rule);
+}
+
+.tv-slot {
+  padding: 1.25rem 0 1.5rem;
+}
+
+.tv-note {
+  margin: 0.5rem 0 0;
+  max-width: 34em;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--a-muted);
+}
+
+.tv-load {
+  margin-top: 1rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--a-heading);
+  border-radius: var(--radius-brand-md);
+  background: var(--a-heading);
+  color: var(--color-paper);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.tv-load:hover {
+  background: transparent;
+  color: var(--a-heading);
+}
+
+.tv-load:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.tv figcaption {
+  padding-bottom: 0.75rem;
+}
+
 /* Metric grid ---------------------------------------------------------- */
 
 .metrics {
