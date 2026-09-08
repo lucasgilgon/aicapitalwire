@@ -14,7 +14,7 @@ export default function PrivacyPage() {
     <StaticPage
       title="Privacy & Cookies"
       intro={`What ${site.name} collects, why, and how to opt out.`}
-      updated="6 September 2026"
+      updated="8 September 2026"
     >
       <h2>Who we are</h2>
       <p>
@@ -107,6 +107,25 @@ export default function PrivacyPage() {
           changes, this page will be updated before any ad script is loaded.
         </p>
       )}
+
+      <h2>Embedded charts</h2>
+      <p>
+        Some articles offer an interactive price chart supplied by{' '}
+        <a href="https://www.tradingview.com/" rel="noopener noreferrer nofollow" target="_blank">
+          TradingView
+        </a>
+        . It is not loaded with the page. Nothing is requested from tradingview.com, and no cookie
+        of theirs is set, unless you press the button that says so. If you never press it, the
+        embed never runs. Once loaded, the chart is governed by{' '}
+        <a
+          href="https://www.tradingview.com/policies/"
+          rel="noopener noreferrer nofollow"
+          target="_blank"
+        >
+          TradingView&rsquo;s own privacy policy
+        </a>
+        , not ours. Reloading the page returns it to the unloaded state.
+      </p>
 
       <h2>Your rights</h2>
       <p>
