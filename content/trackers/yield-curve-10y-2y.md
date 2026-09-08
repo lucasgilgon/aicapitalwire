@@ -10,7 +10,7 @@ referenceLabel: "Inversion"
 source:
   name: "U.S. Department of the Treasury via FRED (T10Y2Y)"
   url: "https://fred.stlouisfed.org/series/T10Y2Y"
-  retrieved: "2026-09-07"
+  retrieved: "2026-09-08"
 series:
   - ["2020-10-30", 0.74]
   - ["2020-11-30", 0.68]

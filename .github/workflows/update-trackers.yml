@@ -1,0 +1,61 @@
+name: Update trackers
+
+# Refetches every tracker series from its primary source and commits the
+# result, which is what triggers the Vercel redeploy. Weekdays only: FRED,
+# the SEC and the World Bank do not publish at weekends, so a Saturday run
+# would only churn the `retrieved` date.
+on:
+  schedule:
+    # 23:30 UTC, after FRED has posted the day's daily series.
+    - cron: '30 23 * * 1-5'
+  workflow_dispatch:
+
+# Least privilege: the job writes to this repo and nothing else.
+permissions:
+  contents: write
+
+concurrency:
+  group: update-trackers
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # The script exits non-zero if a source is unreachable or returns an
+      # implausibly short series, and leaves the previous files untouched.
+      # A failed fetch therefore cannot publish a stale number as a fresh one.
+      - run: npm run trackers
+
+      # `retrieved` is rewritten on every run whether or not the data moved, so
+      # a plain `git diff` would commit and redeploy the site every weekday for
+      # nothing. Ignore that one line and ship only when an actual observation
+      # changed. `updated` is not ignored — it is the date of the last data
+      # point, so when it moves, new data really did arrive.
+      - id: check
+        run: |
+          substantive=$(git diff -U0 -- content/trackers \
+            | grep -E '^[+-]' \
+            | grep -vE '^(\+\+\+|---)' \
+            | grep -vE '^[+-][[:space:]]*retrieved:' || true)
+          if [ -z "$substantive" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No observation changed. Nothing to publish."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "$substantive"
+          fi
+
+      - if: steps.check.outputs.changed == 'true'
+        run: |
+          git config user.name  "aicapitalwire-bot"
+          git config user.email "giladvisory@proton.me"
+          git add content/trackers
+          git commit -m "Refresh trackers from primary sources ($(date -u +%Y-%m-%d))"
+          git push
