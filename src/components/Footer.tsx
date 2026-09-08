@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Logo from '@/components/Logo';
-import { categories, legalNav, site } from '@/lib/site';
+import { categories, legalNav, site, studio } from '@/lib/site';
 
 export default function Footer() {
   return (
@@ -67,15 +67,28 @@ export default function Footer() {
           </div>
         </div>
 
-        <p className="mt-12 border-t border-rule pt-6 text-xs leading-relaxed text-ink-mute">
-          © {new Date().getFullYear()} {site.name}. All rights reserved. Nothing on this site is
-          investment advice or a recommendation to buy or sell any security. Investing involves the
-          risk of losing capital. See our{' '}
-          <Link href="/disclaimer" className="text-accent underline underline-offset-2">
-            full disclaimer
-          </Link>
-          .
-        </p>
+        <div className="mt-12 flex flex-col gap-4 border-t border-rule pt-6 text-xs leading-relaxed text-ink-mute md:flex-row md:items-start md:justify-between md:gap-10">
+          <p className="max-w-3xl">
+            © {new Date().getFullYear()} {site.name}. All rights reserved. Nothing on this site is
+            investment advice or a recommendation to buy or sell any security. Investing involves
+            the risk of losing capital. See our{' '}
+            <Link href="/disclaimer" className="text-accent underline underline-offset-2">
+              full disclaimer
+            </Link>
+            .
+          </p>
+          <p className="shrink-0">
+            Site by{' '}
+            <a
+              href={studio.url}
+              rel="noopener"
+              target="_blank"
+              className="font-semibold text-ink-soft underline underline-offset-2 decoration-accent hover:text-ink"
+            >
+              {studio.name}
+            </a>
+          </p>
+        </div>
       </div>
     </footer>
   );

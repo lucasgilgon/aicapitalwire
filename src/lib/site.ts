@@ -38,6 +38,12 @@ export const author = {
   twitter: 'https://x.com/AICapitalWire',
 } as const;
 
+/** The studio that built the site. Credited in the footer. */
+export const studio = {
+  name: 'ROIBlaze',
+  url: 'https://roiblaze.com',
+} as const;
+
 /**
  * Google AdSense publisher ID. Drives the verification meta tag, the ad
  * script and /ads.txt. Set it to an empty string to serve the site with no
