@@ -8,7 +8,7 @@ method: "Combined purchases of property and equipment reported by Microsoft, Alp
 source:
   name: "SEC EDGAR XBRL company facts (10-Q and 10-K filings)"
   url: "https://www.sec.gov/edgar/sec-api-documentation"
-  retrieved: "2026-09-10"
+  retrieved: "2026-09-11"
 series:
   - ["2018-03-31", 16.1]
   - ["2019-03-31", 14.3]

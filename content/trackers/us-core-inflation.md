@@ -10,7 +10,7 @@ referenceLabel: "Fed target"
 source:
   name: "U.S. Bureau of Labor Statistics via FRED (CPILFESL)"
   url: "https://fred.stlouisfed.org/series/CPILFESL"
-  retrieved: "2026-09-10"
+  retrieved: "2026-09-11"
 series:
   - ["2021-07-01", 4.21]
   - ["2021-08-01", 3.94]
