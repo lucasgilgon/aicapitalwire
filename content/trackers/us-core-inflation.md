@@ -3,16 +3,15 @@ title: "US core inflation"
 question: "How far is the Fed from the one number that governs its decisions?"
 unit: "% year on year"
 category: "finance-markets"
-updated: "2026-07-01"
+updated: "2026-08-01"
 method: "Consumer Price Index for All Urban Consumers, all items less food and energy, seasonally adjusted, published monthly by the Bureau of Labor Statistics. We compute the change against the same month a year earlier from the published index level — the standard year-on-year calculation, shown here so it can be reproduced."
 reference: 2
 referenceLabel: "Fed target"
 source:
   name: "U.S. Bureau of Labor Statistics via FRED (CPILFESL)"
   url: "https://fred.stlouisfed.org/series/CPILFESL"
-  retrieved: "2026-09-11"
+  retrieved: "2026-09-12"
 series:
-  - ["2021-07-01", 4.21]
   - ["2021-08-01", 3.94]
   - ["2021-09-01", 4]
   - ["2021-10-01", 4.59]
@@ -72,6 +71,7 @@ series:
   - ["2026-05-01", 2.96]
   - ["2026-06-01", 2.81]
   - ["2026-07-01", 2.79]
+  - ["2026-08-01", 2.76]
 ---
 
 Core strips out food and energy, which is exactly why it matters for rate decisions and exactly
