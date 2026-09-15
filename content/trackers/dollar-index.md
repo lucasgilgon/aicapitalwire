@@ -3,12 +3,12 @@ title: "US dollar, broad index"
 question: "How much is the dollar tightening or loosening conditions for everyone else?"
 unit: "index, Jan 2006 = 100"
 category: "finance-markets"
-updated: "2026-09-04"
+updated: "2026-09-11"
 method: "The Federal Reserve Board’s nominal broad US dollar index, which weights the dollar against the currencies of the United States’ largest trading partners, taken at the end of each month for the past five years. Indexed to January 2006 = 100."
 source:
   name: "Federal Reserve Board via FRED (DTWEXBGS)"
   url: "https://fred.stlouisfed.org/series/DTWEXBGS"
-  retrieved: "2026-09-12"
+  retrieved: "2026-09-15"
 series:
   - ["2021-10-29", 114.13]
   - ["2021-11-30", 116.21]
@@ -69,7 +69,7 @@ series:
   - ["2026-06-30", 120.92]
   - ["2026-07-31", 119.7]
   - ["2026-08-31", 118.57]
-  - ["2026-09-04", 118.07]
+  - ["2026-09-11", 118.21]
 ---
 
 Commodities are priced in dollars and much of the developing world borrows in them, so this index
