@@ -10,7 +10,7 @@ method: "Combined military expenditure of the 29 European members of NATO divide
 source:
   name: "SIPRI and national accounts via the World Bank API"
   url: "https://data.worldbank.org/indicator/MS.MIL.XPND.GD.ZS"
-  retrieved: "2026-09-25"
+  retrieved: "2026-09-26"
 series:
   - ["2014-12-31", 1.5]
   - ["2015-12-31", 1.49]
