@@ -8,7 +8,7 @@ method: "Europe Brent spot price FOB, published daily by the U.S. Energy Informa
 source:
   name: "U.S. Energy Information Administration via FRED (DCOILBRENTEU)"
   url: "https://fred.stlouisfed.org/series/DCOILBRENTEU"
-  retrieved: "2026-10-31"
+  retrieved: "2026-11-03"
 series:
   - ["2023-11-30", 81.72]
   - ["2023-12-29", 77.69]
