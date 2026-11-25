@@ -8,7 +8,7 @@ method: "The Federal Reserve Board’s nominal broad US dollar index, which weig
 source:
   name: "Federal Reserve Board via FRED (DTWEXBGS)"
   url: "https://fred.stlouisfed.org/series/DTWEXBGS"
-  retrieved: "2026-11-24"
+  retrieved: "2026-11-25"
 series:
   - ["2021-12-30", 115.28]
   - ["2022-01-31", 115.57]
