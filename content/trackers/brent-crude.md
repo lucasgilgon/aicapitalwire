@@ -3,14 +3,13 @@ title: "Brent crude"
 question: "What is the world actually paying for a barrel, and how much of the move is the Gulf rather than demand?"
 unit: "USD / barrel"
 category: "geopolitics-markets"
-updated: "2026-11-24"
+updated: "2026-12-01"
 method: "Europe Brent spot price FOB, published daily by the U.S. Energy Information Administration and distributed through FRED. We plot the last quoted price of each month for the past three years. No smoothing, no averaging, no adjustment."
 source:
   name: "U.S. Energy Information Administration via FRED (DCOILBRENTEU)"
   url: "https://fred.stlouisfed.org/series/DCOILBRENTEU"
-  retrieved: "2026-11-28"
+  retrieved: "2026-12-02"
 series:
-  - ["2023-12-29", 77.69]
   - ["2024-01-31", 82.98]
   - ["2024-02-29", 84.57]
   - ["2024-03-28", 86.17]
@@ -45,7 +44,8 @@ series:
   - ["2026-08-28", 89.75]
   - ["2026-09-30", 115.91]
   - ["2026-10-30", 120.15]
-  - ["2026-11-24", 91.8]
+  - ["2026-11-30", 99.13]
+  - ["2026-12-01", 98.28]
 ---
 
 Brent is the price against which roughly two thirds of the world's traded crude settles, which

@@ -3,14 +3,13 @@ title: "European natural gas"
 question: "What is Europe paying to keep the lights on and the factories running?"
 unit: "USD / million BTU"
 category: "geopolitics-markets"
-updated: "2026-09-01"
+updated: "2026-10-01"
 method: "Global price of natural gas delivered to Europe, in US dollars per million British thermal units, compiled monthly by the International Monetary Fund and distributed through FRED. Monthly observations for the past five years."
 source:
   name: "International Monetary Fund via FRED (PNGASEUUSDM)"
   url: "https://fred.stlouisfed.org/series/PNGASEUUSDM"
-  retrieved: "2026-11-28"
+  retrieved: "2026-12-02"
 series:
-  - ["2021-10-01", 29.81]
   - ["2021-11-01", 27.38]
   - ["2021-12-01", 37.36]
   - ["2022-01-01", 27.89]
@@ -70,6 +69,7 @@ series:
   - ["2026-07-01", 17.93]
   - ["2026-08-01", 20.92]
   - ["2026-09-01", 25.49]
+  - ["2026-10-01", 28.63]
 ---
 
 Gas is where European energy policy, Russian pipeline politics and American LNG export capacity
