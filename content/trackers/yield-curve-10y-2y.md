@@ -3,16 +3,15 @@ title: "Yield curve, 10-year minus 2-year"
 question: "Is the bond market still pricing a recession?"
 unit: "percentage points"
 category: "finance-markets"
-updated: "2026-11-30"
+updated: "2026-12-03"
 method: "The 10-year constant-maturity Treasury yield minus the 2-year, published daily by the U.S. Treasury and distributed through FRED, taken at the end of each month for the past six years. Below the zero line the curve is inverted: investors are paid less to lend for ten years than for two."
 reference: 0
 referenceLabel: "Inversion"
 source:
   name: "U.S. Department of the Treasury via FRED (T10Y2Y)"
   url: "https://fred.stlouisfed.org/series/T10Y2Y"
-  retrieved: "2026-12-02"
+  retrieved: "2026-12-03"
 series:
-  - ["2020-12-31", 0.8]
   - ["2021-01-29", 1]
   - ["2021-02-26", 1.3]
   - ["2021-03-31", 1.58]
@@ -84,6 +83,7 @@ series:
   - ["2026-09-30", 0.41]
   - ["2026-10-30", 0.38]
   - ["2026-11-30", 0.19]
+  - ["2026-12-03", 0.22]
 ---
 
 An inverted curve has preceded every US recession since the 1960s, which is why it is quoted so
