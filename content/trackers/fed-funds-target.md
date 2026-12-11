@@ -8,7 +8,7 @@ method: "The upper limit of the FOMC target range for the federal funds rate, as
 source:
   name: "Federal Reserve Board via FRED (DFEDTARU)"
   url: "https://fred.stlouisfed.org/series/DFEDTARU"
-  retrieved: "2026-12-10"
+  retrieved: "2026-12-11"
 series:
   - ["2021-01-31", 0.25]
   - ["2021-02-28", 0.25]
