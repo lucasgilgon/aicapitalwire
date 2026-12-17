@@ -10,20 +10,20 @@ method: "Combined military expenditure of the 29 European members of NATO divide
 source:
   name: "SIPRI and national accounts via the World Bank API"
   url: "https://data.worldbank.org/indicator/MS.MIL.XPND.GD.ZS"
-  retrieved: "2026-12-16"
+  retrieved: "2026-12-17"
 series:
   - ["2014-12-31", 1.5]
   - ["2015-12-31", 1.49]
   - ["2016-12-31", 1.48]
   - ["2017-12-31", 1.47]
   - ["2018-12-31", 1.51]
-  - ["2019-12-31", 1.56]
+  - ["2019-12-31", 1.55]
   - ["2020-12-31", 1.69]
   - ["2021-12-31", 1.64]
-  - ["2022-12-31", 1.65]
+  - ["2022-12-31", 1.64]
   - ["2023-12-31", 1.77]
-  - ["2024-12-31", 2.01]
-  - ["2025-12-31", 2.26]
+  - ["2024-12-31", 2]
+  - ["2025-12-31", 2.25]
 ---
 
 Every European government has now promised to spend more on defence. This is the number that says
