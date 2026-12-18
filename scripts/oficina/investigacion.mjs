@@ -1,0 +1,274 @@
+/**
+ * Investigación — builds the fact sheet the article is written from, and
+ * nothing else. Two calls:
+ *
+ *   1. Research, with a few web searches and page fetches, starting from the
+ *      primary documents the Radar found (which we download ourselves, free,
+ *      and hand over trimmed).
+ *   2. Structuring: the notes become a list of facts, each with the URL it
+ *      came from and the exact words that support it. The documents are not
+ *      sent again: the notes carry the quotes.
+ *
+ * Then the deterministic part: a fact whose URL the research never actually
+ * retrieved is dropped, whatever the model says. Tracker readings are added
+ * from our own files, not from the model. Fewer than five facts and the story
+ * is not written.
+ */
+
+import { filingText, get } from './lib/fuentes.mjs';
+import { arr, ask, bool, obj, str, WEB_FETCH, WEB_SEARCH } from './lib/llm.mjs';
+import { clip, htmlToText, normalizeUrl } from './lib/texto.mjs';
+import { valueAt } from './lib/contenido.mjs';
+
+const MIN_FACTS = 5;
+// Kept short on purpose: in a web-tool turn the whole prompt is re-read on
+// every search and every page, so each character here is paid several times.
+const PRIMARY_CHARS = 16000;
+const OTHER_PRIMARY_CHARS = 6000;
+const SEARCHES = 3;
+const PAGES = 2;
+
+const RESEARCH_SYSTEM = `
+You are the research desk of AI Capital Wire, an investor publication on AI, markets and geopolitics. You do not write the article. You gather the facts a writer will need, from the best sources, and you record exactly where each came from.
+
+Order of preference: the primary document itself (filing, regulator's notice, official statistics, the company's own release) > other primary sources (the regulator's or company's own pages, earnings materials, official data) > established financial press for context, reaction and market prices. Never use content farms, forums, or AI-written summaries.
+
+For each fact, note: the claim, the figure with its unit and the date it refers to, the URL, and the sentence from the page that supports it, quoted exactly. Market prices, market capitalisations and multiples must carry the date they were taken.
+
+Look deliberately for the case against: who disputes the obvious reading, what could make it wrong, what the risks and costs are. A one-sided file is a failed file.
+
+Do not speculate. Do not make up numbers, quotes, probabilities or consensus estimates. If something the brief asks cannot be found, say so — that is useful.
+`.trim();
+
+const STRUCTURE_SYSTEM = `
+You turn a researcher's notes into the fact sheet of AI Capital Wire. Every fact you list must be in the notes, with the URL the notes give for it, and "cita" must be the supporting sentence copied from the notes, word for word. Do not add facts that are not in the notes. Do not round figures: keep them exactly as the source states them.
+
+"calculos" are simple, checkable calculations from facts you listed (a percentage change, a ratio, a sum), with the formula written out and the ids of the facts used. Only include a calculation if every input is a listed fact.
+
+"en_contra" holds the arguments against the obvious reading, each tied to the facts that support it.
+
+"lagunas" lists, in English, what the brief asked for that the research could not establish.
+`.trim();
+
+const factSchema = obj({
+  id: str('f1, f2, …'),
+  afirmacion: str('The fact, in one English sentence'),
+  cifra: str('The figure with its unit exactly as the source gives it, or ""'),
+  fecha_dato: str('Date the fact or figure refers to, YYYY-MM-DD or YYYY-MM or ""'),
+  fuente_url: str(),
+  fuente_nombre: str('e.g. "Nvidia 8-K, exhibit 99.1" or "Reuters"'),
+  primaria: bool('True for filings, regulators, official statistics, the company itself'),
+  cita: str('Supporting sentence, verbatim'),
+});
+
+export const FICHA_SCHEMA = obj({
+  hechos: arr(factSchema),
+  calculos: arr(
+    obj({
+      id: str('c1, c2, …'),
+      descripcion: str(),
+      formula: str('e.g. "(39.3 - 35.1) / 35.1"'),
+      resultado: str('The result with its unit, e.g. "12.0%"'),
+      basado_en: arr(str()),
+    }),
+  ),
+  en_contra: arr(obj({ argumento: str(), basado_en: arr(str()) })),
+  lagunas: arr(str()),
+  fecha_precios: str('Date of the market prices used, YYYY-MM-DD, or ""'),
+});
+
+/** Downloads what the Radar pointed at, so research starts from the document, not a search result. */
+export async function primaryDocuments(plan) {
+  const docs = [];
+  const c = plan.candidato;
+  if (c && c.tipo !== 'nota-de-datos') {
+    try {
+      let text;
+      if (c.clave.startsWith('sec:')) text = await filingText(c);
+      else if (c.texto_url) text = await get(c.texto_url);
+      else text = htmlToText(await get(c.url));
+      docs.push({ url: c.url, titulo: c.titulo, texto: clip(text, PRIMARY_CHARS) });
+    } catch (err) {
+      docs.push({ url: c.url, titulo: c.titulo, texto: '', error: err.message });
+    }
+  }
+  for (const url of plan.fuentes_primarias.filter((u) => u !== c?.url).slice(0, 2)) {
+    try {
+      docs.push({ url, titulo: url, texto: clip(htmlToText(await get(url)), OTHER_PRIMARY_CHARS) });
+    } catch (err) {
+      docs.push({ url, titulo: url, texto: '', error: err.message });
+    }
+  }
+  return docs;
+}
+
+/** A tracker's own readings, as facts with our file as their source. */
+export function trackerFacts(tracker, { prefix = 't' } = {}) {
+  if (!tracker?.series?.length) return [];
+  const s = tracker.series;
+  const last = s.at(-1);
+  const prev = s.at(-2);
+  const yearAgo = valueAt(s, new Date(Date.parse(last.date) - 365 * 864e5).toISOString());
+  const values = s.map((p) => p.value);
+  const min = s.find((p) => p.value === Math.min(...values));
+  const max = s.find((p) => p.value === Math.max(...values));
+  const url = tracker.source?.url ?? '';
+  const name = `${tracker.source?.name ?? 'Source'} via AI Capital Wire tracker «${tracker.title}»`;
+  const f = (id, afirmacion, p) => ({
+    id: `${prefix}${id}`,
+    afirmacion,
+    cifra: `${p.value} ${tracker.unit}`,
+    fecha_dato: p.date,
+    fuente_url: url,
+    fuente_nombre: name,
+    primaria: true,
+    cita: `${p.date}: ${p.value} ${tracker.unit}`,
+  });
+  const out = [f(1, `Latest reading of ${tracker.title}.`, last)];
+  if (prev) out.push(f(2, `Previous reading of ${tracker.title}.`, prev));
+  if (yearAgo && yearAgo !== last) out.push(f(3, `Reading of ${tracker.title} about a year before the latest.`, yearAgo));
+  if (s.length > 2) {
+    out.push(f(4, `Lowest reading in our ${tracker.title} series since ${s[0].date}.`, min));
+    out.push(f(5, `Highest reading in our ${tracker.title} series since ${s[0].date}.`, max));
+  }
+  return out;
+}
+
+/** Deterministic change figures, so the writer never has to compute one. */
+export function trackerCalcs(tracker) {
+  const s = tracker?.series ?? [];
+  if (s.length < 2) return [];
+  const last = s.at(-1);
+  const prev = s.at(-2);
+  const d = last.value - prev.value;
+  const round = (x, n = 2) => Math.round(x * 10 ** n) / 10 ** n;
+  const out = [
+    {
+      id: 'tc1',
+      descripcion: `Change in ${tracker.title} between the last two readings`,
+      formula: `${last.value} - ${prev.value}`,
+      resultado: `${round(d)} ${tracker.unit}`,
+      basado_en: ['t1', 't2'],
+    },
+  ];
+  if (prev.value !== 0) {
+    out.push({
+      id: 'tc2',
+      descripcion: `Percentage change in ${tracker.title} between the last two readings`,
+      formula: `(${last.value} - ${prev.value}) / ${prev.value}`,
+      resultado: `${round((d / Math.abs(prev.value)) * 100, 1)}%`,
+      basado_en: ['t1', 't2'],
+    });
+  }
+  return out;
+}
+
+/**
+ * Keeps only facts whose source the research really retrieved (or that we
+ * downloaded ourselves), and calculations whose inputs all survived.
+ */
+export function keepVerifiable(ficha, allowedUrls) {
+  const allowed = new Set([...allowedUrls].map(normalizeUrl));
+  const kept = ficha.hechos.filter((h) => h.fuente_url && allowed.has(normalizeUrl(h.fuente_url)));
+  const ids = new Set(kept.map((h) => h.id));
+  return {
+    ...ficha,
+    hechos: kept,
+    calculos: ficha.calculos.filter((c) => c.basado_en.length && c.basado_en.every((id) => ids.has(id))),
+    en_contra: ficha.en_contra.map((e) => ({ ...e, basado_en: e.basado_en.filter((id) => ids.has(id)) })),
+    descartados: ficha.hechos.length - kept.length,
+  };
+}
+
+export async function investigar({ config, budget, plan, trackers, today }) {
+  const tracker = trackers.find((t) => t.slug === plan.tracker);
+  const docs = plan.tipo === 'nota-de-datos' ? [] : await primaryDocuments(plan);
+  const ownUrls = new Set([...docs.filter((d) => d.texto).map((d) => d.url), tracker?.source?.url].filter(Boolean));
+  let usd = 0;
+
+  // A data note is written from our own series alone: no web research.
+  if (plan.tipo === 'nota-de-datos') {
+    const ficha = {
+      hechos: trackerFacts(tracker),
+      calculos: trackerCalcs(tracker),
+      en_contra: [],
+      lagunas: [],
+      fecha_precios: '',
+      descartados: 0,
+    };
+    return { ficha, urls: ownUrls, docs, usd, notas: '' };
+  }
+
+  const brief = [
+    `Today is ${today}.`,
+    `Story: ${plan.titulo_provisional}`,
+    `Angle: ${plan.angulo}`,
+    `Why now: ${plan.por_que_ahora}`,
+    plan.tickers.length ? `Companies: ${plan.tickers.join(', ')}` : '',
+    `Questions to answer:\n${plan.preguntas.map((q) => `- ${q}`).join('\n')}`,
+    tracker ? `Our tracker on this, latest readings: ${tracker.series.slice(-4).map((p) => `${p.date} ${p.value} ${tracker.unit}`).join('; ')}` : '',
+    docs.length
+      ? `Primary documents, downloaded for you (you may also fetch them):\n\n${docs
+          .map((d) => `<document url="${d.url}">\n${d.texto || `(could not download: ${d.error})`}\n</document>`)
+          .join('\n\n')}`
+      : '',
+    `Research the story. You have ${SEARCHES} web searches and ${PAGES} page fetches at most: start from the documents above, and spend them on what the documents cannot give you (market reaction, the other side, figures for context). Finish with your notes: a numbered list of facts, each with its figure, the date it refers to, the URL and the exact supporting sentence (copy it word for word, the fact-sheet editor will not see the documents); then the case against; then what you could not find.`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+
+  const research = await ask({
+    label: 'Investigación',
+    model: config.modelo,
+    budget,
+    system: RESEARCH_SYSTEM,
+    user: brief,
+    effort: 'medium',
+    tools: [WEB_SEARCH(SEARCHES), WEB_FETCH(PAGES)],
+    maxUsd: budget.share('investigacion'),
+    minOutputTokens: 4000,
+    maxTokens: 16000,
+    // What has to be left for the fact sheet, the draft and one verification.
+    reserveAfter: budget.share('ficha') + budget.share('redaccion') + budget.share('verificacion'),
+  });
+  usd += research.usd;
+
+  const allowed = new Set([...research.urls, ...ownUrls]);
+  const structured = await ask({
+    label: 'Investigación (ficha)',
+    model: config.modelo,
+    budget,
+    system: STRUCTURE_SYSTEM,
+    user: [
+      `Brief: ${plan.titulo_provisional} — ${plan.angulo}`,
+      `URLs actually retrieved during research (a fact may only cite one of these):\n${[...allowed].join('\n')}`,
+      `Researcher's notes:\n\n${research.text}`,
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    effort: 'low',
+    schema: FICHA_SCHEMA,
+    maxUsd: budget.share('ficha'),
+    minOutputTokens: 3000,
+  });
+  usd += structured.usd;
+
+  const ficha = keepVerifiable(structured.json, allowed);
+  if (tracker) {
+    ficha.hechos.push(...trackerFacts(tracker));
+    ficha.calculos.push(...trackerCalcs(tracker));
+  }
+  return { ficha, urls: allowed, docs, usd, notas: research.text };
+}
+
+export const enoughFacts = (ficha) => ficha.hechos.length >= MIN_FACTS;
+export { MIN_FACTS };
+
+/** Everything a figure in the article may be checked against. */
+export function evidenceOf(ficha) {
+  return [
+    ...ficha.hechos.flatMap((h) => [h.afirmacion, h.cifra, h.cita, h.fecha_dato]),
+    ...ficha.calculos.flatMap((c) => [c.descripcion, c.resultado]),
+    ficha.fecha_precios,
+  ].filter(Boolean);
+}

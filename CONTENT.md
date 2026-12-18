@@ -26,11 +26,14 @@ rename is unavoidable, add a permanent redirect in `next.config.ts`.
 | `draft: true`  | Never built in production. |
 | `updatedDate`  | Set only when the piece was materially revised. Shown as "Updated …" and used in structured data and the sitemap. Never set it to the build date. |
 | `tags`         | List of short topics. Only tags used by three or more articles get a `/tag/` page. |
-| `image`, `imageAlt` | Header illustration in `public/images/`. Shown with the caption "Illustration: AI-generated". |
+| `image`, `imageAlt` | Header illustration in `public/images/`. Shown with the caption "Illustration: AI-generated" unless `imageCredit` says otherwise. |
+| `imageCredit`  | The caption under the header image, for art that is not AI-generated (the editorial office's typographic covers use "Graphic: AI Capital Wire"). |
 | `imageWithheld` | A sentence saying why the header image is not shown (for example, it contains figures or claims the article does not support). The image file stays in `public/`; the page falls back to the default social image. |
 | `format`       | `analysis`, `guide` or `review`. If omitted: articles in `ai-tools-reviews` are reviews, `type: evergreen` pieces are guides, everything else is analysis. Guides and reviews are labelled in lists and listed under *Investor guides* on the home page. |
 | `featured`     | A number. The home page leads with the lowest-numbered featured article, then the next two. If no article is featured it falls back to the three newest. Featured is an editorial choice, not "newest": remove the field (or renumber) when a piece should leave the front. |
 | `type`         | Legacy field (`news`, `evergreen`). Still read to derive `format`. |
+| `aiAssisted: true` | Drafted by the editorial office (see `OFICINA.md`) and reviewed by the editor. The page says so under the byline and the author box reads "Reviewed and published by". |
+| `automated: true`  | A data note published by the office without an editor's review. Bylined to the Data Desk (`dataDesk` in `src/lib/site.ts`), credited to the organisation in structured data, and it switches on the Data Desk paragraph of the editorial policy. |
 
 ### Optional article modules
 

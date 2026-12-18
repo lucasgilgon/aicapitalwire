@@ -1,0 +1,68 @@
+name: Oficina · Redacción
+
+# La tirada diaria de la oficina editorial: Radar → Planificación →
+# Investigación → Redacción → Verificación → SEO → pull request.
+# Publicar es fusionar ese PR; la oficina no publica sola. Qué hace cada
+# paso y cómo se apaga: OFICINA.md.
+on:
+  schedule:
+    # 06:17 UTC, laborables: después de que los trackers se actualicen (23:30)
+    # y de que el Federal Register publique, antes de que abra Europa.
+    - cron: '17 6 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      seco:
+        description: 'En seco: escribe el artículo pero no abre PR (resultado en el resumen y como artefacto). Gasta igual.'
+        type: boolean
+        default: true
+      tema:
+        description: 'Tema concreto para hoy (opcional). Pega aquí las URL de las fuentes.'
+        type: string
+        default: ''
+      forzar:
+        description: 'Trabajar aunque hoy no sea día de redacción'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+# Todas las órdenes de la oficina comparten grupo: nunca leen y escriben el
+# tablero a la vez.
+concurrency:
+  group: oficina
+  cancel-in-progress: false
+
+jobs:
+  tirada:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Tirada
+        run: node scripts/oficina/tirada.mjs ${{ inputs.forzar && '--forzar' || '' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OFICINA_SECO: ${{ github.event_name == 'workflow_dispatch' && inputs.seco && 'true' || 'false' }}
+          OFICINA_TEMA: ${{ inputs.tema }}
+          NEXT_TELEMETRY_DISABLED: 1
+
+      - name: Resultado en seco
+        if: always() && hashFiles('oficina-salida/**') != ''
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: oficina-salida
+          path: oficina-salida/
+          retention-days: 14

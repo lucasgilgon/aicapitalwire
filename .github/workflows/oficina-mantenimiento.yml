@@ -1,0 +1,54 @@
+name: Oficina · Mantenimiento
+
+# Semanal: busca artículos cuyos datos se han movido desde que se escribieron
+# (propone una actualización fechada como PR, una por semana) y enlaces que
+# ya no existen (los lista en el tablero).
+on:
+  schedule:
+    # Domingo 07:41 UTC: lejos de la tirada diaria y de Dirección.
+    - cron: '41 7 * * 0'
+  workflow_dispatch:
+    inputs:
+      seco:
+        description: 'En seco: no abre PR'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: oficina
+  cancel-in-progress: false
+
+jobs:
+  mantenimiento:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Mantenimiento
+        run: node scripts/oficina/mantenimiento.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OFICINA_SECO: ${{ github.event_name == 'workflow_dispatch' && inputs.seco && 'true' || 'false' }}
+
+      - name: Resultado en seco
+        if: always() && hashFiles('oficina-salida/**') != ''
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: oficina-salida
+          path: oficina-salida/
+          retention-days: 14

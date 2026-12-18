@@ -44,3 +44,7 @@ next-env.d.ts
 # checkout inside itself. local permissions are per-machine.
 .claude/worktrees/
 .claude/settings.local.json
+
+# oficina editorial: local state of a run without GitHub, and dry-run output
+oficina/.estado-local.json
+/oficina-salida/

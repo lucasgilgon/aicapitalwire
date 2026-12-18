@@ -23,6 +23,7 @@ import { pageMetadata } from '@/lib/seo';
 import {
   articleDisclaimer,
   author,
+  dataDesk,
   categories,
   categoryMap,
   isCategorySlug,
@@ -86,7 +87,7 @@ export async function generateMetadata(props: PageProps<'/[slug]'>): Promise<Met
       article: {
         publishedTime: article.pubDate,
         modifiedTime: revisedDate(article) ?? article.pubDate,
-        authors: [`${site.url}/about/`],
+        authors: [article.automated ? `${site.url}/editorial-policy/#data-desk` : `${site.url}/about/`],
         section: categoryMap[article.category]?.name,
         tags: article.tags,
       },
@@ -380,8 +381,11 @@ async function ArticleView({ article }: { article: Article }) {
 
             <p className="meta mt-6 border-t border-rule pt-4">
               By{' '}
-              <Link href="/about/#author" className="font-semibold text-ink hover:underline">
-                {article.author || author.name}
+              <Link
+                href={article.automated ? '/editorial-policy/#data-desk' : '/about/#author'}
+                className="font-semibold text-ink hover:underline"
+              >
+                {article.author || (article.automated ? dataDesk.name : author.name)}
               </Link>
               <span className="sep" aria-hidden="true">·</span>
               Published <time dateTime={article.pubDate}>{formatDateLong(article.pubDate)}</time>
@@ -411,6 +415,21 @@ async function ArticleView({ article }: { article: Article }) {
               {article.readingMinutes} min read
             </p>
 
+            {/*
+              Said where the reader starts, not in a footnote: which parts a machine
+              did, and whether a person read it before it went out.
+            */}
+            {(article.aiAssisted || article.automated) && (
+              <p className="meta mt-3">
+                {article.automated
+                  ? 'Written and checked by software from our tracker data and published without an editor’s review.'
+                  : `Drafted with AI from the sources listed at the end, checked against them, then reviewed and published by ${author.name}.`}{' '}
+                <Link href="/editorial-policy/#use-of-ai" className="text-accent underline underline-offset-2">
+                  How we use AI
+                </Link>
+              </p>
+            )}
+
             {dated && (
               <p className="module-note mt-4">
                 This {formatLabel[article.format].toLowerCase()} was published on{' '}
@@ -423,9 +442,10 @@ async function ArticleView({ article }: { article: Article }) {
           </header>
 
           {/*
-            The art is synthetic, so it says so. An unattributed illustration that
-            a reader later recognises as generated costs more trust than the
-            picture was ever worth.
+            The archive's art is synthetic, so it says so. An unattributed
+            illustration that a reader later recognises as generated costs more
+            trust than the picture was ever worth. Covers made since carry their
+            own credit (`imageCredit`).
           */}
           {article.image && (
             <figure className="mt-8 max-w-[46rem]">
@@ -438,7 +458,9 @@ async function ArticleView({ article }: { article: Article }) {
                 sizes="(min-width: 1024px) 736px, 100vw"
                 className="aspect-[2/1] w-full border border-rule object-cover"
               />
-              <figcaption className="meta mt-2">Illustration: AI-generated · {site.name}</figcaption>
+              <figcaption className="meta mt-2">
+                {article.imageCredit ?? `Illustration: AI-generated · ${site.name}`}
+              </figcaption>
             </figure>
           )}
 
@@ -478,29 +500,51 @@ async function ArticleView({ article }: { article: Article }) {
               </section>
             )}
 
-            <aside aria-labelledby="author-box" className="mt-12 border-t-2 border-rule-strong pt-5">
-              <p className="module-label">Written by</p>
-              <h2 id="author-box" className="t-h5 mt-2">
-                <Link href="/about/#author" className="headline-link">
-                  {author.name}
-                </Link>
-              </h2>
-              <p className="meta">{author.role}</p>
-              <p className="mt-3 text-sm leading-relaxed text-ink-soft">{author.bio}</p>
-              <p className="meta mt-4">
-                <a href={author.linkedin} rel="noopener noreferrer" className="font-semibold text-ink hover:underline">
-                  LinkedIn
-                </a>
-                <span className="sep" aria-hidden="true">·</span>
-                <Link href="/editorial-policy" className="font-semibold text-ink hover:underline">
-                  How we report
-                </Link>
-                <span className="sep" aria-hidden="true">·</span>
-                <Link href="/corrections" className="font-semibold text-ink hover:underline">
-                  Corrections
-                </Link>
-              </p>
-            </aside>
+            {article.automated ? (
+              <aside aria-labelledby="author-box" className="mt-12 border-t-2 border-rule-strong pt-5">
+                <p className="module-label">Published by</p>
+                <h2 id="author-box" className="t-h5 mt-2">
+                  <Link href="/editorial-policy/#data-desk" className="headline-link">
+                    {dataDesk.name}
+                  </Link>
+                </h2>
+                <p className="meta">{dataDesk.role}</p>
+                <p className="mt-3 text-sm leading-relaxed text-ink-soft">{dataDesk.bio}</p>
+                <p className="meta mt-4">
+                  <Link href="/editorial-policy/#use-of-ai" className="font-semibold text-ink hover:underline">
+                    How we use AI
+                  </Link>
+                  <span className="sep" aria-hidden="true">·</span>
+                  <Link href="/corrections" className="font-semibold text-ink hover:underline">
+                    Corrections
+                  </Link>
+                </p>
+              </aside>
+            ) : (
+              <aside aria-labelledby="author-box" className="mt-12 border-t-2 border-rule-strong pt-5">
+                <p className="module-label">{article.aiAssisted ? 'Reviewed and published by' : 'Written by'}</p>
+                <h2 id="author-box" className="t-h5 mt-2">
+                  <Link href="/about/#author" className="headline-link">
+                    {author.name}
+                  </Link>
+                </h2>
+                <p className="meta">{author.role}</p>
+                <p className="mt-3 text-sm leading-relaxed text-ink-soft">{author.bio}</p>
+                <p className="meta mt-4">
+                  <a href={author.linkedin} rel="noopener noreferrer" className="font-semibold text-ink hover:underline">
+                    LinkedIn
+                  </a>
+                  <span className="sep" aria-hidden="true">·</span>
+                  <Link href="/editorial-policy" className="font-semibold text-ink hover:underline">
+                    How we report
+                  </Link>
+                  <span className="sep" aria-hidden="true">·</span>
+                  <Link href="/corrections" className="font-semibold text-ink hover:underline">
+                    Corrections
+                  </Link>
+                </p>
+              </aside>
+            )}
 
             <p className="mt-6 border-t border-rule pt-4 text-xs leading-relaxed text-ink-mute">
               {articleDisclaimer}{' '}
@@ -550,12 +594,15 @@ async function ArticleView({ article }: { article: Article }) {
               mainEntityOfPage: { '@type': 'WebPage', '@id': url },
               datePublished: article.pubDate,
               dateModified: revised ?? article.pubDate,
-              author: {
-                '@type': 'Person',
-                '@id': `${site.url}/#author`,
-                name: article.author || author.name,
-                url: `${site.url}/about/`,
-              },
+              // A data note has no human author: the publication is credited, not a person.
+              author: article.automated
+                ? { '@id': `${site.url}/#organization` }
+                : {
+                    '@type': 'Person',
+                    '@id': `${site.url}/#author`,
+                    name: article.author || author.name,
+                    url: `${site.url}/about/`,
+                  },
               publisher: {
                 '@type': 'NewsMediaOrganization',
                 '@id': `${site.url}/#organization`,

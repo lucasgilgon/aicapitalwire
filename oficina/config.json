@@ -1,0 +1,89 @@
+{
+  "_lee_esto": "Interruptores de la oficina editorial. Qué hace cada campo: OFICINA.md, sección «Los interruptores». Lo de pago nace a 0: sin tope mensual no se gasta nada.",
+  "pausa": false,
+  "modelo": "claude-opus-5-5",
+  "revisor": "lucasgilgon",
+  "gasto": {
+    "tope_mensual_usd": 20,
+    "tope_por_articulo_usd": 2
+  },
+  "departamentos": {
+    "radar": true,
+    "planificacion": true,
+    "investigacion": true,
+    "redaccion": true,
+    "verificacion": true,
+    "seo": true,
+    "publicacion": true,
+    "mantenimiento": true,
+    "distribucion": true,
+    "direccion": true
+  },
+  "redaccion": {
+    "dias": [1, 2, 3, 4, 5],
+    "max_prs_abiertos": 3,
+    "rondas_de_correccion": 1,
+    "comprobar_enlaces": true
+  },
+  "radar": {
+    "dias_atras": 4,
+    "max_candidatos": 60,
+    "fuentes": {
+      "sec": true,
+      "fed": true,
+      "federal_register": true,
+      "defensa": false,
+      "eia": true,
+      "ustr": true,
+      "trackers": true
+    },
+    "tickers": [
+      { "ticker": "NVDA", "bolsa": "NASDAQ", "nombre": "Nvidia", "tema": "artificial-intelligence" },
+      { "ticker": "AMD", "bolsa": "NASDAQ", "nombre": "AMD", "tema": "artificial-intelligence" },
+      { "ticker": "TSM", "bolsa": "NYSE", "nombre": "TSMC", "tema": "artificial-intelligence" },
+      { "ticker": "AVGO", "bolsa": "NASDAQ", "nombre": "Broadcom", "tema": "artificial-intelligence" },
+      { "ticker": "ASML", "bolsa": "NASDAQ", "nombre": "ASML", "tema": "artificial-intelligence" },
+      { "ticker": "MSFT", "bolsa": "NASDAQ", "nombre": "Microsoft", "tema": "artificial-intelligence" },
+      { "ticker": "GOOGL", "bolsa": "NASDAQ", "nombre": "Alphabet", "tema": "artificial-intelligence" },
+      { "ticker": "AMZN", "bolsa": "NASDAQ", "nombre": "Amazon", "tema": "artificial-intelligence" },
+      { "ticker": "META", "bolsa": "NASDAQ", "nombre": "Meta", "tema": "artificial-intelligence" },
+      { "ticker": "PLTR", "bolsa": "NASDAQ", "nombre": "Palantir", "tema": "artificial-intelligence" },
+      { "ticker": "LMT", "bolsa": "NYSE", "nombre": "Lockheed Martin", "tema": "geopolitics-markets" },
+      { "ticker": "RTX", "bolsa": "NYSE", "nombre": "RTX", "tema": "geopolitics-markets" },
+      { "ticker": "NOC", "bolsa": "NYSE", "nombre": "Northrop Grumman", "tema": "geopolitics-markets" },
+      { "ticker": "GD", "bolsa": "NYSE", "nombre": "General Dynamics", "tema": "geopolitics-markets" },
+      { "ticker": "XOM", "bolsa": "NYSE", "nombre": "ExxonMobil", "tema": "geopolitics-markets" },
+      { "ticker": "CVX", "bolsa": "NYSE", "nombre": "Chevron", "tema": "geopolitics-markets" }
+    ],
+    "formularios_sec": ["8-K", "10-Q", "10-K", "6-K", "20-F"],
+    "contratos_defensa_minimo_usd": 1000000000
+  },
+  "trackers": {
+    "_lee_esto": "Cambio mínimo entre las dos últimas lecturas para que el Radar proponga una nota de datos. «relativo» en tanto por uno (0,1 = 10 %); «absoluto» en la unidad del tracker (puntos para tipos e inflación).",
+    "umbral_por_defecto": { "relativo": 0.08 },
+    "umbral": {
+      "brent-crude": { "relativo": 0.1 },
+      "eu-natural-gas": { "relativo": 0.15 },
+      "dollar-index": { "relativo": 0.03 },
+      "hyperscaler-capex": { "relativo": 0.15 },
+      "us-core-inflation": { "absoluto": 0.2 },
+      "fed-funds-target": { "absoluto": 0.25 },
+      "yield-curve-10y-2y": { "absoluto": 0.2 },
+      "nato-europe-defence-spending": { "absoluto": 0.2 }
+    }
+  },
+  "mantenimiento": {
+    "umbral_cambio": 0.2,
+    "dias_desde_ultima_revision": 45
+  },
+  "autopublicacion": {
+    "_lee_esto": "Solo notas de datos (todas sus cifras salen de un tracker). Hace falta el interruptor Y una racha de PR de la oficina fusionados sin que hayas tenido que tocarlos.",
+    "notas_de_datos": false,
+    "racha_minima": 20
+  },
+  "distribucion": {
+    "utm_campaign": "oficina",
+    "indexnow": true,
+    "indexnow_clave": "3cec4450d5cebe086468d5013c260393"
+  }
+}

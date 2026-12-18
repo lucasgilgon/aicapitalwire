@@ -1,0 +1,42 @@
+name: Oficina · Distribución
+
+# Cuando un artículo llega a main (has fusionado su PR): fija la fecha de
+# publicación al momento de la fusión, avisa a IndexNow cuando la página ya
+# responde y abre un issue «Para redes» con los textos listos para copiar.
+# No publica nada en ninguna red.
+on:
+  push:
+    branches: [main]
+    paths: ['content/articles/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: oficina
+  cancel-in-progress: false
+
+jobs:
+  distribuir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Distribución
+        run: node scripts/oficina/distribucion.mjs --antes "${{ github.event.before }}" --despues "${{ github.sha }}"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

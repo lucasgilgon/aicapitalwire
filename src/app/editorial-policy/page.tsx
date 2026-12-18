@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import StaticPage from '@/components/StaticPage';
+import { getArticles } from '@/lib/articles';
 import { pageMetadata } from '@/lib/seo';
-import { author, site } from '@/lib/site';
+import { author, dataDesk, site } from '@/lib/site';
 
 export const metadata: Metadata = pageMetadata({
   title: 'Editorial Policy',
@@ -10,12 +11,16 @@ export const metadata: Metadata = pageMetadata({
   path: '/editorial-policy/',
 });
 
-export default function EditorialPolicyPage() {
+export default async function EditorialPolicyPage() {
+  // The data-desk paragraph describes something that exists, not a plan: it
+  // appears once the first unreviewed note has been published.
+  const automated = (await getArticles()).some((a) => a.automated);
+
   return (
     <StaticPage
       title="Editorial Policy"
       intro="The standards every article on this site is held to."
-      updated="6 September 2026"
+      updated="18 December 2026"
     >
       <h2>Who decides what we publish</h2>
       <p>
@@ -81,13 +86,44 @@ export default function EditorialPolicyPage() {
         is set out in our <Link href="/disclaimer">disclaimer</Link>.
       </p>
 
-      <h2>Use of AI</h2>
+      <h2 id="use-of-ai">Use of AI</h2>
       <p>
-        Research, drafting and editing are done by a human. We use software for data collection and
-        for checking prose, but every published article is read, verified and signed off by{' '}
-        {author.name}. We do not publish machine-generated text unreviewed, and we do not publish
-        articles with no named author.
+        Since December 2026, some of our articles are drafted with AI. An editorial pipeline built
+        on Anthropic’s Claude watches primary sources — company filings with the SEC, the Federal
+        Register, the Federal Reserve, the U.S. Energy Information Administration, the U.S. Trade
+        Representative and our own data trackers — and proposes a story when one of them publishes
+        something that matters for investors.
       </p>
+      <p>
+        The draft is written from a fact sheet in which every fact is tied to the document it came
+        from, and from nothing else. Before anyone sees it, software checks every figure in the
+        draft against that fact sheet and every link against the sources actually consulted, and a
+        separate AI check reads it claim by claim for anything unsupported, overstated or one-sided.
+        A draft that fails reaches the editor marked as blocked and cannot run as it stands. One
+        that passes still goes to {author.name}, who reads
+        it, edits it where needed and decides whether it runs; nothing drafted this way reaches the
+        site without that decision. These articles say so at the top, and their sources are listed
+        at the end.
+      </p>
+      <p>
+        Their covers are typographic cards with the headline, not generated pictures. The
+        illustrations on our older articles are AI-generated and are labelled as such.
+      </p>
+      {automated ? (
+        <p id="data-desk">
+          The one exception is the {dataDesk.name}: short notes published when one of our data
+          trackers moves sharply. Every figure in them comes from the tracker, which reads its
+          primary source directly. They are written and checked by software and published without an
+          editor’s review, under the desk’s name rather than a person’s, and they say so at the top.
+          We switched this on only after a long run of drafts that needed no editing. Everything
+          else on the site has been read and approved by {author.name}.
+        </p>
+      ) : (
+        <p id="data-desk">
+          We do not publish machine-generated text without an editor’s review, and we do not publish
+          articles with no named author.
+        </p>
+      )}
 
       <h2>Independence from sources</h2>
       <p>
