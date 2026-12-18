@@ -2,10 +2,12 @@
  * Investigación — builds the fact sheet the article is written from, and
  * nothing else. Two calls:
  *
- *   1. Research, with web search and web fetch, starting from the primary
- *      documents the Radar found (which we download ourselves and hand over).
+ *   1. Research, with a few web searches and page fetches, starting from the
+ *      primary documents the Radar found (which we download ourselves, free,
+ *      and hand over trimmed).
  *   2. Structuring: the notes become a list of facts, each with the URL it
- *      came from and the exact words that support it.
+ *      came from and the exact words that support it. The documents are not
+ *      sent again: the notes carry the quotes.
  *
  * Then the deterministic part: a fact whose URL the research never actually
  * retrieved is dropped, whatever the model says. Tracker readings are added
@@ -19,7 +21,12 @@ import { clip, htmlToText, normalizeUrl } from './lib/texto.mjs';
 import { valueAt } from './lib/contenido.mjs';
 
 const MIN_FACTS = 5;
-const PRIMARY_CHARS = 60000;
+// Kept short on purpose: in a web-tool turn the whole prompt is re-read on
+// every search and every page, so each character here is paid several times.
+const PRIMARY_CHARS = 16000;
+const OTHER_PRIMARY_CHARS = 6000;
+const SEARCHES = 3;
+const PAGES = 2;
 
 const RESEARCH_SYSTEM = `
 You are the research desk of AI Capital Wire, an investor publication on AI, markets and geopolitics. You do not write the article. You gather the facts a writer will need, from the best sources, and you record exactly where each came from.
@@ -34,7 +41,7 @@ Do not speculate. Do not make up numbers, quotes, probabilities or consensus est
 `.trim();
 
 const STRUCTURE_SYSTEM = `
-You turn a researcher's notes into the fact sheet of AI Capital Wire. Every fact you list must be in the notes, with the URL the notes give for it, and "cita" must be the supporting sentence copied from the notes or from the documents provided, word for word. Do not add facts that are not in the notes. Do not round figures: keep them exactly as the source states them.
+You turn a researcher's notes into the fact sheet of AI Capital Wire. Every fact you list must be in the notes, with the URL the notes give for it, and "cita" must be the supporting sentence copied from the notes, word for word. Do not add facts that are not in the notes. Do not round figures: keep them exactly as the source states them.
 
 "calculos" are simple, checkable calculations from facts you listed (a percentage change, a ratio, a sum), with the formula written out and the ids of the facts used. Only include a calculation if every input is a listed fact.
 
@@ -87,7 +94,7 @@ export async function primaryDocuments(plan) {
   }
   for (const url of plan.fuentes_primarias.filter((u) => u !== c?.url).slice(0, 2)) {
     try {
-      docs.push({ url, titulo: url, texto: clip(htmlToText(await get(url)), 20000) });
+      docs.push({ url, titulo: url, texto: clip(htmlToText(await get(url)), OTHER_PRIMARY_CHARS) });
     } catch (err) {
       docs.push({ url, titulo: url, texto: '', error: err.message });
     }
@@ -205,7 +212,7 @@ export async function investigar({ config, budget, plan, trackers, today }) {
           .map((d) => `<document url="${d.url}">\n${d.texto || `(could not download: ${d.error})`}\n</document>`)
           .join('\n\n')}`
       : '',
-    'Research the story. Finish with your notes: a numbered list of facts, each with its figure, the date it refers to, the URL and the exact supporting sentence; then the case against; then what you could not find.',
+    `Research the story. You have ${SEARCHES} web searches and ${PAGES} page fetches at most: start from the documents above, and spend them on what the documents cannot give you (market reaction, the other side, figures for context). Finish with your notes: a numbered list of facts, each with its figure, the date it refers to, the URL and the exact supporting sentence (copy it word for word, the fact-sheet editor will not see the documents); then the case against; then what you could not find.`,
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -216,9 +223,13 @@ export async function investigar({ config, budget, plan, trackers, today }) {
     budget,
     system: RESEARCH_SYSTEM,
     user: brief,
-    effort: 'high',
-    tools: [WEB_SEARCH(8), WEB_FETCH(10)],
-    expectedOutputTokens: 12000,
+    effort: 'medium',
+    tools: [WEB_SEARCH(SEARCHES), WEB_FETCH(PAGES)],
+    maxUsd: budget.share('investigacion'),
+    minOutputTokens: 4000,
+    maxTokens: 16000,
+    // What has to be left for the fact sheet, the draft and one verification.
+    reserveAfter: budget.share('ficha') + budget.share('redaccion') + budget.share('verificacion'),
   });
   usd += research.usd;
 
@@ -231,14 +242,14 @@ export async function investigar({ config, budget, plan, trackers, today }) {
     user: [
       `Brief: ${plan.titulo_provisional} — ${plan.angulo}`,
       `URLs actually retrieved during research (a fact may only cite one of these):\n${[...allowed].join('\n')}`,
-      docs.length ? `Primary documents:\n\n${docs.map((d) => `<document url="${d.url}">\n${d.texto}\n</document>`).join('\n\n')}` : '',
       `Researcher's notes:\n\n${research.text}`,
     ]
       .filter(Boolean)
       .join('\n\n'),
-    effort: 'medium',
+    effort: 'low',
     schema: FICHA_SCHEMA,
-    expectedOutputTokens: 8000,
+    maxUsd: budget.share('ficha'),
+    minOutputTokens: 3000,
   });
   usd += structured.usd;
 

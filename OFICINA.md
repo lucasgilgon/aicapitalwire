@@ -6,10 +6,15 @@ Todo lo de pago nace a cero: con `gasto.tope_mensual_usd: 0` la oficina mira las
 
 ## Puesta en marcha (una vez)
 
-1. **Clave de Claude.** En [platform.claude.com](https://platform.claude.com) → Settings → API Keys → Create Key (por ejemplo `aicapitalwire-oficina`). Pon crédito en Billing y, si quieres, un límite en Limits. En GitHub, **desde el navegador**: repo `aicapitalwire` → Settings → Secrets and variables → Actions → New repository secret → nombre `ANTHROPIC_API_KEY`. No la pegues nunca en un chat ni en un archivo del repo.
+1. **Clave de Claude**, en el secreto de Actions `ANTHROPIC_API_KEY` del repo `aicapitalwire`. GitHub y Cloudflare no dejan leer el valor de un secreto a nadie, así que no se puede copiar de otro repo: hay que volver a ponerlo. Dos formas:
+   - **La misma clave que usas en roiblaze-leads.** Está en el `.env` de ese repo en tu ordenador. Desde esa carpeta, con `gh` iniciado, este comando la copia sin enseñarla:
+     `grep '^ANTHROPIC_API_KEY=' .env | cut -d= -f2- | gh secret set ANTHROPIC_API_KEY --repo lucasgilgon/aicapitalwire`
+   - **Una clave nueva** (mejor para ver el gasto de cada proyecto por separado): [platform.claude.com](https://platform.claude.com) → Settings → API Keys → Create Key (por ejemplo `aicapitalwire-oficina`). Luego, **desde el navegador**: repo `aicapitalwire` → Settings → Secrets and variables → Actions → New repository secret → nombre `ANTHROPIC_API_KEY`.
+
+   No la pegues nunca en un chat ni en un archivo del repo. En la consola de Anthropic (Limits) puedes poner además un límite de gasto mensual: es el freno que no depende de este código.
 2. **Dejar que Actions abra PR.** Settings → Actions → General → Workflow permissions → marca «Allow GitHub Actions to create and approve pull requests». Sin esto la oficina sube la rama y te abre un issue con el enlace para abrir el PR a mano.
 3. **Fusiona la rama de la oficina** en `main`.
-4. **Sube el tope.** En `oficina/config.json`, `gasto.tope_mensual_usd` (por ejemplo 60). Se edita desde el móvil con el lápiz de GitHub.
+4. **Sube el tope.** En `oficina/config.json`, `gasto.tope_mensual_usd` (por ejemplo 45: un artículo cada laborable a 2 $ como mucho). Se edita desde el móvil con el lápiz de GitHub.
 5. **Primera tirada en seco.** Actions → «Oficina · Redacción» → Run workflow, con «En seco» marcado. Escribe un artículo completo pero no abre PR: lo verás en el resumen de la ejecución y como artefacto `oficina-salida` (artículo, portada, expediente y el texto que llevaría el PR). **Esta tirada gasta dinero de verdad.**
 6. Si te convence, a partir del día siguiente la tirada de las 06:17 UTC abre PR sola. Si no, ajusta fuentes y tickers en `oficina/config.json` o apaga `departamentos.redaccion`.
 
@@ -23,9 +28,9 @@ La tirada (`scripts/oficina/tirada.mjs`, laborables a las 06:17 UTC):
 | --- | --- | --- |
 | **Radar** | Lee fuentes primarias de los últimos días: SEC EDGAR (8-K, 10-Q, 10-K, 6-K, 20-F de los tickers de la config), Federal Register (BIS, USTR, OFAC y órdenes presidenciales que mueven mercados), Reserva Federal, EIA, USTR y los movimientos de nuestros trackers. Quita lo ya visto. | No |
 | **Planificación** | Elige como mucho una historia, o ninguna («hoy no hay nada que merezca la pena» es una respuesta válida). No repite lo que ya cubre el archivo ni lo que está esperando tu revisión. | Sí (esfuerzo medio) |
-| **Investigación** | Descarga el documento primario, investiga con búsqueda y lectura web y monta la **ficha**: cada hecho con su URL y la frase exacta que lo respalda. Un hecho cuya URL no se consultó de verdad se tira. Menos de 5 hechos comprobables = no se escribe. | Sí |
-| **Redacción** | Escribe desde la ficha, sin acceso a la web, con la voz y los bloques de la casa (Key Takeaways, bull/bear, tabla de impacto con «Net impact», FAQ, fuentes). | Sí |
-| **Verificación** | Comprobaciones por código: cada cifra contra la ficha, cada enlace contra lo consultado o contra páginas nuestras que existan, bloques obligatorios, frases prohibidas (consejo personal, BUY/SELL, «risk-free»…), marcadores de gráficos, enlaces vivos. Y un verificador aparte que lee el borrador afirmación por afirmación. Un problema **grave** → una ronda de corrección; si sigue, el artículo va **bloqueado**. | Sí |
+| **Investigación** | Descarga el documento primario (gratis), investiga con **3 búsquedas y 2 páginas como mucho** y monta la **ficha**: cada hecho con su URL y la frase exacta que lo respalda. Un hecho cuya URL no se consultó de verdad se tira. Menos de 5 hechos comprobables = no se escribe. | Sí (medio; la ficha, bajo) |
+| **Redacción** | Escribe desde la ficha, sin acceso a la web, con la voz y los bloques de la casa (Key Takeaways, bull/bear, tabla de impacto con «Net impact», FAQ, fuentes). | Sí (medio) |
+| **Verificación** | Comprobaciones por código: cada cifra contra la ficha, cada enlace contra lo consultado o contra páginas nuestras que existan, bloques obligatorios, frases prohibidas (consejo personal, BUY/SELL, «risk-free»…), marcadores de gráficos, enlaces vivos. Y un verificador aparte que lee el borrador afirmación por afirmación. Un problema **grave** → una ronda de corrección; si sigue, el artículo va **bloqueado**. | Sí (alto: es el freno) |
 | **SEO** | Slug único, etiquetas con la ortografía del archivo, índice con anclas que funcionan, portada tipográfica con la marca (no imágenes generadas), front matter con el aviso de IA. Compila la web con el artículo dentro. | No |
 | **Publicación** | Rama `oficina/<slug>` y PR con resumen en español, tabla de verificación, avisos, lagunas y fuentes. Vercel hace la vista previa. Te pide revisión. | No |
 
@@ -74,7 +79,7 @@ Entonces firma **AI Capital Wire Data Desk** (no una persona), lleva `automated:
 | `modelo` | Modelo de Claude. Por defecto `claude-opus-5-5`. |
 | `revisor` | Tu usuario de GitHub: se te asignan PR, tablero e issues. |
 | `gasto.tope_mensual_usd` | Tope del mes. **0 = no gastar nada.** |
-| `gasto.tope_por_tirada_usd` | Tope de una tirada (6 por defecto). Si una tirada se para por este tope, súbelo. |
+| `gasto.tope_por_articulo_usd` | Lo más que puede costar un artículo, de la planificación a los textos para redes (**2 $**). Se reparte entre los pasos (abajo, «Coste»). |
 | `departamentos.*` | Encender o apagar cada departamento. Sin Verificación no se entrega ningún artículo. |
 | `redaccion.dias` | Días de la semana (0 domingo … 6 sábado). |
 | `redaccion.max_prs_abiertos` | Cuántos PR pueden esperar a la vez. |
@@ -102,7 +107,23 @@ Comparten grupo de concurrencia `oficina`: nunca escriben el tablero a la vez.
 
 ## Coste
 
-Estimación, **sin comprobar con datos reales**: 2–4 $ por artículo con Opus 5.5 (la investigación con búsqueda web es lo más caro; una ronda de corrección suma ~1 $). Una tirada que decide no escribir cuesta céntimos. Un mes de laborables con artículo casi diario: 50–80 $. La cifra que vale es la de la consola de Anthropic; el tablero lleva la estimación de la oficina, que cobra cada respuesta al precio del modelo más caro entre el pedido y el que respondió.
+**Un artículo cuesta 2 $ como mucho** (`gasto.tope_por_articulo_usd`). El tope se reparte entre los pasos (`REPARTO` en `scripts/oficina/lib/gasto.mjs`), y ningún paso puede gastar más que su parte:
+
+| Paso | Parte de 2 $ | Cómo se frena |
+| --- | --- | --- |
+| Planificación | 0,12 $ | Su `max_tokens` sale de lo que queda de su parte después de pagar la entrada. |
+| Investigación | 0,66 $ | 3 búsquedas y 2 páginas como mucho, cada página recortada a 5.000 tokens, documentos primarios recortados. Si una búsqueda larga se come su parte, no se sigue. |
+| Ficha | 0,15 $ | Como Planificación; ya no vuelve a recibir los documentos. |
+| Redacción | 0,28 $ | Como Planificación. |
+| Verificación (×2 si hay corrección) | 0,22 $ cada una | Como Planificación. |
+| Corrección | 0,25 $ | Solo si el tope aún paga la corrección **y** la segunda verificación; si no, el artículo llega bloqueado con la lista de problemas. |
+| Textos para redes | 0,08 $ | Con el principio del artículo, no entero. |
+
+Suman 1,98 $. Lo único que no se puede acotar al céntimo antes de llamar es la investigación, porque las páginas se releen en cada búsqueda: por eso va con esos límites y con el freno entre tandas. Tampoco empieza un artículo si al mes no le queda para uno entero.
+
+Lo normal debería quedar bastante por debajo, hacia 1 $ por artículo, pero es una estimación **sin comprobar con datos reales**. Una tirada que decide no escribir cuesta céntimos. Un mes con artículo cada laborable: 45 $ como mucho. La cifra que vale es la de la consola de Anthropic; el tablero lleva la estimación de la oficina, que cobra cada respuesta al precio del modelo más caro entre el pedido y el que respondió.
+
+Si aun así quieres gastar menos, cambiar `modelo` a `claude-sonnet-5-5` cuesta la mitad por token (2 $ y 10 $ por millón, frente a 4 $ y 20 $). Es decisión tuya: no lo he cambiado.
 
 **Fallback del servidor activado:** si un clasificador de seguridad rechaza una petición, Anthropic la repite con el modelo de respaldo recomendado dentro de la misma llamada (`fallbacks: "default"`). Si toda la cadena se niega, la tirada se para y lo dice.
 

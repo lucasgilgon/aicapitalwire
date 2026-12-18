@@ -5,7 +5,7 @@
   "revisor": "lucasgilgon",
   "gasto": {
     "tope_mensual_usd": 0,
-    "tope_por_tirada_usd": 6
+    "tope_por_articulo_usd": 2
   },
   "departamentos": {
     "radar": true,

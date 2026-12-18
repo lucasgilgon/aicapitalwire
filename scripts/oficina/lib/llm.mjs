@@ -14,7 +14,7 @@
  */
 
 import Anthropic from '@anthropic-ai/sdk';
-import { BudgetError, costOf, estimate } from './gasto.mjs';
+import { BudgetError, costOf, estimate, inputCost, outputTokensFor } from './gasto.mjs';
 
 export class RefusalError extends Error {}
 export class TruncatedError extends Error {}
@@ -22,8 +22,14 @@ export class TruncatedError extends Error {}
 const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 const MAX_RESUMES = 6;
 
-export const WEB_SEARCH = (maxUses = 8) => ({ type: 'web_search_20260318', name: 'web_search', max_uses: maxUses });
-export const WEB_FETCH = (maxUses = 10) => ({ type: 'web_fetch_20260318', name: 'web_fetch', max_uses: maxUses });
+export const WEB_SEARCH = (maxUses = 3) => ({ type: 'web_search_20260318', name: 'web_search', max_uses: maxUses });
+/** Each fetched page enters the context capped at `maxContentTokens`: pages are re-read on every later step of the turn. */
+export const WEB_FETCH = (maxUses = 2, maxContentTokens = 5000) => ({
+  type: 'web_fetch_20260318',
+  name: 'web_fetch',
+  max_uses: maxUses,
+  max_content_tokens: maxContentTokens,
+});
 
 let client;
 /** For offline rehearsals of the pipeline: a stand-in with the same `beta.messages.stream` shape. */
@@ -87,8 +93,13 @@ const textOf = (content) =>
  * @param {'low'|'medium'|'high'|'xhigh'|'max'} [o.effort]
  * @param {object} [o.schema]  JSON schema: the answer is parsed and returned as `json`
  * @param {Array} [o.tools]    server tools (web search / web fetch)
- * @param {number} [o.expectedOutputTokens] for the pre-call estimate
+ * @param {number} [o.expectedOutputTokens] for the pre-call estimate, when there is no maxUsd
  * @param {number} [o.maxTokens]
+ * @param {number} [o.maxUsd]  the step's share of the article cap: the budget must hold
+ *   all of it, and max_tokens is cut to what the share can pay for once the input is paid
+ * @param {number} [o.minOutputTokens] below this, the share is too small to try at all
+ * @param {number} [o.reserveAfter] dollars the later steps need: a server-tool turn is not
+ *   resumed if resuming would leave less than this under the run's cap
  */
 export async function ask({
   label,
@@ -101,13 +112,28 @@ export async function ask({
   tools,
   expectedOutputTokens = 8000,
   maxTokens = 64000,
+  maxUsd,
+  minOutputTokens = 2000,
+  reserveAfter = 0,
 }) {
   const userContent = typeof user === 'string' ? user : JSON.stringify(user);
   const maxSearches = (tools ?? []).filter((t) => t.name === 'web_search').reduce((n, t) => n + (t.max_uses ?? 0), 0);
-  budget.check(
-    estimate({ model, inputChars: system.length + userContent.length, expectedOutputTokens, maxSearches }),
-    label,
-  );
+  if (maxUsd != null) {
+    const paidIn = inputCost({ model, systemChars: system.length, userChars: userContent.length, maxSearches });
+    const affordable = outputTokensFor({ model, usd: maxUsd - paidIn });
+    if (affordable < minOutputTokens) {
+      throw new BudgetError(
+        `${label}: con su parte del tope (${maxUsd.toFixed(2)} $) no llega ni para la entrada y ${minOutputTokens} tokens de respuesta.`,
+      );
+    }
+    maxTokens = Math.min(maxTokens, affordable);
+    budget.check(maxUsd, label);
+  } else {
+    budget.check(
+      estimate({ model, inputChars: system.length + userContent.length, expectedOutputTokens, maxSearches }),
+      label,
+    );
+  }
 
   const anthropic = getClient();
   const messages = [{ role: 'user', content: userContent }];
@@ -139,6 +165,14 @@ export async function ask({
     if (message.container?.id) container = message.container.id;
 
     if (message.stop_reason !== 'pause_turn') break;
+    // Web pages are re-read on every step of a tool turn, so this is where a
+    // step can run past its share. Stop before it eats what the rest needs.
+    if (maxUsd != null && usd >= maxUsd) {
+      throw new BudgetError(`${label}: ha gastado ${usd.toFixed(2)} $, su parte entera (${maxUsd.toFixed(2)} $), y aún seguía; se para aquí.`);
+    }
+    if (budget.spentRun + reserveAfter > budget.runCap) {
+      throw new BudgetError(`${label}: seguir dejaría sin presupuesto a los pasos que faltan dentro del tope por artículo.`);
+    }
     // A paused server-tool turn: send it back unchanged and the server resumes.
     messages.push({ role: 'assistant', content: message.content });
   }

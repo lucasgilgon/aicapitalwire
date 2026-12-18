@@ -77,8 +77,8 @@ export async function planificar({ config, budget, candidatos, articles, tracker
     user,
     effort: 'medium',
     schema: planSchema(trackerSlugs),
-    expectedOutputTokens: 3000,
-    maxTokens: 16000,
+    maxUsd: budget.share('planificacion'),
+    maxTokens: 8000,
   });
 
   return { plan: validatePlan(json, { candidatos, articles, trackerSlugs, tema }), usd };

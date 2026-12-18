@@ -106,7 +106,8 @@ export async function verificar({ config, budget, plan, ficha, borrador, urls, a
     ].join('\n\n'),
     effort: 'high',
     schema: VERIFIER_SCHEMA,
-    expectedOutputTokens: 6000,
+    maxUsd: budget.share('verificacion'),
+    minOutputTokens: 4000,
   });
 
   problemas.push(...problemsFromVerifier(json, plan.tipo));

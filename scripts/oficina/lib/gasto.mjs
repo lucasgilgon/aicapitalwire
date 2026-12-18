@@ -9,7 +9,9 @@
  * can only make the cap stricter, never looser.
  *
  * The caps fail closed. A monthly cap of 0 — the value the office ships with —
- * means no paid call is ever made, whatever else the config says.
+ * means no paid call is ever made, whatever else the config says. The other
+ * cap is per article (tope_por_articulo_usd, 2 $): REPARTO below splits it
+ * between the steps, and no step may spend more than its share.
  */
 
 export const PRICES = {
@@ -52,10 +54,58 @@ export function costOf(usage, requestedModel, servedModel = requestedModel) {
   return tokens + searches;
 }
 
-/** Rough pre-call estimate: ~3.5 characters a token, and a typical output, not max_tokens. */
+/**
+ * Characters per token, on the low side so estimates err high: English prose
+ * runs at about 3.5–4 with the current tokenizer, JSON and URLs lower.
+ */
+const CHARS_PER_TOKEN = 3;
+
+/** Rough pre-call estimate, with a typical output rather than max_tokens. */
 export function estimate({ model, inputChars, expectedOutputTokens = 8000, maxSearches = 0 }) {
   const p = priceFor(model);
-  return ((inputChars / 3.5) * p.input + expectedOutputTokens * p.output) / 1e6 + maxSearches * WEB_SEARCH_USD;
+  return ((inputChars / CHARS_PER_TOKEN) * p.input + expectedOutputTokens * p.output) / 1e6 + maxSearches * WEB_SEARCH_USD;
+}
+
+/**
+ * How one article's cap is shared between the steps that make it. Each step
+ * may spend at most its share: its max_tokens is worked out from what is left
+ * of the share once the input is paid for, so a step that thinks too long is
+ * cut off instead of eating into the next one. The shares add up to 99 % of
+ * the cap; Distribución runs later, in its own workflow, but on the same
+ * article, so it has a share here too.
+ *
+ * With the 2 $ cap: planning 0.12, research 0.66, fact sheet 0.15, draft 0.28,
+ * each verification 0.22, correction 0.25 and the social copy 0.08.
+ */
+export const REPARTO = {
+  planificacion: 0.06,
+  investigacion: 0.33,
+  ficha: 0.075,
+  redaccion: 0.14,
+  verificacion: 0.11, // twice when there is a correction round
+  correccion: 0.125,
+  distribucion: 0.04,
+};
+
+/** What a step may spend, in dollars, under a cap per article. */
+export function share(cap, paso) {
+  if (!(paso in REPARTO)) throw new Error(`Paso sin reparto: ${paso}`);
+  return Math.round(cap * REPARTO[paso] * 1e4) / 1e4;
+}
+
+/**
+ * The input side of a call, paid before any output: the system prompt priced
+ * as a cache write (the first call writes it), the rest at the input rate,
+ * plus the searches the tools may make.
+ */
+export function inputCost({ model, systemChars, userChars, maxSearches = 0 }) {
+  const p = priceFor(model);
+  return ((systemChars / CHARS_PER_TOKEN) * p.cacheWrite + (userChars / CHARS_PER_TOKEN) * p.input) / 1e6 + maxSearches * WEB_SEARCH_USD;
+}
+
+/** The most output tokens (thinking included) a share can still pay for. */
+export function outputTokensFor({ model, usd }) {
+  return Math.max(0, Math.floor((usd * 1e6) / priceFor(model).output));
 }
 
 export class BudgetError extends Error {
@@ -69,7 +119,7 @@ export class Budget {
   /**
    * @param {object} o
    * @param {number} o.monthlyCap   tope_mensual_usd
-   * @param {number} o.runCap       tope_por_tirada_usd
+   * @param {number} o.runCap       tope_por_articulo_usd (or less, for runs that are not an article)
    * @param {number} o.spentMonth   already spent this calendar month (UTC)
    * @param {(usd:number)=>void} [o.onSpend] persists each charge as it happens
    */
@@ -79,6 +129,17 @@ export class Budget {
     this.spentMonth = spentMonth;
     this.spentRun = 0;
     this.onSpend = onSpend;
+  }
+
+  /** What a step may spend under this run's cap (see REPARTO). */
+  share(paso) {
+    return share(this.runCap, paso);
+  }
+
+  /** True when the run can still pay for these steps in full. */
+  canAfford(...pasos) {
+    const need = pasos.reduce((n, p) => n + this.share(p), 0);
+    return this.spentRun + need <= this.runCap && this.spentMonth + need <= this.monthlyCap;
   }
 
   get remaining() {
@@ -97,7 +158,7 @@ export class Budget {
     }
     if (this.spentRun + expectedUsd > this.runCap) {
       throw new BudgetError(
-        `${what}: pasaría del tope por tirada (${this.spentRun.toFixed(2)} $ de ${this.runCap} $).`,
+        `${what}: pasaría del tope por artículo (${this.spentRun.toFixed(2)} $ gastados de ${this.runCap} $).`,
       );
     }
   }

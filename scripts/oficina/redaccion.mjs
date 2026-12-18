@@ -74,9 +74,10 @@ export async function redactar({ config, budget, plan, ficha, articles, today })
     budget,
     system: systemPrompt({ articles, plan }),
     user: briefFor({ config, plan, ficha, articles, today }),
-    effort: 'high',
+    effort: 'medium',
     schema: DRAFT_SCHEMA,
-    expectedOutputTokens: plan.tipo === 'nota-de-datos' ? 5000 : 12000,
+    maxUsd: budget.share('redaccion'),
+    minOutputTokens: 6000,
   });
   return { borrador: clean(json), usd };
 }
@@ -95,9 +96,10 @@ export async function corregir({ config, budget, plan, ficha, articles, today, b
       `Verification found these problems (the list is in Spanish; the article stays in English):\n${list}\n\n` +
         'Return the whole corrected article. Fix every problem marked grave: a figure or claim the fact sheet does not support is removed or replaced by one it does; a link that is not a fact-sheet URL or one of our articles is removed. Fix the avisos where you can without padding. Change nothing else.',
     ].join('\n\n'),
-    effort: 'high',
+    effort: 'medium',
     schema: DRAFT_SCHEMA,
-    expectedOutputTokens: plan.tipo === 'nota-de-datos' ? 5000 : 12000,
+    maxUsd: budget.share('correccion'),
+    minOutputTokens: 6000,
   });
   return { borrador: clean(json), usd };
 }

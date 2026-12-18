@@ -25,11 +25,12 @@ import { Budget } from './lib/gasto.mjs';
 import { configureBotIdentity, git, github } from './lib/github.mjs';
 import { SITE_URL } from './lib/contenido.mjs';
 import { arr, ask, obj, str } from './lib/llm.mjs';
-import { htmlToText } from './lib/texto.mjs';
+import { clip, htmlToText } from './lib/texto.mjs';
 import { LABEL } from './publicacion.mjs';
 import { renderDashboard, runUrl, stepSummary } from './direccion.mjs';
 
 export const LABEL_SOCIAL = 'oficina:redes';
+const SOCIAL_BODY_CHARS = 8000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Articles added (A) or changed (M) between two commits. */
@@ -87,11 +88,13 @@ export async function socialCopy({ config, budget, slug, data, body }) {
     model: config.modelo,
     budget,
     system: SOCIAL_SYSTEM,
-    user: `Link for X: ${linkX}\nLink for LinkedIn: ${linkIn}\n\n<article>\n# ${data.title}\n\n${data.description}\n\n${body}\n</article>`,
+    // The opening is enough to write two posts; the whole article would only cost more.
+    user: `Link for X: ${linkX}\nLink for LinkedIn: ${linkIn}\n\n<article>\n# ${data.title}\n\n${data.description}\n\n${clip(body, SOCIAL_BODY_CHARS)}\n</article>`,
     effort: 'low',
     schema: SOCIAL_SCHEMA,
-    expectedOutputTokens: 1500,
-    maxTokens: 8000,
+    maxUsd: budget.share('distribucion'),
+    minOutputTokens: 1200,
+    maxTokens: 4000,
   });
   // The links are checked, not trusted.
   if (!json.x_hilo[0]?.includes(linkX)) json.x_hilo[0] = `${json.x_hilo[0] ?? data.title}\n\n${linkX}`;
@@ -193,7 +196,7 @@ export async function distribuir({ config, gh, state, slugs, recienPublicados, f
 
   const budget = new Budget({
     monthlyCap: config.gasto.tope_mensual_usd,
-    runCap: Math.min(config.gasto.tope_por_tirada_usd, 0.5),
+    runCap: config.gasto.tope_por_articulo_usd,
     spentMonth: spentThisMonth(state),
     onSpend: (usd) => addSpend(state, usd),
   });

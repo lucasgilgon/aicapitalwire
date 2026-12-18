@@ -15,7 +15,7 @@ const config = {
   pausa: false,
   modelo: 'claude-opus-5-5',
   revisor: 'x',
-  gasto: { tope_mensual_usd: 20, tope_por_tirada_usd: 4 },
+  gasto: { tope_mensual_usd: 20, tope_por_articulo_usd: 4 },
   departamentos: Object.fromEntries(
     ['radar', 'planificacion', 'investigacion', 'redaccion', 'verificacion', 'seo', 'publicacion', 'mantenimiento', 'distribucion', 'direccion'].map((d) => [d, true]),
   ),
@@ -186,7 +186,7 @@ test('social copy without Claude, and X link length', () => {
 });
 
 test('the board renders from an empty state, and says so', () => {
-  const md = renderDashboard(emptyState(), { ...config, gasto: { tope_mensual_usd: 0, tope_por_tirada_usd: 4 } }, { pendientes: [] });
+  const md = renderDashboard(emptyState(), { ...config, gasto: { tope_mensual_usd: 0, tope_por_articulo_usd: 4 } }, { pendientes: [] });
   assert.match(md, /Tope mensual a 0/);
   assert.match(md, /sin datos todavía/);
   const r = weeklyReport({ state: emptyState(), closed: [], pendientes: [], streak: 0, config });

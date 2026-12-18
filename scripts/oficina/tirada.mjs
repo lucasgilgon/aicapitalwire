@@ -111,13 +111,25 @@ export async function tirada({ seco = false, tema = '', forzar = false } = {}) {
 
     const budget = new Budget({
       monthlyCap: config.gasto.tope_mensual_usd,
-      runCap: config.gasto.tope_por_tirada_usd,
+      runCap: config.gasto.tope_por_articulo_usd,
       spentMonth: spentThisMonth(state, now),
       onSpend: (usd) => {
         addSpend(state, usd, now);
         coste += usd;
       },
     });
+
+    // Don't start an article the month can no longer pay for: planning and
+    // research would be spent and nothing written.
+    const entero = ['planificacion', 'investigacion', 'ficha', 'redaccion', 'verificacion'];
+    if (config.gasto.tope_mensual_usd > 0 && !budget.canAfford(...entero)) {
+      const falta = entero.reduce((n, p) => n + budget.share(p), 0);
+      throw new Stop(
+        'planificacion',
+        'parado',
+        `Quedan ${Math.max(0, config.gasto.tope_mensual_usd - budget.spentMonth).toFixed(2)} $ del tope mensual y un artículo puede necesitar ${falta.toFixed(2)} $: no se empieza.`,
+      );
+    }
 
     // Planificación.
     if (!isOn(config, 'planificacion')) throw new Stop('planificacion', 'parado', 'Planificación apagada.');
@@ -167,7 +179,16 @@ export async function tirada({ seco = false, tema = '', forzar = false } = {}) {
     let { borrador } = await redactar(ctx);
     let verificacion = await verificar({ ...ctx, borrador, urls: research.urls, trackers });
     let rondas = 0;
+    let sinPresupuesto = false;
     while (verificacion.graves.length && rondas < config.redaccion.rondas_de_correccion) {
+      // A correction is a rewrite plus a second check. If the article's cap
+      // cannot pay for both, it is not started: the draft reaches Lucas
+      // blocked, with the problems listed, instead of the run going over.
+      if (!budget.canAfford('correccion', 'verificacion')) {
+        sinPresupuesto = true;
+        note(`Sin presupuesto para corregir dentro del tope de ${budget.runCap} $ por artículo: llega bloqueado.`);
+        break;
+      }
       rondas += 1;
       note(`Verificación: ${verificacion.graves.length} problemas graves; ronda de corrección ${rondas}.`);
       ({ borrador } = await corregir({ ...ctx, borrador, problemas: verificacion.problemas }));
@@ -184,7 +205,7 @@ export async function tirada({ seco = false, tema = '', forzar = false } = {}) {
       dep: 'verificacion',
       tipo: bloqueado ? 'bloqueado' : 'ok',
       msg: bloqueado
-        ? `${verificacion.graves.length} problemas graves sin resolver: ${verificacion.graves[0].regla}.`
+        ? `${verificacion.graves.length} problemas graves sin resolver: ${verificacion.graves[0].regla}.${sinPresupuesto ? ' No quedaba presupuesto para corregir.' : ''}`
         : `Sin problemas graves, ${verificacion.problemas.length} avisos.`,
     });
 

@@ -48,7 +48,7 @@ test('the budget fails closed', () => {
   assert.throws(() => b.check(1.5, 'x'), /tope mensual/);
   const r = new Budget({ monthlyCap: 100, runCap: 1, spentMonth: 0 });
   r.charge(0.9);
-  assert.throws(() => r.check(0.2, 'x'), /tope por tirada/);
+  assert.throws(() => r.check(0.2, 'x'), /tope por artículo/);
 });
 
 test('the shipped config is valid and spends nothing', async () => {
@@ -57,5 +57,5 @@ test('the shipped config is valid and spends nothing', async () => {
   assert.equal(c.autopublicacion.notas_de_datos, false);
   assert.ok(isOn(c, 'radar'));
   assert.ok(!isOn({ ...c, pausa: true }, 'radar'));
-  assert.throws(() => validateConfig({ ...c, gasto: { tope_mensual_usd: '10', tope_por_tirada_usd: 4 } }), /tope_mensual_usd/);
+  assert.throws(() => validateConfig({ ...c, gasto: { tope_mensual_usd: '10', tope_por_articulo_usd: 4 } }), /tope_mensual_usd/);
 });

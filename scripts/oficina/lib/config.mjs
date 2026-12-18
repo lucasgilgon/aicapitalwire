@@ -54,8 +54,8 @@ export function validateConfig(c) {
 
   need(c.gasto && isNumber(c.gasto.tope_mensual_usd) && c.gasto.tope_mensual_usd >= 0,
     '«gasto.tope_mensual_usd» tiene que ser un número (0 = no gastar nada)');
-  need(isNumber(c.gasto.tope_por_tirada_usd) && c.gasto.tope_por_tirada_usd > 0,
-    '«gasto.tope_por_tirada_usd» tiene que ser un número mayor que 0');
+  need(isNumber(c.gasto.tope_por_articulo_usd) && c.gasto.tope_por_articulo_usd > 0,
+    '«gasto.tope_por_articulo_usd» tiene que ser un número mayor que 0');
 
   need(c.departamentos && typeof c.departamentos === 'object', 'falta «departamentos»');
   for (const d of DEPARTMENTS) {

@@ -109,6 +109,9 @@ export async function deadLinks(articles, { concurrency = 8, max = 400 } = {}) {
   return { dead, checked: Math.min(where.size, max) };
 }
 
+/** One dated update of one article: the article goes in whole, the answer is a short section. */
+const MAX_USD_PER_UPDATE = 0.25;
+
 const UPDATE_SCHEMA = obj({
   nota_superior: str('One or two sentences for the top of the article, starting with what changed; no heading'),
   titulo_seccion: str('Heading for the update section, without the date, e.g. "What the Data Shows Now"'),
@@ -183,8 +186,9 @@ async function proposeUpdate({ config, budget, gh, item, now, seco }) {
     ].join('\n\n'),
     effort: 'medium',
     schema: UPDATE_SCHEMA,
-    expectedOutputTokens: 3000,
-    maxTokens: 16000,
+    maxUsd: MAX_USD_PER_UPDATE,
+    minOutputTokens: 3000,
+    maxTokens: 12000,
   });
 
   // Deterministic check: numbers from the tracker or the article only, links only to our tracker pages.
@@ -281,7 +285,7 @@ export async function mantenimiento({ seco = false } = {}) {
     }
     const budget = new Budget({
       monthlyCap: config.gasto.tope_mensual_usd,
-      runCap: Math.min(config.gasto.tope_por_tirada_usd, 1.5),
+      runCap: Math.min(config.gasto.tope_por_articulo_usd, 1),
       spentMonth: spentThisMonth(state, now),
       onSpend: (usd) => addSpend(state, usd, now),
     });
