@@ -51,9 +51,11 @@ test('the budget fails closed', () => {
   assert.throws(() => r.check(0.2, 'x'), /tope por artículo/);
 });
 
-test('the shipped config is valid and spends nothing', async () => {
+test('the shipped config is valid and stays within the caps Lucas set', async () => {
   const c = validateConfig(JSON.parse(await readFile('oficina/config.json', 'utf8')));
-  assert.equal(c.gasto.tope_mensual_usd, 0);
+  // 18-dic-2026: «30 como muchísimo o 20» al mes, y 2 $ como mucho por artículo.
+  assert.ok(c.gasto.tope_mensual_usd >= 0 && c.gasto.tope_mensual_usd <= 30);
+  assert.ok(c.gasto.tope_por_articulo_usd > 0 && c.gasto.tope_por_articulo_usd <= 2);
   assert.equal(c.autopublicacion.notas_de_datos, false);
   assert.ok(isOn(c, 'radar'));
   assert.ok(!isOn({ ...c, pausa: true }, 'radar'));

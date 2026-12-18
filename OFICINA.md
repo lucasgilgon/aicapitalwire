@@ -14,7 +14,7 @@ Todo lo de pago nace a cero: con `gasto.tope_mensual_usd: 0` la oficina mira las
    No la pegues nunca en un chat ni en un archivo del repo. En la consola de Anthropic (Limits) puedes poner además un límite de gasto mensual: es el freno que no depende de este código.
 2. **Dejar que Actions abra PR.** Settings → Actions → General → Workflow permissions → marca «Allow GitHub Actions to create and approve pull requests». Sin esto la oficina sube la rama y te abre un issue con el enlace para abrir el PR a mano.
 3. **Fusiona la rama de la oficina** en `main`.
-4. **Sube el tope.** En `oficina/config.json`, `gasto.tope_mensual_usd` (por ejemplo 45: un artículo cada laborable a 2 $ como mucho). Se edita desde el móvil con el lápiz de GitHub.
+4. **El tope del mes.** En `oficina/config.json`, `gasto.tope_mensual_usd`: **20 $** desde el 18-dic-2026 (Lucas: «30 como muchísimo o 20»). Con 2 $ por artículo como mucho da para 10 artículos seguros, y hacia 20 si cuestan alrededor de 1 $; Mantenimiento y los textos para redes salen de la misma bolsa. Al llegar al tope, la oficina deja de escribir hasta el mes siguiente. Para cubrir todos los laborables, 30. Se edita desde el móvil con el lápiz de GitHub (0 = no gastar nada).
 5. **Primera tirada en seco.** Actions → «Oficina · Redacción» → Run workflow, con «En seco» marcado. Escribe un artículo completo pero no abre PR: lo verás en el resumen de la ejecución y como artefacto `oficina-salida` (artículo, portada, expediente y el texto que llevaría el PR). **Esta tirada gasta dinero de verdad.**
 6. Si te convence, a partir del día siguiente la tirada de las 06:17 UTC abre PR sola. Si no, ajusta fuentes y tickers en `oficina/config.json` o apaga `departamentos.redaccion`.
 
@@ -121,7 +121,7 @@ Comparten grupo de concurrencia `oficina`: nunca escriben el tablero a la vez.
 
 Suman 1,98 $. Lo único que no se puede acotar al céntimo antes de llamar es la investigación, porque las páginas se releen en cada búsqueda: por eso va con esos límites y con el freno entre tandas. Tampoco empieza un artículo si al mes no le queda para uno entero.
 
-Lo normal debería quedar bastante por debajo, hacia 1 $ por artículo, pero es una estimación **sin comprobar con datos reales**. Una tirada que decide no escribir cuesta céntimos. Un mes con artículo cada laborable: 45 $ como mucho. La cifra que vale es la de la consola de Anthropic; el tablero lleva la estimación de la oficina, que cobra cada respuesta al precio del modelo más caro entre el pedido y el que respondió.
+Lo normal debería quedar bastante por debajo, hacia 1 $ por artículo, pero es una estimación **sin comprobar con datos reales**. Una tirada que decide no escribir cuesta céntimos. Un mes con artículo cada laborable costaría 45 $ como mucho; con el tope en 20 $, la oficina para al llegar y no escribe más hasta el mes siguiente. La cifra que vale es la de la consola de Anthropic; el tablero lleva la estimación de la oficina, que cobra cada respuesta al precio del modelo más caro entre el pedido y el que respondió.
 
 Si aun así quieres gastar menos, cambiar `modelo` a `claude-sonnet-5-5` cuesta la mitad por token (2 $ y 10 $ por millón, frente a 4 $ y 20 $). Es decisión tuya: no lo he cambiado.
 

@@ -4,7 +4,7 @@
   "modelo": "claude-opus-5-5",
   "revisor": "lucasgilgon",
   "gasto": {
-    "tope_mensual_usd": 0,
+    "tope_mensual_usd": 20,
     "tope_por_articulo_usd": 2
   },
   "departamentos": {
