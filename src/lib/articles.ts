@@ -331,13 +331,23 @@ let issuedIds = new Map<string, number>();
 const attr = (value: string) =>
   value.replace(/&(?!#?\w+;)/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
+/*
+ * The checks below run while pages are prerendered, never at request time
+ * (every route is static), so their paths are kept out of Turbopack's file
+ * tracing: a path built from a variable would otherwise pull the whole
+ * project into the trace.
+ */
 const OWN_ORIGIN = /^https?:\/\/(www\.)?aicapitalwire\.com(?=\/)/i;
 const reportedMissing = new Set<string>();
 
 function missingLocalImage(href: string): boolean {
   const path = href.replace(OWN_ORIGIN, '');
   if (!path.startsWith('/') || path.startsWith('//')) return false;
-  const file = join(process.cwd(), 'public', decodeURIComponent(path.split(/[?#]/)[0]));
+  const file = join(
+    /*turbopackIgnore: true*/ process.cwd(),
+    'public',
+    decodeURIComponent(path.split(/[?#]/)[0]),
+  );
   if (existsSync(file)) return false;
   if (!reportedMissing.has(href)) {
     reportedMissing.add(href);
@@ -354,7 +364,7 @@ let trackerSlugs: Set<string> | undefined;
 
 const slugsIn = (dir: string) =>
   new Set(
-    readdirSync(join(process.cwd(), dir))
+    readdirSync(join(/*turbopackIgnore: true*/ process.cwd(), dir))
       .filter((f) => f.endsWith('.md'))
       .map((f) => f.replace(/\.md$/, '')),
   );
@@ -364,8 +374,8 @@ function servesPath(pathname: string): boolean {
   if (pathname === '/') return true;
   if (/\.[a-z0-9]+$/i.test(pathname)) {
     return (
-      existsSync(join(process.cwd(), 'public', pathname)) ||
-      existsSync(join(process.cwd(), 'src/app', pathname))
+      existsSync(join(/*turbopackIgnore: true*/ process.cwd(), 'public', pathname)) ||
+      existsSync(join(/*turbopackIgnore: true*/ process.cwd(), 'src/app', pathname))
     );
   }
   const parts = pathname.split('/').filter(Boolean);
@@ -377,7 +387,7 @@ function servesPath(pathname: string): boolean {
       articleSlugs.has(slug) ||
       isCategorySlug(slug) ||
       REDIRECTED.has(slug) ||
-      existsSync(join(process.cwd(), 'src/app', slug, 'page.tsx'))
+      existsSync(join(/*turbopackIgnore: true*/ process.cwd(), 'src/app', slug, 'page.tsx'))
     );
   }
   if (parts.length === 2 && parts[0] === 'trackers') return trackerSlugs.has(parts[1]);
