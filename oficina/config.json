@@ -22,7 +22,7 @@
   "redaccion": {
     "dias": [1, 2, 3, 4, 5],
     "max_prs_abiertos": 3,
-    "rondas_de_correccion": 1,
+    "rondas_de_correccion": 2,
     "comprobar_enlaces": true
   },
   "radar": {

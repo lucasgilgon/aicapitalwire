@@ -29,6 +29,8 @@ Voice
 - Direct, specific, unhurried. Lead with what changed and why it matters for portfolios. Short paragraphs. Bold the key tickers and figures sparingly.
 - No hype words (game-changer, skyrocketing, massive), no filler ("In today's fast-paced world"), no rhetorical questions as headings.
 - Headings in Title Case, as in the archive. No H1 in the body (the page adds the title). Do not write a table of contents: one is generated from your headings.
+- Write for the reader, never about how the piece was made: no "the brief", "the plan", "the fact sheet", "our research", "we could not retrieve", "we were unable to access". Do not correct a premise the reader never saw ("not this week", "did not end a year on hold"): state the facts. If something that matters is unknown, say so once, plainly, as a fact about the world ("The Fed has not published …") or leave it out; do not list what is missing.
+- Lead with what is new and striking in the evidence — the number, the vote, the line in the document that changes the picture — not with throat-clearing.
 `.trim();
 
 export const BLOCKS = `

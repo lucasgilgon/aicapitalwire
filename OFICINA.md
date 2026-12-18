@@ -83,7 +83,7 @@ Entonces firma **AI Capital Wire Data Desk** (no una persona), lleva `automated:
 | `departamentos.*` | Encender o apagar cada departamento. Sin Verificación no se entrega ningún artículo. |
 | `redaccion.dias` | Días de la semana (0 domingo … 6 sábado). |
 | `redaccion.max_prs_abiertos` | Cuántos PR pueden esperar a la vez. |
-| `redaccion.rondas_de_correccion` | Rondas de corrección tras Verificación (1). |
+| `redaccion.rondas_de_correccion` | Rondas de corrección tras Verificación (2). Cada ronda solo empieza si el tope del artículo aún paga la corrección y la verificación que va detrás. |
 | `redaccion.comprobar_enlaces` | Comprobar que los enlaces externos responden. |
 | `radar.*` | Días hacia atrás, fuentes (encender/apagar), tickers vigilados en la SEC, formularios. |
 | `trackers.umbral*` | Cuánto tiene que moverse un tracker para proponer una nota de datos. |
@@ -121,7 +121,7 @@ Comparten grupo de concurrencia `oficina`: nunca escriben el tablero a la vez.
 
 Suman 1,99 $. Lo único que no se puede acotar al céntimo antes de llamar es la investigación, porque las páginas se releen en cada búsqueda: por eso va con esos límites y con el freno entre tandas. Tampoco empieza un artículo si al mes no le queda para uno entero.
 
-Lo normal debería quedar bastante por debajo, hacia 1 $ por artículo. Datos reales de las pruebas en seco del 18-dic-2026: una nota de datos completa, 0,51 $; una noticia que se cortó en la ficha, 0,84 $ hasta ahí; otra que se cortó en Redacción, 1,03 $ hasta ahí (planificar 0,10 $, investigar y hacer la ficha 0,63 $). Después de esas dos se rehízo el reparto de arriba. Una tirada que decide no escribir cuesta céntimos. Un mes con artículo cada laborable costaría 45 $ como mucho; con el tope en 20 $, la oficina para al llegar y no escribe más hasta el mes siguiente. La cifra que vale es la de la consola de Anthropic; el tablero lleva la estimación de la oficina, que cobra cada respuesta al precio del modelo más caro entre el pedido y el que respondió.
+Lo normal debería quedar bastante por debajo, hacia 1 $ por artículo. Datos reales de las pruebas en seco del 18-dic-2026: una nota de datos completa, 0,51 $; una noticia que se cortó en la ficha, 0,84 $ hasta ahí; otra que se cortó en Redacción, 1,03 $ hasta ahí (planificar 0,10 $, investigar y hacer la ficha 0,63 $). Después de esas dos se rehízo el reparto de arriba, y la cuarta prueba escribió la noticia entera de la subida de la Fed (comunicado, rueda de prensa, «dots» y reacción del mercado) por 1,30 $; quedó bloqueada por dos frases sin respaldo que una segunda ronda de corrección habría arreglado. Una tirada que decide no escribir cuesta céntimos. Un mes con artículo cada laborable costaría 45 $ como mucho; con el tope en 20 $, la oficina para al llegar y no escribe más hasta el mes siguiente. La cifra que vale es la de la consola de Anthropic; el tablero lleva la estimación de la oficina, que cobra cada respuesta al precio del modelo más caro entre el pedido y el que respondió.
 
 Si aun así quieres gastar menos, cambiar `modelo` a `claude-sonnet-5-5` cuesta la mitad por token (2 $ y 10 $ por millón, frente a 4 $ y 20 $). Es decisión tuya: no lo he cambiado.
 
