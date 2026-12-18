@@ -220,7 +220,3 @@ And in modern markets, preparation is often the difference between surviving cha
 -   [Best Oil Stocks to Buy in 2026](https://aicapitalwire.com/best-oil-stocks/)
 -   [Lockheed Martin vs RTX vs Northrop Grumman](https://aicapitalwire.com/lockheed-martin-vs-rtx-vs-northrop-grumman/)
 -   [How to Use Geopolitics as a Market Signal](/how-to-use-geopolitics-as-a-market-signal-the-investors-framework-for-2026-and-beyond/)
-
-**About the author:** **Lucas Gil Gonzalez** is the founder and lead analyst at AI Capital Wire, covering AI infrastructure, defense equities, macro investing and geopolitical market risk.
-
-[Connect on LinkedIn →](https://www.linkedin.com/in/lucasgilgonzalez/)

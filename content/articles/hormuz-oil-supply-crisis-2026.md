@@ -125,10 +125,4 @@ In order: **1\. Refiners (VLO $237 target, DINO $61)**—crack spread expansion.
 
 * * *
 
-#### About the Author
-
-**Lucas Gil Gonzalez** is the founder and lead analyst at AI Capital Wire, covering AI, finance, and geopolitics for English-speaking institutional investors. He specializes in energy market disruptions, central bank policy, and capital rotation strategy.
-
-[Connect on LinkedIn](https://www.linkedin.com/in/lucasgilgonzalez)
-
 Stay ahead of the markets. — Lucas Gil Gonzalez, AI Capital Wire

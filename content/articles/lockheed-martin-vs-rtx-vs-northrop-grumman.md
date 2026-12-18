@@ -165,5 +165,3 @@ The U.S. defense complex is in a multi-decade upcycle driven by Pacific deterren
 
 _Stay ahead of the markets._  
 **— Lucas Gil Gonzalez, AI Capital Wire**
-
-**About the author:** **Lucas Gil Gonzalez** is the founder and lead analyst at AI Capital Wire, a financial intelligence publication covering the intersection of artificial intelligence, geopolitics and global markets. He writes for institutional investors and serious retail capital allocators. [Connect on LinkedIn →](https://www.linkedin.com/in/lucasgilgonzalez/)
