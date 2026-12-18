@@ -28,9 +28,9 @@ test('an article never has more than its cap shared out', () => {
   // verificacion runs twice when there is a correction round.
   const total = Object.values(REPARTO).reduce((a, b) => a + b, 0) + REPARTO.verificacion;
   assert.ok(total <= 1, `the shares add up to ${total}`);
-  assert.equal(share(2, 'investigacion'), 0.6);
-  assert.equal(share(2, 'ficha'), 0.21);
-  assert.equal(share(2, 'redaccion'), 0.28);
+  assert.equal(share(2, 'investigacion'), 0.56);
+  assert.equal(share(2, 'ficha'), 0.19);
+  assert.equal(share(2, 'redaccion'), 0.36);
   assert.throws(() => share(2, 'otra-cosa'));
 });
 
@@ -46,10 +46,10 @@ test('max_tokens is what the step share can pay for once the input is paid', asy
   const b = budgetOf();
   await ask({ label: 'Redacción', model: MODEL, budget: b, system, user, maxUsd: b.share('redaccion'), minOutputTokens: 6000 });
   const paidIn = inputCost({ model: MODEL, systemChars: system.length, userChars: user.length });
-  const expected = Math.floor(((0.28 - paidIn) * 1e6) / priceFor(MODEL).output);
+  const expected = Math.floor(((b.share('redaccion') - paidIn) * 1e6) / priceFor(MODEL).output);
   assert.equal(calls[0].max_tokens, expected);
   // Worst case of the call: input plus every token it may write stays inside the share.
-  assert.ok(paidIn + (calls[0].max_tokens * priceFor(MODEL).output) / 1e6 <= 0.28 + 1e-9);
+  assert.ok(paidIn + (calls[0].max_tokens * priceFor(MODEL).output) / 1e6 <= b.share('redaccion') + 1e-9);
 });
 
 test('a share too small for the job is refused before any call', async () => {

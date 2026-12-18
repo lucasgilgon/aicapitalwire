@@ -66,14 +66,20 @@ export const STRUCTURE = {
   'nota-de-datos': `A data note (500–800 words) about one of our trackers moving: Key Takeaways; the [chart:…] marker; "## What Moved" (the reading, the previous one, the change, from the tracker only); "## Context" (how it compares with a year ago and with the range in the series); "## What to Watch"; Sources (the tracker's primary source). Every number comes from the tracker data in the fact sheet, including its calculations (change, change on the year, distance from the series high and low). Describe the data as of its date: do not project it forward ("enters 2027 higher", "ends the year at"). Anything the series cannot show — why it moved, who decided, how markets reacted — is left out, not speculated about. No company recommendations, no bull/bear block.`,
 };
 
-export function styleReference(articles, category, max = 2) {
-  const picks = articles
-    .filter((a) => !a.draft && !a.automated && a.category === category)
-    .slice(0, max);
-  if (!picks.length) return '';
+/**
+ * One archive article of the same section, for voice. Only its opening: the
+ * whole of two articles (34,000 characters) ate a third of the writer's share
+ * before it wrote a word, and the draft was cut off (18-dic-2026). The house
+ * blocks are taught by BLOCKS, not by the example.
+ */
+export function styleReference(articles, category, maxChars = 7000) {
+  const pick = articles.find((a) => !a.draft && !a.automated && a.category === category);
+  if (!pick) return '';
+  const body = pick.body.trim();
+  const cut = body.length <= maxChars ? body : `${body.slice(0, body.lastIndexOf('\n\n', maxChars) > 0 ? body.lastIndexOf('\n\n', maxChars) : maxChars)}\n\n[…]`;
   return (
-    'Two articles from the archive, for voice, rhythm and the blocks only. Where they break the rules above ' +
+    'The opening of an article from the archive, for voice and rhythm only. Where it breaks the rules above ' +
     '(BUY/SELL verdicts, unsourced numbers, a hand-written table of contents), the rules win.\n\n' +
-    picks.map((a) => `<archive_article slug="${a.slug}">\n# ${a.title}\n\n${a.body.trim()}\n</archive_article>`).join('\n\n')
+    `<archive_article slug="${pick.slug}">\n# ${pick.title}\n\n${cut}\n</archive_article>`
   );
 }

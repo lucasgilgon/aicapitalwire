@@ -78,14 +78,16 @@ export function estimate({ model, inputChars, expectedOutputTokens = 8000, maxSe
  * each verification 0.22, correction 0.25 and the social copy 0.08.
  */
 export const REPARTO = {
+  // Rebalanced after the dry runs of 18-dic-2026: the fact sheet and then the
+  // draft of a news story were cut off mid-answer. Writing is the step that
+  // needs room to think; research spent about 0.48 $ of its 0.60 $.
   planificacion: 0.06,
-  investigacion: 0.3,
-  // 18-dic-2026: with 0.075 the fact sheet of a news story was cut off mid-JSON.
-  ficha: 0.105,
-  redaccion: 0.14,
-  verificacion: 0.11, // twice when there is a correction round
-  correccion: 0.125,
-  distribucion: 0.04,
+  investigacion: 0.28,
+  ficha: 0.095,
+  redaccion: 0.18,
+  verificacion: 0.1, // twice when there is a correction round
+  correccion: 0.15,
+  distribucion: 0.03,
 };
 
 /** What a step may spend, in dollars, under a cap per article. */

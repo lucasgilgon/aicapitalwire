@@ -23,7 +23,7 @@ import { SITE_URL } from './lib/contenido.mjs';
 const SYSTEM = `
 You are the fact-checker of AI Capital Wire. You did not write this draft. Read it against the fact sheet, which is the only evidence: anything not in it is unsupported, however plausible or well known.
 
-List every factual claim in the draft that a reader could check: figures, dates, who did or said what, what a document contains, causal claims stated as fact. For each, give its status:
+Check every factual claim in the draft that a reader could check: figures, dates, who did or said what, what a document contains, causal claims stated as fact. In "afirmaciones" list only the claims that fail — unsupported, contradicted or overstated — not the ones that pass (listing every claim cost more than the check itself). The statuses:
 - supported: the fact sheet states it (rounding to lower precision is fine).
 - unsupported: the fact sheet does not contain it.
 - contradicted: the fact sheet says otherwise.
@@ -117,7 +117,7 @@ export async function verificar({ config, budget, plan, ficha, borrador, urls, a
     budget,
     system: SYSTEM,
     user: [
-      `<fact_sheet>\n${JSON.stringify(ficha, null, 1)}\n</fact_sheet>`,
+      `<fact_sheet>\n${JSON.stringify(ficha)}\n</fact_sheet>`,
       linked.length ? `<our_linked_articles>\n${linked.map((a) => `/${a.slug}/ — ${a.title}`).join('\n')}\n</our_linked_articles>` : '',
       `<draft type="${plan.tipo}">\n# ${borrador.titulo}\n\n${borrador.descripcion}\n\n${borrador.cuerpo}\n</draft>`,
     ]

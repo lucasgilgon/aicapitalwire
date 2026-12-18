@@ -56,7 +56,7 @@ function briefFor({ config, plan, ficha, articles, today }) {
   return [
     `Today is ${today}. Write the piece the planning editor commissioned.`,
     `<plan>\nType: ${plan.tipo}\nSection: ${plan.categoria}\nWorking title: ${plan.titulo_provisional}\nAngle: ${plan.angulo}\nWhy now: ${plan.por_que_ahora}\n${plan.pisa_a ? `Overlaps our earlier article /${plan.pisa_a}/: link it and say what is new.` : ''}\n</plan>`,
-    `<fact_sheet>\n${JSON.stringify(ficha, null, 1)}\n</fact_sheet>`,
+    `<fact_sheet>\n${JSON.stringify(ficha)}\n</fact_sheet>`,
     ficha.lagunas.length ? `The research could not establish: ${ficha.lagunas.join('; ')}. Do not fill these gaps; where they matter, say they are unknown.` : '',
     plan.tracker ? `Embed our tracker with [chart:${plan.tracker}].` : 'No tracker to embed: do not use [chart:…].',
     markers.length ? `Price charts you may embed: ${markers.join(', ')}.` : 'No price chart markers for this piece.',
@@ -96,7 +96,8 @@ export async function corregir({ config, budget, plan, ficha, articles, today, b
       `Verification found these problems (the list is in Spanish; the article stays in English):\n${list}\n\n` +
         'Return the whole corrected article. Fix every problem marked grave: a figure or claim the fact sheet does not support is removed or replaced by one it does; a link that is not a fact-sheet URL or one of our articles is removed. Fix the avisos where you can without padding. Do not add a figure, date or claim that is not in the fact sheet (its facts or its calculations): a fix that brings in something new gets the article blocked again. Change nothing else.',
     ].join('\n\n'),
-    effort: 'medium',
+    // It fixes a list; it does not write anew.
+    effort: 'low',
     schema: DRAFT_SCHEMA,
     maxUsd: budget.share('correccion'),
     minOutputTokens: 6000,
