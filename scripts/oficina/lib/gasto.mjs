@@ -74,15 +74,17 @@ export function estimate({ model, inputChars, expectedOutputTokens = 8000, maxSe
  * the cap; Distribución runs later, in its own workflow, but on the same
  * article, so it has a share here too.
  *
- * With the 2 $ cap: planning 0.12, research 0.66, fact sheet 0.15, draft 0.28,
- * each verification 0.22, correction 0.25 and the social copy 0.08.
+ * With the 2 $ cap: planning 0.16, research 0.52, fact sheet 0.19, draft 0.36,
+ * each verification 0.20, correction 0.30 and the social copy 0.06.
  */
 export const REPARTO = {
   // Rebalanced after the dry runs of 18-dic-2026: the fact sheet and then the
   // draft of a news story were cut off mid-answer. Writing is the step that
   // needs room to think; research spent about 0.48 $ of its 0.60 $.
-  planificacion: 0.06,
-  investigacion: 0.28,
+  // 18-dic, later: with both editions and the social radar the plan was cut
+  // too, so planning takes 0.02 of what research left unused.
+  planificacion: 0.08,
+  investigacion: 0.26,
   ficha: 0.095,
   redaccion: 0.18,
   verificacion: 0.1, // twice when there is a correction round

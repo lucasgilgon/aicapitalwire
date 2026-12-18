@@ -73,12 +73,31 @@ export function planSchema(trackerSlugs, { urgente = false } = {}) {
   });
 }
 
-const forPrompt = ({ clave, fuente, titulo, url, fecha, t, resumen, tickers, categoria, tipo, tracker, edicion, alerta, puntos, motivo, grupo, post_url }) => ({
-  clave, fuente, titulo, url, fecha: t ?? fecha, resumen, tickers, categoria, tipo, tracker, edicion,
-  ...(alerta ? { alerta, post_url } : {}),
-  ...(puntos !== undefined ? { puntos, motivo } : {}),
-  ...(grupo?.length ? { grupo: grupo.filter((k) => k !== clave) } : {}),
-});
+const clip = (text, n) => {
+  const t = String(text ?? '').replace(/\s+/g, ' ').trim();
+  return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t;
+};
+
+/** A candidate as the planner reads it: short fields, empty ones left out, so 40 of them fit with room to answer. */
+const forPrompt = ({ clave, fuente, titulo, url, fecha, t, resumen, tickers, categoria, tipo, tracker, edicion, alerta, puntos, motivo, grupo, post_url }) => {
+  const out = {
+    clave,
+    fuente,
+    titulo: clip(titulo, 200),
+    url,
+    fecha: t ?? fecha,
+    resumen: clip(resumen, 220),
+    tickers: tickers?.length ? tickers.slice(0, 6) : undefined,
+    categoria,
+    tipo,
+    tracker,
+    edicion,
+    ...(alerta ? { alerta, post_url } : {}),
+    ...(puntos !== undefined ? { puntos: Math.round(puntos * 10) / 10, motivo: clip(motivo, 90) } : {}),
+    ...(grupo?.length > 1 ? { grupo: grupo.filter((k) => k !== clave).slice(0, 6) } : {}),
+  };
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined && v !== null && v !== ''));
+};
 
 /** How many articles each edition published in the last 30 days, for the share the planner aims at. */
 export function editionMix(articles, now = new Date()) {
@@ -91,8 +110,8 @@ export async function planificar({ config, budget, candidatos, articles, tracker
   const trackerSlugs = trackers.map((t) => t.slug);
   const coverage = articles
     .filter((a) => !a.draft)
-    .slice(0, 160)
-    .map((a) => `- ${a.edicion ?? 'en'} | ${a.slug} | ${a.category} | ${a.pubDate.slice(0, 10)} | ${a.title} | ${a.tags.slice(0, 6).join(', ')}`)
+    .slice(0, 100)
+    .map((a) => `- ${a.edicion ?? 'en'} | ${a.slug} | ${a.category} | ${a.pubDate.slice(0, 10)} | ${clip(a.title, 110)} | ${a.tags.slice(0, 4).join(', ')}`)
     .join('\n');
   const mix = editionMix(articles, now);
   const spanishOn = config.ediciones?.es === true;
@@ -105,7 +124,7 @@ export async function planificar({ config, budget, candidatos, articles, tracker
     tema
       ? `The editor has asked for this story today. Choose it (clave "manual") unless it is impossible to source, and plan it properly:\n${tema}`
       : '',
-    `${urgente ? 'The flagged story, and the candidates that tell the same story' : 'Candidates from the Radar, best scored first'} (JSON):\n${JSON.stringify(candidatos.map(forPrompt), null, 1)}`,
+    `${urgente ? 'The flagged story, and the candidates that tell the same story' : 'Candidates from the Radar, best scored first'} (JSON, one per line):\n${candidatos.map((c) => JSON.stringify(forPrompt(c))).join('\n')}`,
     `Our trackers: ${trackers.map((t) => `${t.slug} (${t.title}, ${t.category})`).join('; ')}`,
     `Already waiting for review — do not duplicate:\n${pendientes.length ? pendientes.map((t) => `- ${t}`).join('\n') : '(nothing)'}`,
     `Recent office work:\n${recientes.length ? recientes.map((r) => `- ${r}`).join('\n') : '(none yet)'}`,

@@ -41,7 +41,7 @@
   },
   "radar": {
     "dias_atras": 4,
-    "max_candidatos": 60,
+    "max_candidatos": 40,
     "fuentes": {
       "sec": true,
       "fed": true,

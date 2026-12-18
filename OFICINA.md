@@ -4,6 +4,8 @@ Un equipo de departamentos automáticos que vigila fuentes primarias, propone hi
 
 Todo lo de pago nace a cero: con `gasto.tope_mensual_usd: 0` la oficina mira las fuentes pero no gasta ni un céntimo.
 
+Escribe en **dos ediciones**: la inglesa (aicapitalwire.com, IA, mercados y geopolítica para inversores) y la **española** (aicapitalwire.com/es/: inteligencia artificial, política, economía e internacional, al momento y contado desde la fuente). Y tiene un **Vigía** que mira las fuentes cada hora y, si pasa algo gordo, te manda una pieza de última hora al móvil (abajo).
+
 ## Puesta en marcha (una vez)
 
 1. **Clave de Claude**, en el secreto de Actions `ANTHROPIC_API_KEY` del repo `aicapitalwire`. GitHub y Cloudflare no dejan leer el valor de un secreto a nadie, así que no se puede copiar de otro repo: hay que volver a ponerlo. Dos formas:
@@ -17,6 +19,8 @@ Todo lo de pago nace a cero: con `gasto.tope_mensual_usd: 0` la oficina mira las
 4. **El tope del mes.** En `oficina/config.json`, `gasto.tope_mensual_usd`: **20 $** desde el 18-dic-2026 (Lucas: «30 como muchísimo o 20»). Con 2 $ por artículo como mucho da para 10 artículos seguros, y hacia 20 si cuestan alrededor de 1 $; Mantenimiento y los textos para redes salen de la misma bolsa. Al llegar al tope, la oficina deja de escribir hasta el mes siguiente. Para cubrir todos los laborables, 30. Se edita desde el móvil con el lápiz de GitHub (0 = no gastar nada).
 5. **Primera tirada en seco.** Actions → «Oficina · Redacción» → Run workflow, con «En seco» marcado. Escribe un artículo completo pero no abre PR: lo verás en el resumen de la ejecución y como artefacto `oficina-salida` (artículo, portada, expediente y el texto que llevaría el PR). **Esta tirada gasta dinero de verdad.**
 6. Si te convence, a partir del día siguiente la tirada de las 06:17 UTC abre PR sola. Si no, ajusta fuentes y tickers en `oficina/config.json` o apaga `departamentos.redaccion`.
+7. **Avisos al móvil** para la última hora: instala la app de GitHub, inicia sesión y en Settings → Notifications deja activadas las notificaciones push de «Review requested» y «Assigned». Los PR «🔴 Última hora» te los asigna la oficina y te pide revisión: eso es lo que hace sonar el móvil.
+8. **X (opcional, de pago aparte).** Sin esto la oficina lee Bluesky (gratis) y no X. Para encenderlo: [developer.x.com](https://developer.x.com) → crea un proyecto y una app, compra saldo de pago por uso y **pon un límite de gasto de 10 $ al mes en la propia consola de X** (es el freno que no depende de este código). Copia el **Bearer Token** de la app y guárdalo, desde el navegador, como secreto de Actions `X_BEARER_TOKEN` del repo `aicapitalwire`. No lo pegues en ningún chat. La oficina lleva además su propia cuenta: nunca pasa de `radar.x.tope_mensual_usd` (10 $) y reparte lo que queda del mes entre los días que faltan.
 
 > **Sin probar contra la API real.** Los pasos que llaman a Claude (Planificación, Investigación, Redacción, Verificación, Mantenimiento y los textos de Distribución) no se han podido ejecutar al construir la oficina, porque la clave no se puede usar en ese entorno. Todo lo demás —Radar, comprobaciones, SEO, portada, build, tablero— está probado. La primera tirada en seco es la prueba de verdad; si algo falla, el error queda en el tablero y en la ejecución de Actions.
 
@@ -26,13 +30,14 @@ La tirada (`scripts/oficina/tirada.mjs`, laborables a las 06:17 UTC):
 
 | Departamento | Qué hace | ¿Usa Claude? |
 | --- | --- | --- |
-| **Radar** | Lee fuentes primarias de los últimos días: SEC EDGAR (8-K, 10-Q, 10-K, 6-K, 20-F de los tickers de la config), Federal Register (BIS, USTR, OFAC y órdenes presidenciales que mueven mercados), Reserva Federal, EIA, USTR y los movimientos de nuestros trackers. Quita lo ya visto. | No |
-| **Planificación** | Elige como mucho una historia, o ninguna («hoy no hay nada que merezca la pena» es una respuesta válida). No repite lo que ya cubre el archivo ni lo que está esperando tu revisión. | Sí (esfuerzo medio) |
+| **Radar** | Lee fuentes primarias de los últimos días. En inglés: SEC EDGAR (8-K, 10-Q, 10-K, 6-K, 20-F de los tickers de la config), Federal Register (BIS, USTR, OFAC y órdenes presidenciales que mueven mercados), Reserva Federal, EIA, USTR y nuestros trackers. En español: el **BOE** (leyes, reales decretos-ley y reales decretos de la sección I), **La Moncloa** (Consejo de Ministros), el **INE** (IPC, EPA, PIB, vivienda…), el **Banco de España** (y las decisiones del BCE) y la **Comisión Europea**. De IA, para las dos: los blogs de **OpenAI, Google DeepMind y Google** y los **papers más votados** del día en Hugging Face. Y el **radar social** (Bluesky y X, abajo). Quita lo ya visto y lo ordena con la **criba**. | No |
+| **Criba** | Puntúa cada candidato por lo que es (una ley orgánica pesa más que un real decreto de subvenciones; una decisión de tipos, más que un discurso; un lanzamiento de modelo, más que un caso de cliente) y por **cuántos medios cuentan lo mismo a la vez**. Planificación ve primero lo mejor puntuado; los posts flojos ni le llegan. | No |
+| **Planificación** | Elige como mucho una historia **y su edición** (inglesa o española), o ninguna («hoy no hay nada que merezca la pena» es una respuesta válida). Apunta a que `ediciones.parte_es` de los artículos (la mitad) sean en español, pero gana la mejor historia del día. No repite lo que ya cubre el archivo ni lo que está esperando tu revisión. **Ritmo:** si el mes va por delante de su parte del tope (lo gastado frente a 20 $ × día/días del mes, más un artículo de margen), ese día no escribe, para que el tope llegue a fin de mes. | Sí (esfuerzo medio) |
 | **Investigación** | Descarga el documento primario (gratis), investiga con **3 búsquedas y 2 páginas como mucho** y monta la **ficha**: cada hecho con su URL y la frase exacta que lo respalda. Un hecho cuya URL no se consultó de verdad se tira. Menos de 5 hechos comprobables = no se escribe. | Sí (medio; la ficha, bajo) |
-| **Redacción** | Escribe desde la ficha, sin acceso a la web, con la voz y los bloques de la casa (Key Takeaways, bull/bear, tabla de impacto con «Net impact», FAQ, fuentes). | Sí (medio) |
-| **Verificación** | Comprobaciones por código: cada cifra contra la ficha, cada enlace contra lo consultado o contra páginas nuestras que existan, bloques obligatorios, frases prohibidas (consejo personal, BUY/SELL, «risk-free»…), marcadores de gráficos, enlaces vivos. Y un verificador aparte que lee el borrador afirmación por afirmación. Un problema **grave** → una ronda de corrección; si sigue, el artículo va **bloqueado**. | Sí (alto: es el freno) |
+| **Redacción** | Escribe desde la ficha, sin acceso a la web, con la voz y los bloques de la casa. En inglés: Key Takeaways, bull/bear, tabla de impacto con «Net impact», FAQ, fuentes. En español, con reglas escritas en español: Puntos clave, «Los argumentos de cada lado», tabla de efectos, preguntas frecuentes, fuentes; cifras a la española (1.234, 2,5 %, mil millones), titulares con mayúscula solo al principio y **política sin bando** (cada postura con nombre, cargo y partido; la otra parte con el mismo espacio; sin adjetivos de trinchera fuera de una cita; nunca pedir el voto). | Sí (medio) |
+| **Verificación** | Comprobaciones por código: cada cifra contra la ficha (también cifras españolas: «1.200 millones de euros» se comprueba contra «€1.2 billion»), cada enlace contra lo consultado o contra páginas nuestras que existan, bloques obligatorios, frases prohibidas (consejo personal, BUY/SELL, «risk-free», «vota al…», adjetivos de trinchera fuera de cita…), marcadores de gráficos, enlaces vivos. Y un verificador aparte (en español para la edición española) que lee el borrador afirmación por afirmación; un hecho que solo sostiene un post de redes no tiene respaldo. Un problema **grave** → una ronda de corrección; si sigue, el artículo va **bloqueado**. | Sí (alto: es el freno) |
 | **SEO** | Slug único, etiquetas con la ortografía del archivo, índice con anclas que funcionan, portada tipográfica con la marca (no imágenes generadas), front matter con el aviso de IA. Compila la web con el artículo dentro. | No |
-| **Publicación** | Rama `oficina/<slug>` y PR con resumen en español, tabla de verificación, avisos, lagunas y fuentes. Vercel hace la vista previa. Te pide revisión. | No |
+| **Publicación** | Rama `oficina/<slug>` y PR con resumen en español, tabla de verificación, avisos, lagunas y fuentes. Los de la edición española van a `content/es/` (se publican en `/es/<slug>/`) y llevan la etiqueta `oficina:es`. Vercel hace la vista previa. Te pide revisión y te lo asigna. | No |
 
 Un artículo **bloqueado** también te llega, con `⛔` en el título y `draft: true` en el front matter: aunque lo fusiones por error, no se publica. Si lo arreglas tú, cambia `draft: true` por `draft: false` antes de fusionar.
 
@@ -40,7 +45,26 @@ Si hay 3 PR esperando (`redaccion.max_prs_abiertos`), la oficina no escribe otro
 
 ### Pedir un tema concreto
 
-Actions → «Oficina · Redacción» → Run workflow → «Tema concreto»: describe la historia y pega las URL de las fuentes. Desmarca «En seco» si quieres el PR directamente.
+Actions → «Oficina · Redacción» → Run workflow → «Tema concreto»: describe la historia y pega las URL de las fuentes. Si la quieres en español, empieza por «Para la edición en español:». Desmarca «En seco» si quieres el PR directamente.
+
+## Última hora: el Vigía
+
+«Oficina · Vigía» (`scripts/oficina/vigia.mjs`) se despierta cada hora entre `ultima_hora.desde` y `ultima_hora.hasta` (7 a 23, hora de Madrid). Pasa el Radar por el último día y medio, se queda con lo que acaba de salir (las últimas cuatro horas, o de hoy si la fuente solo da el día) y lo pasa por la criba. Mirar es **gratis**.
+
+Si una historia llega a `ultima_hora.umbral` (8 puntos), se la da a Planificación como posible última hora. Ejemplos de lo que llega: una decisión de tipos de la Fed o del BCE; una ley orgánica en el BOE; un real decreto-ley o un Consejo de Ministros que además cuentan EFE o Europa Press; un lanzamiento de modelo de un laboratorio que además está publicando la prensa; varias agencias marcando lo mismo como última hora a la vez. Planificación todavía puede decir que no (es viejo, es un suceso, ya lo tenemos). Si dice que sí, la redacción escribe una **pieza corta** (350–800 palabras en español, 450–900 en inglés, sin preguntas frecuentes, con «los argumentos de cada lado» solo si ya hay posturas enfrentadas) con su investigación, su verificación y su build, y abre un PR **«🔴 Última hora: …»** con la etiqueta `oficina:urgente`, asignado a ti: la app de GitHub te avisa al móvil. **Fusionar = publicar**; si llega tarde o no te convence, ciérralo. En la web sale marcada como última hora (`breaking: true`) y su portada lo dice.
+
+- Como mucho `ultima_hora.max_al_dia` (2) piezas al día, y unas pocas consultas más a Planificación que eso.
+- No espera a la cola de `max_prs_abiertos`: la última hora no espera.
+- Cuenta dentro del mismo tope del mes, con un poco más de margen de ritmo que la tirada diaria (dos artículos en vez de uno).
+- No vuelve a avisar de una historia que ya miró (se acuerda tres días).
+- En el tablero verás cuándo miró por última vez y qué era lo más alto.
+
+## El radar social: Bluesky y X
+
+Un **post es una alarma, nunca una fuente**. Dice que algo puede estar pasando; la historia se cuenta desde el documento (el BOE, el comunicado, la página del laboratorio) y desde medios establecidos. La única excepción es lo que dijo alguien: su propio post es el registro de sus palabras, y se cita como suyo, entrecomillado y atribuido.
+
+- **Bluesky** (gratis, sin clave): las cuentas de `radar.bluesky.cuentas`. Para la política española, agencias y fuentes neutras (EFE, Europa Press, La Moncloa, Newtral, Maldita), no medios de una línea editorial marcada; para internacional y economía, Reuters, AP y Bloomberg; para IA, The Verge, TechCrunch y Andrej Karpathy. De cada cuenta, los tres posts más compartidos de la ventana.
+- **X** (de pago, aparte de Claude, con su clave `X_BEARER_TOKEN`): las cuentas de `radar.x.cuentas`, de la más importante a la menos: La Moncloa, los líderes de PSOE, PP, Vox y Sumar, y OpenAI, Anthropic y Google DeepMind. Lee solo los posts nuevos desde la última vez (sin reposts ni respuestas), cobra a `usd_por_post` cada uno y se para al llegar a lo que le toca ese día. Si una cuenta no existe, lo apunta y no la vuelve a pedir. Las cuentas se cambian en la config; antes de añadir la de un partido, añade también las de los demás.
 
 ## Después de fusionar: Distribución
 
@@ -85,7 +109,12 @@ Entonces firma **AI Capital Wire Data Desk** (no una persona), lleva `automated:
 | `redaccion.max_prs_abiertos` | Cuántos PR pueden esperar a la vez. |
 | `redaccion.rondas_de_correccion` | Rondas de corrección tras Verificación (2). Cada ronda solo empieza si el tope del artículo aún paga la corrección y la verificación que va detrás. |
 | `redaccion.comprobar_enlaces` | Comprobar que los enlaces externos responden. |
-| `radar.*` | Días hacia atrás, fuentes (encender/apagar), tickers vigilados en la SEC, formularios. |
+| `radar.*` | Días hacia atrás, fuentes (encender/apagar), tickers vigilados en la SEC, formularios, votos mínimos de un paper (`ia_papers_votos_minimos`). |
+| `radar.bluesky.cuentas` | Cuentas de Bluesky, cada una con su edición (`es`, `en` o `ambas`) y su sección. |
+| `radar.x.*` | Tope de X al mes (**10 $**), precio por post y por usuario (lo que cobra X; si lo cambia, cámbialo aquí), posts por cuenta y lectura, y las cuentas. |
+| `ediciones.es` | Encender o apagar la edición española. |
+| `ediciones.parte_es` | La parte de artículos en español a la que apunta Planificación (0,5 = la mitad). |
+| `ultima_hora.*` | El Vigía: encendido, umbral de puntos, máximo de piezas al día y horario (hora de Madrid). `departamentos.vigia` también lo apaga. |
 | `trackers.umbral*` | Cuánto tiene que moverse un tracker para proponer una nota de datos. |
 | `mantenimiento.*` | Umbral de dato desfasado y días mínimos desde la última revisión. |
 | `autopublicacion.*` | El interruptor y la racha mínima. |
@@ -98,6 +127,7 @@ La fuente **Defensa** (contratos del Pentágono) está apagada: war.gov bloquea 
 | Workflow | Cuándo |
 | --- | --- |
 | Oficina · Redacción | Laborables 06:17 UTC, o a mano (en seco, tema, forzar). |
+| Oficina · Vigía | Cada hora, al minuto 41, de 05 a 22 UTC (el horario fino lo pone la config), o a mano (en seco). |
 | Oficina · Distribución | Al llegar artículos a `main`. |
 | Oficina · Mantenimiento | Domingos 07:41 UTC, o a mano. |
 | Oficina · Dirección | Lunes 08:23 UTC, o a mano. |
@@ -105,14 +135,16 @@ La fuente **Defensa** (contratos del Pentágono) está apagada: war.gov bloquea 
 
 Comparten grupo de concurrencia `oficina`: nunca escriben el tablero a la vez.
 
+**Minutos de Actions:** el repo es privado, así que los minutos cuentan. El Vigía son unas 18 ejecuciones al día de un minuto o dos (instalar y mirar), unos **700–900 minutos al mes**; la tirada diaria y los demás, unos 300 más. El plan gratuito de GitHub trae 2.000 al mes para repos privados. Si se queda corto, sube el minuto de inicio del cron del Vigía a cada dos horas (`41 5-22/2 * * *`) o reduce `ultima_hora.desde`/`hasta`.
+
 ## Coste
 
 **Un artículo cuesta 2 $ como mucho** (`gasto.tope_por_articulo_usd`). El tope se reparte entre los pasos (`REPARTO` en `scripts/oficina/lib/gasto.mjs`), y ningún paso puede gastar más que su parte:
 
 | Paso | Parte de 2 $ | Cómo se frena |
 | --- | --- | --- |
-| Planificación | 0,12 $ | Su `max_tokens` sale de lo que queda de su parte después de pagar la entrada. |
-| Investigación | 0,56 $ | 3 búsquedas y 2 páginas como mucho, cada página recortada a 5.000 tokens, documentos primarios recortados. Si una búsqueda larga se come su parte, no se sigue. |
+| Planificación | 0,16 $ | Su `max_tokens` sale de lo que queda de su parte después de pagar la entrada. Lee como mucho 40 candidatos, cada uno recortado, y los 100 artículos más recientes del archivo. |
+| Investigación | 0,52 $ | 3 búsquedas y 2 páginas como mucho, cada página recortada a 5.000 tokens, documentos primarios recortados. Si una búsqueda larga se come su parte, no se sigue. |
 | Ficha | 0,19 $ | Como Planificación; no vuelve a recibir los documentos, y se queda en 18 hechos como mucho con citas cortas. |
 | Redacción | 0,36 $ | Como Planificación. De modelo de estilo recibe solo el principio de un artículo del archivo, y la ficha sin sangrías: así casi toda su parte es para pensar y escribir. |
 | Verificación (×2 si hay corrección) | 0,20 $ cada una | Como Planificación; apunta solo lo que falla, no cada frase que está bien. |
@@ -122,6 +154,8 @@ Comparten grupo de concurrencia `oficina`: nunca escriben el tablero a la vez.
 Suman 1,99 $. Lo único que no se puede acotar al céntimo antes de llamar es la investigación, porque las páginas se releen en cada búsqueda: por eso va con esos límites y con el freno entre tandas. Tampoco empieza un artículo si al mes no le queda para uno entero.
 
 Lo normal debería quedar bastante por debajo, hacia 1 $ por artículo. Datos reales de las pruebas en seco del 18-dic-2026: una nota de datos completa, 0,51 $; una noticia que se cortó en la ficha, 0,84 $ hasta ahí; otra que se cortó en Redacción, 1,03 $ hasta ahí (planificar 0,10 $, investigar y hacer la ficha 0,63 $). Después de esas dos se rehízo el reparto de arriba, y la cuarta prueba escribió la noticia entera de la subida de la Fed (comunicado, rueda de prensa, «dots» y reacción del mercado) por 1,30 $; quedó bloqueada por dos frases sin respaldo que una segunda ronda de corrección habría arreglado. Una tirada que decide no escribir cuesta céntimos. Un mes con artículo cada laborable costaría 45 $ como mucho; con el tope en 20 $, la oficina para al llegar y no escribe más hasta el mes siguiente. La cifra que vale es la de la consola de Anthropic; el tablero lleva la estimación de la oficina, que cobra cada respuesta al precio del modelo más caro entre el pedido y el que respondió.
+
+Con 20 $ al mes salen **unos 12–15 artículos al mes entre las dos ediciones**, piezas de última hora incluidas (que son más cortas y suelen costar menos). X va aparte, con sus 10 $, y se paga en la cuenta de desarrollador de X, no en la consola de Claude.
 
 Si aun así quieres gastar menos, cambiar `modelo` a `claude-sonnet-5-5` cuesta la mitad por token (2 $ y 10 $ por millón, frente a 4 $ y 20 $). Es decisión tuya: no lo he cambiado.
 
@@ -133,7 +167,9 @@ Si aun así quieres gastar menos, cambiar `modelo` a `claude-sonnet-5-5` cuesta 
 - No publica en redes: te deja los textos.
 - No inventa autores: los artículos los firma quien los aprueba; las notas automáticas, el Data Desk.
 - No genera imágenes: portadas tipográficas, con el crédito «Graphic: AI Capital Wire».
-- No se salta bloqueos de bots ni usa fuentes que no sean primarias para originar una historia.
+- No se salta bloqueos de bots ni usa fuentes que no sean primarias para originar una historia. RTVE y la web de Europa Press bloquean a los bots: no se las salta (Europa Press y EFE entran por sus cuentas oficiales de Bluesky).
+- No lee X sin la API oficial y tu clave: nada de scraping.
+- No toma partido: no pide el voto ni usa adjetivos de trinchera, y da a cada parte su sitio.
 - No toca el texto publicado salvo para añadir actualizaciones fechadas que tú fusionas.
 
 ## Pruebas y comandos
@@ -150,9 +186,10 @@ npm run oficina:radar
 
 ## Mapa del código
 
-- `scripts/oficina/tirada.mjs` — la tirada diaria.
+- `scripts/oficina/tirada.mjs` — la tirada diaria (y la de última hora, que la llama el Vigía).
+- `scripts/oficina/vigia.mjs` — el Vigía de última hora.
 - `scripts/oficina/{radar,planificacion,investigacion,redaccion,verificacion,seo,publicacion}.mjs` — los departamentos de la tirada.
 - `scripts/oficina/{mantenimiento,distribucion,direccion}.mjs` — los semanales y el de después de publicar.
-- `scripts/oficina/lib/` — config, memoria (`estado`), gasto, cliente de Claude (`llm`), GitHub, fuentes, cifras, verificación, formato de la casa.
+- `scripts/oficina/lib/` — config, memoria (`estado`), gasto, cliente de Claude (`llm`), GitHub, fuentes, radar social (`social`), criba, cifras (en inglés y en español), verificación, formato de la casa (con sus reglas en español).
 - `oficina/config.json` — los interruptores. `oficina/expedientes/` — el expediente de cada artículo (plan, ficha, verificación), que llega con su PR.
-- Web: `src/lib/articles.ts` (campos `aiAssisted`, `automated`, `imageCredit`), `src/app/[slug]/page.tsx` (aviso, firma Data Desk), `src/app/editorial-policy/page.tsx` (sección «Use of AI»).
+- Web: `src/lib/articles.ts` (campos `aiAssisted`, `automated`, `imageCredit`, `breaking`; artículos en inglés en `content/articles/`, en español en `content/es/`), `src/app/(en)/[slug]/page.tsx` (aviso, firma Data Desk), `src/app/(en)/editorial-policy/page.tsx` (sección «Use of AI»), `src/app/(es)/` (la edición española: portada, secciones, artículo, archivo, RSS y política editorial), `src/lib/es.ts` (secciones y textos de la edición). La edición española no se indexa en buscadores hasta que tiene 3 artículos.
