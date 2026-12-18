@@ -1,14 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import StaticPage from '@/components/StaticPage';
+import { pageMetadata } from '@/lib/seo';
 import JsonLd from '@/components/JsonLd';
 import { author, categories, site } from '@/lib/site';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'About',
   description: `Who writes ${site.name}, what it covers, and how it makes money.`,
-  alternates: { canonical: '/about/' },
-};
+  path: '/about/',
+});
 
 export default function AboutPage() {
   return (
@@ -39,7 +40,7 @@ export default function AboutPage() {
           ))}
         </ul>
 
-        <h2>Who writes it</h2>
+        <h2 id="author">Who writes it</h2>
         <p>{author.bio}</p>
         <p>
           Contact him at <a href={`mailto:${site.email}`}>{site.email}</a> or on{' '}

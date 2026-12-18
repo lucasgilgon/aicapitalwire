@@ -4,6 +4,7 @@ description: "Wedbush calls 2026 the AI inflection year. Nvidia’s revenue grew
 pubDate: "2026-03-24T19:19:38.000Z"
 category: "artificial-intelligence"
 type: "news"
+featured: 2
 tags: ["AI inflection year", "AI infrastructure", "AI investment", "AI stocks 2026", "Alphabet AI", "machine learning stocks", "Nvidia Rubin", "semiconductor stocks", "tech investing 2026", "Wedbush AI"]
 image: "/images/ai-inflection-year-2026.webp"
 imageAlt: "Illustration of the 2026 AI capital expenditure cycle linking Nvidia, Alphabet and Wall Street forecasts"

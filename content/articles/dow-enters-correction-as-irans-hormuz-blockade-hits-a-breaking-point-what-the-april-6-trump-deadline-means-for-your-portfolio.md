@@ -9,6 +9,7 @@ image: "/images/dow-correction-hormuz-blockade-2026.webp"
 imageAlt: "Illustration of the Dow in correction against a blockaded Strait of Hormuz shipping lane"
 author: "Lucas Gil Gonzalez"
 draft: false
+imageWithheld: "The illustration shows an invented ticker tape (including “DJIA −24.7%”) that does not match the market data in the article."
 legacyId: "135"
 ---
 

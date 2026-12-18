@@ -4,6 +4,7 @@ description: "Trillions across AI, semiconductors and the S&P 500 rest on one is
 pubDate: "2026-05-13T17:04:27.000Z"
 category: "geopolitics-markets"
 type: "news"
+format: "guide"
 tags: ["AI infrastructure", "AI Supply Chain", "Black Swan Risk", "China Taiwan Conflict", "Defense ETFs", "defense stocks", "geopolitical investing", "geopolitical risk", "Gold ETFs", "Market Crash", "Military Spending", "Nvidia", "oil stocks", "Portfolio Hedge", "safe haven assets", "semiconductor stocks", "Taiwan Crisis", "Taiwan War", "TSMC"]
 author: "Lucas Gil Gonzalez"
 draft: false

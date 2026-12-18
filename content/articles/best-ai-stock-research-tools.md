@@ -1,5 +1,5 @@
 ---
-title: "Best AI Stock Research Tools for Investors in 2026 (Tested & Ranked)"
+title: "Best AI Stock Research Tools for Investors in 2026, Compared"
 description: "The best AI stock research tools for investors, ranked: TradingView, Seeking Alpha, Yahoo Finance, Koyfin and more, with a comparison table and how to build your stack."
 pubDate: "2026-06-26T00:26:39.000Z"
 category: "ai-tools-reviews"
@@ -8,6 +8,10 @@ image: "/images/best-ai-stock-research-tools-comparison.webp"
 imageAlt: "Editorial graphic ranking the best AI stock research tools for investors including TradingView and Seeking Alpha"
 author: "Lucas Gil Gonzalez"
 draft: false
+imageWithheld: "The graphic carries the words “Tested & ranked”, which the article does not support."
+updateNotes:
+  - date: "2026-12-18"
+    note: "Headline changed from “(Tested & Ranked)” to “Compared”. The article compares the tools on features and cost; it does not set out a testing method, so the word “tested” was not supported. The header graphic, which repeated the claim, is no longer shown."
 legacyId: "324"
 ---
 

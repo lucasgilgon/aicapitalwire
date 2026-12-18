@@ -4,11 +4,12 @@ description: "The global AI market hits $514B in 2026. Here's exactly how to inv
 pubDate: "2026-04-01T09:39:00.000Z"
 category: "artificial-intelligence"
 type: "evergreen"
-tags: ["AI ETFs", "AI investing 2026", "AI stocks", "artificial intelligence", "how to invest in AI", "how to invest in AI AI stocks AI ETFs NVDA MSFT GOOGL TSM PLTR AI investing 2026 beginner guide artificial intelligence", "MSFT", "NVDA", "PLTR", "TSM"]
+tags: ["AI ETFs", "AI investing 2026", "AI stocks", "artificial intelligence", "how to invest in AI", "MSFT", "NVDA", "PLTR", "TSM"]
 image: "/images/how-to-invest-in-artificial-intelligence.webp"
 imageAlt: "How to invest in artificial intelligence 2026 — AI stocks guide"
 author: "Lucas Gil Gonzalez"
 draft: false
+imageWithheld: "The illustration shows price moves for NVDA, MSFT and GOOGL that are decorative, not sourced market data."
 legacyId: "199"
 ---
 

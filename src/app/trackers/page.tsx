@@ -1,67 +1,50 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { changeClass, formatChange, getTrackers, latestChange } from '@/lib/trackers';
-import { categoryMap, site } from '@/lib/site';
+import { getTrackers } from '@/lib/trackers';
+import { site } from '@/lib/site';
+import { pageMetadata } from '@/lib/seo';
+import TrackerSummary from '@/components/TrackerSummary';
 import JsonLd from '@/components/JsonLd';
 
 const title = 'Trackers';
+/** Short enough for a search snippet; the page itself carries the longer standfirst. */
 const description =
-  'Numbers we keep updated instead of publishing once. Every series is pulled from a primary ' +
-  'source — a government statistical agency or a company filing — and every page shows the ' +
-  'method, the source and the full underlying data.';
+  'Rates, inflation, energy, the dollar, defence spending and AI capex, kept current from ' +
+  'official sources — each with its source, method and full data.';
 
-export const metadata: Metadata = {
-  title,
-  description,
-  alternates: { canonical: '/trackers/' },
-  openGraph: { type: 'website', title, description },
-};
+const standfirst =
+  'Numbers we keep updated instead of publishing once. Every series comes from an official ' +
+  'publisher — a central bank, statistical agency or international body, mostly retrieved ' +
+  'through the St. Louis Fed’s FRED database, or the companies’ own SEC filings — and every ' +
+  'page names the source and shows the method and the full underlying data.';
 
-const fmtDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+export const metadata: Metadata = pageMetadata({ title, description, path: '/trackers/' });
 
 export default async function TrackersPage() {
   const trackers = await getTrackers();
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-5 py-12">
-      <header className="border-b-2 border-rule-strong pb-6">
+    <div className="mx-auto w-full max-w-page px-5 py-10">
+      <header className="border-b-2 border-rule-strong pb-8">
         <p className="eyebrow">Living data</p>
-        <h1 className="t-h2 mt-2">{title}</h1>
-        <p className="mt-3 max-w-2xl text-lg leading-relaxed text-ink-soft">{description}</p>
+        <h1 className="t-h1 mt-2">{title}</h1>
+        <p className="dek mt-4 max-w-3xl">{standfirst}</p>
+        <p className="meta mt-4 max-w-3xl">
+          Each tracker shows two dates: when its latest observation was recorded, and when we last
+          checked the source. Official statistics are published with a lag, so the first is often
+          weeks — for annual series, months — behind the second. A series that falls further behind
+          than its schedule allows is marked stale.
+        </p>
       </header>
 
       {trackers.length === 0 ? (
         <p className="mt-10 text-ink-mute">No trackers published yet.</p>
       ) : (
-        <ul className="divide-y divide-rule">
-          {trackers.map((tracker) => {
-            const { latest, absolute, percent, direction } = latestChange(tracker.series);
-            return (
-              <li key={tracker.slug} className="py-7">
-                <p className="eyebrow">{categoryMap[tracker.category]?.name}</p>
-                <Link href={`/trackers/${tracker.slug}`} className="t-h5 headline-link mt-2 block">
-                  {tracker.title}
-                </Link>
-                <p className="mt-2 max-w-2xl leading-relaxed text-ink-soft">{tracker.question}</p>
-                <p className="mt-3 font-display text-2xl font-semibold tabular-nums text-ink">
-                  {latest.value}
-                  <span className="ml-2 text-sm font-normal text-ink-mute">{tracker.unit}</span>
-                  <span className={`ml-3 text-sm font-semibold ${changeClass(direction)}`}>
-                    {formatChange(absolute, percent, direction)}
-                  </span>
-                </p>
-                <p className="meta mt-2">
-                  Updated {fmtDate(tracker.updated)} · Source: {tracker.source.name}
-                </p>
-              </li>
-            );
-          })}
+        <ul className="mt-8 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+          {trackers.map((tracker) => (
+            <li key={tracker.slug}>
+              <TrackerSummary tracker={tracker} as="h2" />
+            </li>
+          ))}
         </ul>
       )}
 

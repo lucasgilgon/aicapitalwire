@@ -1,56 +1,69 @@
 import type { MetadataRoute } from 'next';
-import { getArticles, getTags } from '@/lib/articles';
+import { getArticles, getTags, lastChanged, tagSlug } from '@/lib/articles';
 import { getTrackers } from '@/lib/trackers';
 import { categories, legalNav, site } from '@/lib/site';
 
 export const dynamic = 'force-static';
 
+const newestOf = (dates: string[]) =>
+  dates.sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+
+/**
+ * Canonical, indexable URLs only, each with a last-modified date that is
+ * true of that page: an article's own revision date, a section's newest
+ * article, a tracker's latest observation. The standing pages carry no date
+ * rather than a borrowed one.
+ */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const articles = await getArticles();
   const tags = await getTags();
   const trackers = await getTrackers();
-  const newest = articles[0]?.pubDate ?? new Date().toISOString();
+  const newestArticle = articles[0]?.pubDate;
+  const newestTracker = newestOf(trackers.map((t) => t.series[t.series.length - 1].date));
+  const home = newestOf([newestArticle, newestTracker].filter((d): d is string => !!d));
 
   return [
-    { url: `${site.url}/`, lastModified: newest, changeFrequency: 'daily', priority: 1 },
-    { url: `${site.url}/archive/`, lastModified: newest, changeFrequency: 'daily', priority: 0.5 },
+    { url: `${site.url}/`, lastModified: home, changeFrequency: 'daily', priority: 1 },
+    { url: `${site.url}/archive/`, lastModified: newestArticle, changeFrequency: 'weekly', priority: 0.5 },
     ...(trackers.length
       ? [
           {
             url: `${site.url}/trackers/`,
-            lastModified: trackers[0].updated,
-            changeFrequency: 'weekly' as const,
-            priority: 0.8,
+            lastModified: newestTracker,
+            changeFrequency: 'daily' as const,
+            priority: 0.7,
           },
         ]
       : []),
     ...trackers.map((t) => ({
       url: `${site.url}/trackers/${t.slug}/`,
-      lastModified: t.updated,
+      lastModified: t.series[t.series.length - 1].date,
       changeFrequency: 'weekly' as const,
-      priority: 0.8,
+      priority: 0.7,
     })),
     ...categories.map((c) => ({
       url: `${site.url}/${c.slug}/`,
-      lastModified: newest,
-      changeFrequency: 'daily' as const,
+      lastModified: articles.find((a) => a.category === c.slug)?.pubDate,
+      changeFrequency: 'weekly' as const,
       priority: 0.8,
     })),
     ...articles.map((a) => ({
       url: `${site.url}/${a.slug}/`,
-      lastModified: a.updatedDate ?? a.pubDate,
-      changeFrequency: a.type === 'evergreen' ? ('monthly' as const) : ('weekly' as const),
-      priority: a.type === 'evergreen' ? 0.9 : 0.7,
+      lastModified: newestOf([
+        lastChanged(a),
+        ...a.updateNotes.map((n) => n.date),
+      ]),
+      changeFrequency: a.format === 'analysis' ? ('monthly' as const) : ('weekly' as const),
+      priority: a.format === 'analysis' ? 0.7 : 0.8,
     })),
     ...tags.map((t) => ({
       url: `${site.url}/tag/${t.slug}/`,
-      lastModified: newest,
+      lastModified: articles.find((a) => a.tags.some((x) => tagSlug(x) === t.slug))?.pubDate,
       changeFrequency: 'weekly' as const,
       priority: 0.4,
     })),
     ...legalNav.map((l) => ({
       url: `${site.url}${l.href}/`,
-      lastModified: newest,
       changeFrequency: 'yearly' as const,
       priority: 0.3,
     })),

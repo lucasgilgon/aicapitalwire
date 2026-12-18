@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import StaticPage from '@/components/StaticPage';
+import { pageMetadata } from '@/lib/seo';
 import { site } from '@/lib/site';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Disclaimer',
   description: `${site.name} publishes financial journalism and analysis, not investment advice. Read the full risk warning and affiliate disclosure.`,
-  alternates: { canonical: '/disclaimer/' },
-};
+  path: '/disclaimer/',
+});
 
 export default function DisclaimerPage() {
   return (

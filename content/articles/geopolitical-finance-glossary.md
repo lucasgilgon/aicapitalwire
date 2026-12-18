@@ -14,17 +14,17 @@ legacyId: "284"
 
 ## Table of Contents
 
--   [1\. Geopolitical Risk (GPR)](#geopolitical-risk)
--   [2\. Sanctions Spillover](#sanctions-spillover)
--   [3\. Carry Trade](#carry-trade)
--   [4\. Safe Haven Flows](#safe-haven-flows)
--   [5\. Inverted Yield Curve](#inverted-yield-curve)
--   [6\. Tariff Escalation](#tariff-escalation)
--   [7\. Critical Minerals Race](#critical-minerals-race)
--   [8\. De-dollarization](#de-dollarization)
--   [9\. War Risk Premium](#war-risk-premium)
--   [10\. Electrostate](#electrostate)
--   [Frequently Asked Questions](#faq)
+-   [1\. Geopolitical Risk (GPR)](#1-geopolitical-risk-gpr)
+-   [2\. Sanctions Spillover](#2-sanctions-spillover)
+-   [3\. Carry Trade](#3-carry-trade)
+-   [4\. Safe Haven Flows](#4-safe-haven-flows)
+-   [5\. Inverted Yield Curve](#5-inverted-yield-curve)
+-   [6\. Tariff Escalation](#6-tariff-escalation)
+-   [7\. Critical Minerals Race](#7-critical-minerals-race)
+-   [8\. De-dollarization](#8-de-dollarization)
+-   [9\. War Risk Premium](#9-war-risk-premium)
+-   [10\. Electrostate](#10-electrostate)
+-   [Frequently Asked Questions](#frequently-asked-questions)
 
 Understanding the **geopolitical finance glossary** is essential for modern investors. Political events now drive market volatility as much as earnings reports do.
 
@@ -56,7 +56,7 @@ In early 2026, renewed trade friction caused the GPR index to jump **18% month-o
 
 ### Related Terms
 
-[War Risk Premium](#war-risk-premium) · [Safe Haven Flows](#safe-haven-flows) · [Sanctions Spillover](#sanctions-spillover)
+[War Risk Premium](#9-war-risk-premium) · [Safe Haven Flows](#4-safe-haven-flows) · [Sanctions Spillover](#2-sanctions-spillover)
 
 * * *
 
@@ -80,7 +80,7 @@ When broad financial sanctions expanded against a major commodity exporter in 20
 
 ### Related Terms
 
-[Supply Chain Resilience](#critical-minerals-race) · [Trade Friction](#tariff-escalation)
+[Supply Chain Resilience](#7-critical-minerals-race) · [Trade Friction](#6-tariff-escalation)
 
 * * *
 
@@ -104,7 +104,7 @@ A 2024 geopolitical shock triggered a Yen carry unwind. USD/JPY dropped **7% in 
 
 ### Related Terms
 
-[Safe Haven Flows](#safe-haven-flows) · **Currency War**
+[Safe Haven Flows](#4-safe-haven-flows) · **Currency War**
 
 * * *
 
@@ -128,7 +128,7 @@ Q1 2026 Eastern European tensions pushed the **10-year Treasury yield down 42 ba
 
 ### Related Terms
 
-**Flight to Quality** · [War Risk Premium](#war-risk-premium) · [GPR](#geopolitical-risk)
+**Flight to Quality** · [War Risk Premium](#9-war-risk-premium) · [GPR](#1-geopolitical-risk-gpr)
 
 * * *
 
@@ -152,7 +152,7 @@ The U.S. 2s10s curve stayed inverted for **22 months**. March 2026 tensions deep
 
 ### Related Terms
 
-**Recession Signal** · [Flight to Quality](#safe-haven-flows)
+**Recession Signal** · [Flight to Quality](#4-safe-haven-flows)
 
 * * *
 
@@ -176,7 +176,7 @@ Analysts now model tariff scenarios as standard valuation inputs. This **geopoli
 
 ### Related Terms
 
-**Economic Nationalism** · [Supply Chain](#critical-minerals-race)
+**Economic Nationalism** · [Supply Chain](#7-critical-minerals-race)
 
 * * *
 
@@ -200,7 +200,7 @@ A South American lithium consortium announced export quotas in 2026. Spot prices
 
 ### Related Terms
 
-[Electrostate](#electrostate) · **Resource Order**
+[Electrostate](#10-electrostate) · **Resource Order**
 
 * * *
 
@@ -224,7 +224,7 @@ BRICS expanded local-currency trade by **31%** in 2025. Central bank gold purcha
 
 ### Related Terms
 
-**Multipolar Revival** · [Safe Haven Flows](#safe-haven-flows)
+**Multipolar Revival** · [Safe Haven Flows](#4-safe-haven-flows)
 
 * * *
 
@@ -248,7 +248,7 @@ This **geopolitical finance glossary** term helps energy investors separate nois
 
 ### Related Terms
 
-[GPR](#geopolitical-risk) · [Sanctions Spillover](#sanctions-spillover)
+[GPR](#1-geopolitical-risk-gpr) · [Sanctions Spillover](#2-sanctions-spillover)
 
 * * *
 
@@ -274,7 +274,7 @@ Indonesia’s 2025 nickel export quota transformed battery supply chains. Wester
 
 ### Related Terms
 
-[Critical Minerals Race](#critical-minerals-race) · **Economic Nationalism**
+[Critical Minerals Race](#7-critical-minerals-race) · **Economic Nationalism**
 
 * * *
 

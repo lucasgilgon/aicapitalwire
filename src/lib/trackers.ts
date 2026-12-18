@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import matter from 'gray-matter';
 import { marked } from 'marked';
 import type { CategorySlug } from './site';
+import { formatDate, formatDateLong } from './format';
 
 const TRACKERS_DIR = join(process.cwd(), 'content/trackers');
 
@@ -114,12 +115,89 @@ export function latestChange(series: TrackerPoint[]) {
   } as const;
 }
 
-/** "+6.3 (+7.0%)", or "No change" when the reading has not moved. */
+/**
+ * "▲ +6.3 (+7.0%)", or "No change" when the reading has not moved. The arrow
+ * and the sign carry the direction, so it survives without colour.
+ *
+ * Small series (rates in %, spreads in points) need two decimals: a 25 basis
+ * point move printed as "+0.3" is wrong in the way that matters.
+ */
 export function formatChange(absolute: number, percent: number, direction: string) {
   if (direction === 'flat') return 'No change';
-  const sign = absolute > 0 ? '+' : '';
-  return `${sign}${absolute.toFixed(1)} (${sign}${percent.toFixed(1)}%)`;
+  const sign = absolute > 0 ? '+' : '−';
+  const arrow = absolute > 0 ? '▲' : '▼';
+  const dp = Math.abs(absolute) < 1 ? 2 : 1;
+  return `${arrow} ${sign}${Math.abs(absolute).toFixed(dp)} (${sign}${Math.abs(percent).toFixed(1)}%)`;
 }
 
+/**
+ * Up is not good and down is not bad — a rising inflation print or a falling
+ * yield curve is not a win. Direction is therefore shown in ink, never in the
+ * green and red of a trading screen.
+ */
 export const changeClass = (direction: string) =>
-  direction === 'flat' ? 'text-ink-mute' : direction === 'up' ? 'text-accent' : 'text-flag';
+  direction === 'flat' ? 'text-ink-mute' : 'text-ink';
+
+const DAY = 86_400_000;
+
+export type Cadence = 'monthly' | 'quarterly' | 'annual';
+
+/** Inferred from the spacing of the observations, so no field can drift out of step with the data. */
+export function cadence(series: TrackerPoint[]): Cadence {
+  const gaps = series
+    .slice(1)
+    .map((p, i) => (Date.parse(p.date) - Date.parse(series[i].date)) / DAY)
+    .sort((a, b) => a - b);
+  const median = gaps[Math.floor(gaps.length / 2)] ?? 30;
+  if (median > 200) return 'annual';
+  if (median > 60) return 'quarterly';
+  return 'monthly';
+}
+
+export const cadenceLabel: Record<Cadence, string> = {
+  monthly: 'Monthly series',
+  quarterly: 'Quarterly series',
+  annual: 'Annual series',
+};
+
+/**
+ * How old the latest observation is, judged against how often the series is
+ * published. Official statistics arrive with a lag — CPI for November lands in
+ * mid-December, SIPRI data trails by a year or more — so the allowance is
+ * generous. Beyond it, the page says so rather than presenting an old number
+ * as a current one.
+ *
+ * Evaluated when the site is built. The tracker workflow rebuilds the site
+ * whenever new data arrives.
+ */
+export function freshness(tracker: Tracker, now = Date.now()) {
+  const kind = cadence(tracker.series);
+  const latest = tracker.series[tracker.series.length - 1];
+  const ageDays = Math.floor((now - Date.parse(latest.date)) / DAY);
+  const allowance = kind === 'annual' ? 550 : kind === 'quarterly' ? 200 : 80;
+  return { cadence: kind, ageDays, stale: ageDays > allowance };
+}
+
+const monthFormat = (month: 'short' | 'long') =>
+  new Intl.DateTimeFormat('en-GB', { month, year: 'numeric', timeZone: 'UTC' });
+
+/**
+ * How to print an observation date. Statistical agencies label a monthly
+ * figure by the first of its month (FRED's CPI for November is dated
+ * 2026-11-01) and an annual one by the last day of its year. Printing those as
+ * "1 Nov 2026" or "31 Dec 2025" invents a precision the figure does not have,
+ * so period series are printed as the period: "Nov 2026", "2025".
+ */
+export function observationFormatter(
+  series: TrackerPoint[],
+  length: 'short' | 'long' = 'short',
+): (iso: string) => string {
+  if (series.every((p) => p.date.endsWith('-01'))) {
+    const month = monthFormat(length);
+    return (iso) => month.format(new Date(iso));
+  }
+  if (series.every((p) => p.date.endsWith('-12-31'))) {
+    return (iso) => iso.slice(0, 4);
+  }
+  return length === 'long' ? formatDateLong : formatDate;
+}

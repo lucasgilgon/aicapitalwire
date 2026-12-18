@@ -2,13 +2,18 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
+  cadenceLabel,
   changeClass,
   formatChange,
+  freshness,
   getTracker,
   getTrackers,
   latestChange,
+  observationFormatter,
   renderTrackerBody,
 } from '@/lib/trackers';
+import { formatDate, formatDateLong } from '@/lib/format';
+import { pageMetadata } from '@/lib/seo';
 import { categoryMap, site } from '@/lib/site';
 import { chartHtml } from '@/lib/chart';
 import JsonLd from '@/components/JsonLd';
@@ -27,26 +32,12 @@ export async function generateMetadata(
   const tracker = await getTracker(slug);
   if (!tracker) return {};
 
-  return {
+  return pageMetadata({
     title: tracker.title,
     description: tracker.question,
-    alternates: { canonical: `/trackers/${tracker.slug}/` },
-    openGraph: {
-      type: 'website',
-      title: tracker.title,
-      description: tracker.question,
-      url: `${site.url}/trackers/${tracker.slug}/`,
-    },
-  };
-}
-
-const fmtDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
+    path: `/trackers/${tracker.slug}/`,
   });
+}
 
 export default async function TrackerPage(props: PageProps<'/trackers/[slug]'>) {
   const { slug } = await props.params;
@@ -55,15 +46,18 @@ export default async function TrackerPage(props: PageProps<'/trackers/[slug]'>) 
 
   const category = categoryMap[tracker.category];
   const { latest, previous, absolute, percent, direction } = latestChange(tracker.series);
+  const fresh = freshness(tracker);
+  const observed = observationFormatter(tracker.series);
+  const observedLong = observationFormatter(tracker.series, 'long');
   const url = `${site.url}/trackers/${tracker.slug}/`;
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-5 py-12">
+    <div className="mx-auto w-full max-w-3xl px-5 py-10">
       <nav aria-label="Breadcrumb" className="meta mb-8">
         <Link href="/" className="hover:text-ink">
           Home
         </Link>
-        <span className="mx-1.5 text-rule">/</span>
+        <span className="sep" aria-hidden="true">/</span>
         <Link href="/trackers" className="hover:text-ink">
           Trackers
         </Link>
@@ -72,10 +66,8 @@ export default async function TrackerPage(props: PageProps<'/trackers/[slug]'>) 
       <article>
         <header>
           <p className="eyebrow">{category?.name}</p>
-          <h1 className="t-h2 mt-3 text-balance">{tracker.title}</h1>
-          <p className="mt-5 font-display text-xl leading-relaxed text-ink-soft">
-            {tracker.question}
-          </p>
+          <h1 className="t-h1 mt-3">{tracker.title}</h1>
+          <p className="dek mt-5">{tracker.question}</p>
         </header>
 
         <p className="mt-8 border-t-2 border-rule-strong pt-5 font-display text-5xl font-semibold leading-none tabular-nums text-ink">
@@ -88,8 +80,27 @@ export default async function TrackerPage(props: PageProps<'/trackers/[slug]'>) 
           <span className={`font-semibold ${changeClass(direction)}`}>
             {formatChange(absolute, percent, direction)}
           </span>{' '}
-          since {fmtDate(previous.date)}
+          since {observed(previous.date)}
         </p>
+        <dl className="meta mt-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 border-t border-rule pt-3">
+          <dt>Latest observation</dt>
+          <dd className="text-ink-soft">
+            <time dateTime={latest.date}>{observedLong(latest.date)}</time> ·{' '}
+            {cadenceLabel[fresh.cadence].toLowerCase()}
+          </dd>
+          <dt>Source last checked</dt>
+          <dd className="text-ink-soft">
+            <time dateTime={tracker.source.retrieved}>
+              {formatDateLong(tracker.source.retrieved)}
+            </time>
+          </dd>
+        </dl>
+        {fresh.stale && (
+          <p className="mt-3 border-l-2 border-flag pl-3 text-sm font-semibold text-flag">
+            Stale: the latest observation is {Math.round(fresh.ageDays / 30)} months old, longer
+            than this series normally takes to update.
+          </p>
+        )}
 
         <div
           dangerouslySetInnerHTML={{
@@ -128,10 +139,10 @@ export default async function TrackerPage(props: PageProps<'/trackers/[slug]'>) 
             >
               {tracker.source.name}
             </a>
-            <span className="mx-1.5 text-rule">·</span>
-            Retrieved {fmtDate(tracker.source.retrieved)}
-            <span className="mx-1.5 text-rule">·</span>
-            Updated {fmtDate(tracker.updated)}
+            <span className="sep" aria-hidden="true">·</span>
+            Checked {formatDate(tracker.source.retrieved)}
+            <span className="sep" aria-hidden="true">·</span>
+            Data to {observed(latest.date)}
           </p>
         </section>
 
@@ -148,7 +159,7 @@ export default async function TrackerPage(props: PageProps<'/trackers/[slug]'>) 
               <tbody>
                 {[...tracker.series].reverse().map((point) => (
                   <tr key={point.date}>
-                    <td>{fmtDate(point.date)}</td>
+                    <td>{observed(point.date)}</td>
                     <td className="tabular-nums">{point.value}</td>
                   </tr>
                 ))}

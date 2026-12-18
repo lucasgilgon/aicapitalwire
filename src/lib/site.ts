@@ -7,6 +7,15 @@
 export const site = {
   name: 'AI Capital Wire',
   tagline: 'AI, capital and geopolitics — decoded for investors.',
+  /**
+   * The front-page statement. It says what the site covers and what the
+   * analysis adds, and nothing about scale or frequency the archive cannot
+   * back up. Every clause is a standard set out in the editorial policy.
+   */
+  headline: 'Where AI, capital and geopolitics meet.',
+  standfirst:
+    'Independent analysis of how technological change and global power move markets: ' +
+    'which companies are exposed, through which supply chains, and what the case against looks like.',
   description:
     'Independent analysis at the intersection of artificial intelligence, global markets ' +
     'and geopolitics. Written for investors who want the trade, not the headline.',
@@ -61,6 +70,8 @@ export interface Category {
   slug: CategorySlug;
   name: string;
   short: string;
+  /** One line for compact lists: what the section covers, without the adjectives. */
+  blurb: string;
   description: string;
 }
 
@@ -69,6 +80,7 @@ export const categories: Category[] = [
     slug: 'artificial-intelligence',
     name: 'Artificial Intelligence',
     short: 'AI',
+    blurb: 'Chips, model economics and the capex cycle',
     description:
       'Semiconductors, model economics and the capital cycle behind artificial intelligence — ' +
       'from Nvidia and AMD to the foundries and power grids that make them possible.',
@@ -77,6 +89,7 @@ export const categories: Category[] = [
     slug: 'finance-markets',
     name: 'Finance & Markets',
     short: 'Markets',
+    blurb: 'Central banks, rates, earnings and rotation',
     description:
       'Central banks, rates, earnings and sector rotation. What actually moves portfolios, ' +
       'with the tickers and the numbers attached.',
@@ -85,6 +98,7 @@ export const categories: Category[] = [
     slug: 'geopolitics-markets',
     name: 'Geopolitics & Markets',
     short: 'Geopolitics',
+    blurb: 'Conflict, sanctions and export controls, priced',
     description:
       'Taiwan, the Gulf, the Red Sea, defense budgets and export controls — translated into ' +
       'supply chains, commodity prices and equity exposure.',
@@ -92,10 +106,11 @@ export const categories: Category[] = [
   {
     slug: 'ai-tools-reviews',
     name: 'AI Tools & Reviews',
-    short: 'Tools',
+    short: 'Research Tools',
+    blurb: 'Screeners and data sources, compared',
     description:
-      'Hands-on reviews of the brokers, screeners and research platforms serious investors ' +
-      'actually use, with the trade-offs stated plainly.',
+      'Comparisons of the screeners, data sources and research platforms investors use, ' +
+      'with costs and trade-offs stated plainly.',
   },
 ];
 
@@ -105,10 +120,31 @@ export const categoryMap = Object.fromEntries(
 
 export const isCategorySlug = (slug: string): slug is CategorySlug => slug in categoryMap;
 
+/**
+ * Trackers shown under "What to watch" on the front page, in order. One per
+ * question an investor in these three subjects keeps asking: the price of
+ * the Gulf, the price of money, the number the Fed steers by, and the cash
+ * behind the AI buildout. A slug with no tracker file is skipped.
+ */
+export const homeTrackers = [
+  'brent-crude',
+  'fed-funds-target',
+  'us-core-inflation',
+  'hyperscaler-capex',
+];
+
+/** Primary navigation. Short labels; the URLs are the WordPress-era ones and must not change. */
 export const nav = [
   ...categories.map((c) => ({ href: `/${c.slug}`, label: c.short })),
   { href: '/trackers', label: 'Trackers' },
   { href: '/archive', label: 'Archive' },
+];
+
+/** Secondary links, shown in the utility bar and in the mobile menu. */
+export const utilityNav = [
+  { href: '/about', label: 'About' },
+  { href: '/editorial-policy', label: 'Standards' },
+  { href: '/contact', label: 'Contact' },
 ];
 
 /** Linked from the footer. AdSense requires these to be reachable site-wide. */

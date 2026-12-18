@@ -29,15 +29,17 @@ export const metadata: Metadata = {
   applicationName: site.name,
   authors: [{ name: author.name, url: author.linkedin }],
   publisher: site.name,
+  // No canonical here. Set at the root it is inherited by every page that
+  // forgets its own, which pointed the 404 page at the home page. Each page
+  // declares its canonical through `pageMetadata`.
   alternates: {
-    canonical: '/',
     types: { 'application/rss+xml': `${site.url}/feed.xml` },
   },
   openGraph: {
     type: 'website',
     siteName: site.name,
     locale: site.locale,
-    url: site.url,
+    // No `url`: inherited, it would give every page the home page's og:url.
     images: [{ url: site.ogImage, width: 1200, height: 630, alt: site.name }],
   },
   twitter: { card: 'summary_large_image', site: '@AICapitalWire' },
@@ -80,12 +82,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         )}
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:absolute focus:m-2 focus:rounded-brand-md focus:bg-ink focus:px-3 focus:py-2 focus:font-semibold focus:text-paper"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-brand-md focus:bg-ink focus:px-4 focus:py-3 focus:font-semibold focus:text-paper"
         >
           Skip to content
         </a>
         <Header />
-        <main id="main" className="flex-1">
+        <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
           {children}
         </main>
         <Footer />

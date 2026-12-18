@@ -4,6 +4,7 @@ description: "With policy at 3.75% and inflation above target, every asset class
 pubDate: "2026-04-09T09:20:00.000Z"
 category: "finance-markets"
 type: "news"
+format: "guide"
 tags: ["bonds investing", "Fed policy", "Federal Reserve", "Federal Reserve investments", "FOMC", "interest rates 2026", "Jerome Powell", "portfolio strategy", "rate cuts 2026", "stock market Fed"]
 image: "/images/federal-reserve-investments.webp"
 imageAlt: "Federal Reserve investments impact on stocks and bonds 2026"

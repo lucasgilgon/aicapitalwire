@@ -4,6 +4,7 @@ description: "Roughly $12 to $18 of every barrel of Brent is fear, not fundament
 pubDate: "2026-04-07T09:53:14.000Z"
 category: "geopolitics-markets"
 type: "news"
+format: "guide"
 tags: ["Brent crude"]
 image: "/images/geopolitical-risk-premium-oil.webp"
 imageAlt: "Brent crude oil barrel split between fundamental price and geopolitical risk premium — oil investing framework 2026"

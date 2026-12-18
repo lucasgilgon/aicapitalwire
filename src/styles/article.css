@@ -8,16 +8,17 @@
  */
 
 .article {
-  --a-text: #32373f;
-  --a-heading: #14181f;
-  --a-muted: #6c7078;
-  --a-rule: #ddd7cb;
-  --a-surface: #f3f0e9;
-  --a-accent: #3d6300;
-  --a-good: #3d6300;
-  --a-good-bg: #f1f5e6;
-  --a-bad: #9c1f1f;
-  --a-bad-bg: #faefee;
+  /* Local aliases onto the global tokens in globals.css. */
+  --a-text: var(--color-ink-soft);
+  --a-heading: var(--color-ink);
+  --a-muted: var(--color-ink-mute);
+  --a-rule: var(--color-rule);
+  --a-surface: var(--color-paper-2);
+  --a-accent: var(--color-accent);
+  --a-good: var(--color-accent);
+  --a-good-bg: var(--color-accent-tint);
+  --a-bad: var(--color-flag);
+  --a-bad-bg: var(--color-flag-tint);
 
   color: var(--a-text);
   /*
@@ -27,17 +28,29 @@
    * not a column.
    */
   font-family: var(--font-display);
-  font-size: 1.1875rem;
-  line-height: 1.65;
-  max-width: 34em;
+  font-size: 1.125rem;
+  line-height: 1.68;
+  max-width: 36em;
 }
 
-/* Tables and figures are allowed to break the measure. */
+@media (min-width: 48rem) {
+  .article {
+    font-size: 1.1875rem;
+    max-width: 34em;
+  }
+}
+
+/* Tables, charts and figures are allowed to break the measure. */
 .article > .table-scroll,
 .article > figure,
+.article > .chart-block,
 .article > .metrics,
 .article > .bullbear {
   max-width: none;
+}
+
+.article .chart-block > * + * {
+  margin-top: 0.5rem;
 }
 
 .article > * + * {
@@ -45,7 +58,7 @@
 }
 
 .article h2 {
-  margin-top: 2.5rem;
+  margin-top: 2.75rem;
   font-size: 1.625rem;
   font-weight: 600;
   line-height: 1.2;
@@ -115,13 +128,47 @@
 .article blockquote {
   margin-left: 0;
   padding-left: 1.25rem;
-  border-left: 3px solid var(--a-accent);
-  color: var(--a-muted);
+  border-left: 3px solid var(--a-rule);
+  color: var(--a-text);
+  font-style: italic;
 }
 
+.article img {
+  height: auto;
+}
+
+.article hr {
+  margin-block: 2.5rem;
+  border: 0;
+  border-top: 1px solid var(--a-rule);
+}
+
+.article code {
+  padding: 0.05em 0.3em;
+  background: var(--a-surface);
+  font-size: 0.875em;
+}
+
+/*
+ * Wide tables scroll inside their own box rather than widening the page. A
+ * fading edge on the right says there is more; the box takes keyboard focus
+ * (see renderBody) so it can be scrolled without a pointer.
+ */
 .article .table-scroll {
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  background:
+    linear-gradient(to right, var(--color-paper) 30%, transparent) left / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--color-paper) 30%, transparent) right / 2rem 100% no-repeat local,
+    linear-gradient(to left, rgb(20 24 31 / 0.12), transparent) right / 0.75rem 100% no-repeat scroll;
 }
+
+.article .table-scroll:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
 
 .article table {
   width: 100%;
@@ -562,4 +609,149 @@
 
 .faq dd {
   margin: 0.5rem 0 0;
+}
+
+/* Structured modules ---------------------------------------------------- */
+
+/*
+ * The optional frontmatter modules — takeaways, implications, risks, what to
+ * watch — rendered outside `.article`, so they set their own type. They read
+ * as apparatus around the argument, not as part of it.
+ */
+.module {
+  padding: 1rem 0 0.25rem 1.25rem;
+  border-left: 3px solid var(--color-ink);
+}
+
+.module-risks {
+  border-left-color: var(--color-flag);
+}
+
+.module-label {
+  font-family: var(--font-sans);
+  font-size: var(--text-kicker);
+  font-weight: 700;
+  line-height: 1.2;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-ink);
+}
+
+.module-list {
+  margin-top: 0.75rem;
+  padding-left: 1.2em;
+  list-style: disc;
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--color-ink-soft);
+}
+
+.module-list li + li {
+  margin-top: 0.5em;
+}
+
+.module-list li::marker {
+  color: var(--color-ink-mute);
+}
+
+.module-list a,
+.toc-list a {
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-underline-offset: 0.15em;
+}
+
+/* A one-paragraph notice: disclosure, dated-analysis note. */
+.module-note {
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--color-rule);
+  background: var(--color-paper-2);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--color-ink-soft);
+}
+
+/* In-page contents ------------------------------------------------------ */
+
+.toc {
+  font-family: var(--font-sans);
+}
+
+.toc-list {
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--color-rule);
+  counter-reset: toc;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.toc-list li {
+  counter-increment: toc;
+  display: grid;
+  grid-template-columns: 1.75rem 1fr;
+  padding-block: 0.45rem;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.toc-list li::before {
+  content: counter(toc, decimal-leading-zero);
+  color: var(--color-ink-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.toc-list a {
+  color: var(--color-ink-soft);
+  text-decoration-color: transparent;
+}
+
+.toc-list a:hover,
+.toc-list a:focus-visible {
+  color: var(--color-ink);
+  text-decoration-color: var(--color-accent);
+}
+
+/* Rail: the list scrolls on its own if a long article outgrows the screen. */
+nav.toc .toc-list {
+  max-height: calc(100vh - 6rem);
+  overflow-y: auto;
+}
+
+.toc-inline {
+  border-top: 2px solid var(--color-ink);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.toc-inline summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--tap-min);
+  cursor: pointer;
+  list-style: none;
+}
+
+.toc-inline summary::-webkit-details-marker {
+  display: none;
+}
+
+.toc-inline summary::after {
+  content: '+';
+  margin-left: 0.75rem;
+  font-size: 1.125rem;
+  line-height: 1;
+  color: var(--color-ink);
+}
+
+.toc-inline[open] summary::after {
+  content: '−';
+}
+
+.toc-inline summary .meta {
+  margin-left: auto;
+}
+
+.toc-inline .toc-list {
+  margin-top: 0;
+  padding-bottom: 0.5rem;
 }

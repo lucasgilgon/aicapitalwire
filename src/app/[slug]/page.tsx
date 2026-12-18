@@ -4,16 +4,22 @@ import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { chartHtml } from '@/lib/chart';
 import TradingViewEmbeds from '@/components/TradingViewEmbeds';
-import { getTrackers, type Tracker } from '@/lib/trackers';
+import { getTrackers, latestChange, observationFormatter, type Tracker } from '@/lib/trackers';
 import {
   extractFaq,
+  extractHeadings,
+  formatLabel,
   getArticle,
   getArticles,
+  getRelated,
   getTags,
   renderBody,
   tagSlug,
   type Article,
 } from '@/lib/articles';
+import { correctionsFor } from '@/lib/corrections';
+import { daysSince, differentDay, formatDate, formatDateLong, plural } from '@/lib/format';
+import { pageMetadata } from '@/lib/seo';
 import {
   articleDisclaimer,
   author,
@@ -23,7 +29,15 @@ import {
   site,
   type CategorySlug,
 } from '@/lib/site';
-import ArticleListing, { formatDate } from '@/components/ArticleListing';
+import ArticleListing, { ArticleRow, FormatLabel } from '@/components/ArticleListing';
+import {
+  AffiliateDisclosure,
+  ClosingModules,
+  Contents,
+  KeyTakeaways,
+  Revisions,
+  Sources,
+} from '@/components/ArticleModules';
 import JsonLd from '@/components/JsonLd';
 import '@/styles/article.css';
 
@@ -38,45 +52,46 @@ export async function generateStaticParams() {
   ];
 }
 
+/** The latest of the update date and any dated update note. */
+function revisedDate(article: Article): string | undefined {
+  const dates = [article.updatedDate, ...article.updateNotes.map((n) => n.date)].filter(
+    (d): d is string => !!d && differentDay(d, article.pubDate),
+  );
+  return dates.sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+}
+
 export async function generateMetadata(props: PageProps<'/[slug]'>): Promise<Metadata> {
   const { slug } = await props.params;
 
   if (isCategorySlug(slug)) {
     const category = categoryMap[slug];
-    return {
+    return pageMetadata({
       title: category.name,
       description: category.description,
-      alternates: { canonical: `/${slug}/` },
-      openGraph: { type: 'website', title: category.name, description: category.description },
-    };
+      path: `/${slug}/`,
+    });
   }
 
   const article = await getArticle(slug);
   if (!article) return {};
 
   return {
-    title: article.title,
-    description: article.description,
-    keywords: article.tags,
-    alternates: { canonical: `/${article.slug}/` },
-    openGraph: {
+    ...pageMetadata({
+      title: article.title,
+      description: article.description,
+      path: `/${article.slug}/`,
       type: 'article',
-      title: article.title,
-      description: article.description,
-      url: `${site.url}/${article.slug}/`,
-      publishedTime: article.pubDate,
-      modifiedTime: article.updatedDate ?? article.pubDate,
-      authors: [article.author],
-      section: categoryMap[article.category]?.name,
-      tags: article.tags,
-      images: article.image ? [{ url: article.image, width: 1200, height: 630 }] : undefined,
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: article.title,
-      description: article.description,
-      images: article.image ? [article.image] : undefined,
-    },
+      image: article.image,
+      imageAlt: article.imageAlt,
+      article: {
+        publishedTime: article.pubDate,
+        modifiedTime: revisedDate(article) ?? article.pubDate,
+        authors: [`${site.url}/about/`],
+        section: categoryMap[article.category]?.name,
+        tags: article.tags,
+      },
+    }),
+    keywords: article.tags,
   };
 }
 
@@ -94,40 +109,132 @@ export default async function SlugPage(props: PageProps<'/[slug]'>) {
 async function CategoryArchive({ slug }: { slug: CategorySlug }) {
   const category = categoryMap[slug];
   const articles = (await getArticles()).filter((a) => a.category === slug);
+  const trackers = (await getTrackers()).filter((t) => t.category === slug);
+  const others = categories.filter((c) => c.slug !== slug);
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-5 py-12">
-      <header className="border-b-2 border-rule-strong pb-6">
+    <div className="mx-auto w-full max-w-page px-5 py-10">
+      <nav aria-label="Breadcrumb" className="meta mb-6">
+        <Link href="/" className="hover:text-ink">
+          Home
+        </Link>
+        <span className="sep" aria-hidden="true">/</span>
+        <span aria-current="page">{category.name}</span>
+      </nav>
+
+      <header className="border-b-2 border-rule-strong pb-8">
         <p className="eyebrow">Section</p>
-        <h1 className="t-h2 mt-2">{category.name}</h1>
-        <p className="mt-3 max-w-2xl text-lg leading-relaxed text-ink-soft">
-          {category.description}
+        <h1 className="t-h1 mt-2">{category.name}</h1>
+        <p className="dek mt-4 max-w-3xl">{category.description}</p>
+        <p className="meta mt-4">
+          {plural(articles.length, 'article')}
+          {articles[0] && (
+            <>
+              <span className="sep" aria-hidden="true">·</span>
+              Most recent{' '}
+              <time dateTime={articles[0].pubDate}>{formatDateLong(articles[0].pubDate)}</time>
+            </>
+          )}
         </p>
-        <p className="meta mt-4">{articles.length} articles</p>
       </header>
 
-      <div className="divide-y divide-rule">
-        {articles.map((article) => (
-          <div key={article.slug} className="py-7">
-            <ArticleListing article={article} />
-          </div>
-        ))}
+      <div className="grid gap-12 lg:grid-cols-12">
+        <div className="lg:col-span-8">
+          {articles.length === 0 ? (
+            <p className="py-10 text-ink-mute">
+              Nothing has been published in this section yet. The{' '}
+              <Link href="/archive" className="text-link">
+                archive
+              </Link>{' '}
+              lists everything we have published.
+            </p>
+          ) : (
+            <ul className="divide-y divide-rule">
+              {articles.map((article) => (
+                <li key={article.slug} className="py-7">
+                  <ArticleRow article={article} as="h2" showCategory={false} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <aside className="space-y-10 pt-7 lg:col-span-4" aria-label="More in this section">
+          {trackers.length > 0 && (
+            <section aria-labelledby="section-data">
+              <h2 id="section-data" className="section-label">
+                Data for this section
+              </h2>
+              <ul className="mt-3 divide-y divide-rule">
+                {trackers.map((t) => {
+                  const { latest } = latestChange(t.series);
+                  const observed = observationFormatter(t.series);
+                  return (
+                    <li key={t.slug} className="py-3">
+                      <Link href={`/trackers/${t.slug}`} className="headline-link t-h6">
+                        {t.title}
+                      </Link>
+                      <p className="meta mt-1">
+                        <span className="font-semibold text-ink tabular-nums">{latest.value}</span>{' '}
+                        {t.unit}
+                        <span className="sep" aria-hidden="true">·</span>
+                        data to <time dateTime={latest.date}>{observed(latest.date)}</time>
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+
+          <section aria-labelledby="other-sections">
+            <h2 id="other-sections" className="section-label">
+              Other sections
+            </h2>
+            <ul className="mt-3 divide-y divide-rule">
+              {others.map((c) => (
+                <li key={c.slug} className="py-3">
+                  <Link href={`/${c.slug}`} className="headline-link t-h6">
+                    {c.name}
+                  </Link>
+                  <p className="meta mt-0.5">{c.blurb}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </aside>
       </div>
 
       <JsonLd
         data={{
           '@context': 'https://schema.org',
-          '@type': 'CollectionPage',
-          name: category.name,
-          description: category.description,
-          url: `${site.url}/${slug}/`,
-          isPartOf: { '@id': `${site.url}/#website` },
-          hasPart: articles.map((a) => ({
-            '@type': 'NewsArticle',
-            headline: a.title,
-            url: `${site.url}/${a.slug}/`,
-            datePublished: a.pubDate,
-          })),
+          '@graph': [
+            {
+              '@type': 'CollectionPage',
+              name: category.name,
+              description: category.description,
+              url: `${site.url}/${slug}/`,
+              isPartOf: { '@id': `${site.url}/#website` },
+              hasPart: articles.map((a) => ({
+                '@type': a.format === 'analysis' ? 'NewsArticle' : 'Article',
+                headline: a.title,
+                url: `${site.url}/${a.slug}/`,
+                datePublished: a.pubDate,
+              })),
+            },
+            {
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Home', item: `${site.url}/` },
+                {
+                  '@type': 'ListItem',
+                  position: 2,
+                  name: category.name,
+                  item: `${site.url}/${slug}/`,
+                },
+              ],
+            },
+          ],
         }}
       />
     </div>
@@ -136,6 +243,9 @@ async function CategoryArchive({ slug }: { slug: CategorySlug }) {
 
 // --- Article -------------------------------------------------------------
 
+const escapeHtml = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 /**
  * Replaces `[chart:tracker-slug]` in the body with the tracker's own chart.
  *
@@ -143,14 +253,27 @@ async function CategoryArchive({ slug }: { slug: CategorySlug }) {
  * as direct descendants of `.article`, which is what the `> * + *` spacing and
  * the full-bleed rules in article.css select on. An unknown slug is dropped
  * rather than left as literal text.
+ *
+ * The chart is live: it carries the tracker's current series, not the one the
+ * author saw. When its data runs past the article's publication date the
+ * caption says so, so a reader does not take a December number for a figure
+ * the March text was written against.
  */
-function embedCharts(html: string, trackers: Map<string, Tracker>): string {
+function embedCharts(html: string, trackers: Map<string, Tracker>, pubDate: string): string {
   return html.replace(/<p>\s*\[chart:([a-z0-9-]+)\]\s*<\/p>/g, (_match, slug: string) => {
     const tracker = trackers.get(slug);
     if (!tracker) return '';
+    const last = tracker.series[tracker.series.length - 1];
+    const observed = observationFormatter(tracker.series);
+    const live =
+      Date.parse(last.date) > Date.parse(pubDate)
+        ? ` The chart updates with the tracker: its data runs to ${observed(last.date)}, ` +
+          `after this article was published on ${formatDate(pubDate)}.`
+        : ` Data to ${observed(last.date)}.`;
 
     return (
-      `<p class="eyebrow">${tracker.title}</p>` +
+      `<div class="chart-block">` +
+      `<p class="eyebrow">${escapeHtml(tracker.title)}</p>` +
       chartHtml({
         series: tracker.series,
         unit: tracker.unit,
@@ -158,8 +281,9 @@ function embedCharts(html: string, trackers: Map<string, Tracker>): string {
         reference: tracker.reference,
         referenceLabel: tracker.referenceLabel,
       }) +
-      `<p class="meta">Source: ${tracker.source.name}. ` +
-      `<a href="/trackers/${tracker.slug}/">See the method and the full series</a>.</p>`
+      `<p class="meta">Source: ${escapeHtml(tracker.source.name)}.${live} ` +
+      `<a href="/trackers/${tracker.slug}/">Method and full series</a>.</p>` +
+      `</div>`
     );
   });
 }
@@ -197,30 +321,37 @@ function embedTradingView(html: string): string {
   );
 }
 
+/** An analysis this old is still worth reading, but its prices are not today's. */
+const DATED_AFTER_DAYS = 90;
+
 async function ArticleView({ article }: { article: Article }) {
   const category = categoryMap[article.category];
   const trackers = new Map((await getTrackers()).map((t) => [t.slug, t]));
-  const html = embedTradingView(embedCharts(renderBody(article.body), trackers));
+  const html = embedTradingView(embedCharts(renderBody(article.body), trackers, article.pubDate));
   const faq = extractFaq(html);
+  const headings = extractHeadings(html);
+  const showContents = headings.length >= 4 && article.readingMinutes >= 6;
+  const corrections = correctionsFor(article.slug);
+  const revised = revisedDate(article);
 
-  const related = (await getArticles())
-    .filter((a) => a.slug !== article.slug && a.category === article.category)
-    .slice(0, 3);
+  const related = getRelated(article, await getArticles());
 
   // Only tags that earned a page of their own get linked.
   const linkedTags = (await getTags()).filter((t) => article.tags.some((a) => tagSlug(a) === t.slug));
 
   const url = `${site.url}/${article.slug}/`;
+  const dated =
+    article.format === 'analysis' && daysSince(revised ?? article.pubDate) > DATED_AFTER_DAYS;
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-5 py-12">
+    <div className="mx-auto w-full max-w-page px-5 py-10">
       <nav aria-label="Breadcrumb" className="meta mb-8">
         <Link href="/" className="hover:text-ink">
           Home
         </Link>
         {category && (
           <>
-            <span className="mx-1.5 text-rule">/</span>
+            <span className="sep" aria-hidden="true">/</span>
             <Link href={`/${category.slug}`} className="hover:text-ink">
               {category.name}
             </Link>
@@ -228,108 +359,177 @@ async function ArticleView({ article }: { article: Article }) {
         )}
       </nav>
 
-      <article>
-        <header>
-          {category && <p className="eyebrow">{category.name}</p>}
-          <h1 className="t-h2 mt-3 text-balance">{article.title}</h1>
-          <p className="mt-5 font-display text-xl leading-relaxed text-ink-soft">
-            {article.description}
-          </p>
-          <p className="meta mt-6 border-t border-rule pt-5">
-            By{' '}
-            <Link href="/about" className="font-semibold text-ink hover:underline">
-              {article.author}
-            </Link>
-            <span className="mx-1.5 text-rule">·</span>
-            <time dateTime={article.pubDate}>{formatDate(article.pubDate)}</time>
-            {article.updatedDate && (
-              <>
-                <span className="mx-1.5 text-rule">·</span>
-                Updated{' '}
-                <time dateTime={article.updatedDate}>{formatDate(article.updatedDate)}</time>
-              </>
+      <article className="lg:grid lg:grid-cols-[minmax(0,1fr)_14rem] lg:gap-x-14 xl:grid-cols-[minmax(0,1fr)_16rem]">
+        <div className="min-w-0">
+          <header className="max-w-[46rem]">
+            <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <FormatLabel format={article.format} always />
+              {category && (
+                <>
+                  <span className="text-rule" aria-hidden="true">
+                    ·
+                  </span>
+                  <Link href={`/${category.slug}`} className="eyebrow hover:underline">
+                    {category.name}
+                  </Link>
+                </>
+              )}
+            </p>
+            <h1 className="t-h1 mt-3">{article.title}</h1>
+            <p className="dek mt-5">{article.description}</p>
+
+            <p className="meta mt-6 border-t border-rule pt-4">
+              By{' '}
+              <Link href="/about/#author" className="font-semibold text-ink hover:underline">
+                {article.author || author.name}
+              </Link>
+              <span className="sep" aria-hidden="true">·</span>
+              Published <time dateTime={article.pubDate}>{formatDateLong(article.pubDate)}</time>
+              {revised && (
+                <>
+                  <span className="sep" aria-hidden="true">·</span>
+                  {article.updateNotes.length ? (
+                    <a href="#revisions" className="underline decoration-rule underline-offset-2 hover:text-ink">
+                      Updated <time dateTime={revised}>{formatDateLong(revised)}</time>
+                    </a>
+                  ) : (
+                    <>
+                      Updated <time dateTime={revised}>{formatDateLong(revised)}</time>
+                    </>
+                  )}
+                </>
+              )}
+              {corrections[0] && (
+                <>
+                  <span className="sep" aria-hidden="true">·</span>
+                  <a href="#revisions" className="font-semibold text-flag underline underline-offset-2">
+                    Corrected {formatDateLong(corrections[0].date)}
+                  </a>
+                </>
+              )}
+              <span className="sep" aria-hidden="true">·</span>
+              {article.readingMinutes} min read
+            </p>
+
+            {dated && (
+              <p className="module-note mt-4">
+                This {formatLabel[article.format].toLowerCase()} was published on{' '}
+                {formatDateLong(article.pubDate)}. Prices, forecasts and positions in it are as of
+                that date unless the text says otherwise.
+              </p>
             )}
-            <span className="mx-1.5 text-rule">·</span>
-            {article.readingMinutes} min read
-          </p>
-        </header>
 
-        {/*
-          The art is synthetic, so it says so. An unattributed illustration that
-          a reader later recognises as generated costs more trust than the
-          picture was ever worth.
-        */}
-        {article.image && (
-          <figure className="mt-8">
-            <Image
-              src={article.image}
-              alt={article.imageAlt ?? ''}
-              width={1200}
-              height={630}
-              priority
-              className="aspect-[2/1] w-full border border-rule object-cover"
-            />
-            <figcaption className="meta mt-2">
-              Illustration: AI-generated · {site.name}
-            </figcaption>
-          </figure>
+            <AffiliateDisclosure text={article.affiliateDisclosure} />
+          </header>
+
+          {/*
+            The art is synthetic, so it says so. An unattributed illustration that
+            a reader later recognises as generated costs more trust than the
+            picture was ever worth.
+          */}
+          {article.image && (
+            <figure className="mt-8 max-w-[46rem]">
+              <Image
+                src={article.image}
+                alt={article.imageAlt ?? ''}
+                width={1200}
+                height={630}
+                preload
+                sizes="(min-width: 1024px) 736px, 100vw"
+                className="aspect-[2/1] w-full border border-rule object-cover"
+              />
+              <figcaption className="meta mt-2">Illustration: AI-generated · {site.name}</figcaption>
+            </figure>
+          )}
+
+          {/* Modules share the body's measure, so the column reads as one. */}
+          <div className="max-w-measure">
+            <KeyTakeaways items={article.keyTakeaways} />
+            {showContents && (
+              <div className="lg:hidden">
+                <Contents headings={headings} variant="inline" />
+              </div>
+            )}
+          </div>
+
+          {/* Our own Markdown, compiled at build time. */}
+          <div className="article mt-8" dangerouslySetInnerHTML={{ __html: html }} />
+          <TradingViewEmbeds />
+
+          <div className="max-w-measure">
+            <ClosingModules article={article} />
+            <Sources sources={article.sources} />
+            <Revisions notes={article.updateNotes} corrections={corrections} />
+
+            {linkedTags.length > 0 && (
+              <section aria-labelledby="topics" className="mt-12">
+                <h2 id="topics" className="module-label">
+                  Topics
+                </h2>
+                <ul className="mt-3 flex flex-wrap gap-2">
+                  {linkedTags.map((tag) => (
+                    <li key={tag.slug}>
+                      <Link href={`/tag/${tag.slug}`} className="pill">
+                        {tag.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            <aside aria-labelledby="author-box" className="mt-12 border-t-2 border-rule-strong pt-5">
+              <p className="module-label">Written by</p>
+              <h2 id="author-box" className="t-h5 mt-2">
+                <Link href="/about/#author" className="headline-link">
+                  {author.name}
+                </Link>
+              </h2>
+              <p className="meta">{author.role}</p>
+              <p className="mt-3 text-sm leading-relaxed text-ink-soft">{author.bio}</p>
+              <p className="meta mt-4">
+                <a href={author.linkedin} rel="noopener noreferrer" className="font-semibold text-ink hover:underline">
+                  LinkedIn
+                </a>
+                <span className="sep" aria-hidden="true">·</span>
+                <Link href="/editorial-policy" className="font-semibold text-ink hover:underline">
+                  How we report
+                </Link>
+                <span className="sep" aria-hidden="true">·</span>
+                <Link href="/corrections" className="font-semibold text-ink hover:underline">
+                  Corrections
+                </Link>
+              </p>
+            </aside>
+
+            <p className="mt-6 border-t border-rule pt-4 text-xs leading-relaxed text-ink-mute">
+              {articleDisclaimer}{' '}
+              <Link href="/disclaimer" className="text-link font-normal">
+                Read the full disclaimer
+              </Link>
+              .
+            </p>
+          </div>
+        </div>
+
+        {showContents && (
+          <div className="hidden lg:block">
+            <div className="sticky top-6">
+              <Contents headings={headings} variant="rail" />
+            </div>
+          </div>
         )}
-
-        {/* Our own Markdown, compiled at build time. */}
-        <div className="article mt-8" dangerouslySetInnerHTML={{ __html: html }} />
-        <TradingViewEmbeds />
       </article>
 
-      {linkedTags.length > 0 && (
-        <ul className="mt-10 flex flex-wrap gap-2">
-          {linkedTags.map((tag) => (
-            <li key={tag.slug}>
-              <Link href={`/tag/${tag.slug}`} className="pill">
-                {tag.name}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <aside className="mt-12 border-t-2 border-rule-strong pt-5">
-        <p className="eyebrow">Written by</p>
-        <h2 className="t-h6 mt-2">{author.name}</h2>
-        <p className="meta">{author.role}</p>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-soft">{author.bio}</p>
-        <p className="meta mt-4">
-          <a
-            href={author.linkedin}
-            rel="noopener noreferrer"
-            target="_blank"
-            className="font-semibold text-ink hover:underline"
-          >
-            LinkedIn
-          </a>
-          <span className="mx-1.5 text-rule">·</span>
-          <Link href="/editorial-policy" className="font-semibold text-ink hover:underline">
-            How we report
-          </Link>
-        </p>
-      </aside>
-
-      <p className="mt-6 text-xs leading-relaxed text-ink-mute">
-        {articleDisclaimer}{' '}
-        <Link href="/disclaimer" className="text-accent underline underline-offset-2">
-          Read the full disclaimer
-        </Link>
-        .
-      </p>
-
       {related.length > 0 && (
-        <section className="mt-14 border-t-2 border-rule-strong pt-6">
-          <h2 className="eyebrow mb-5">More in {category?.name}</h2>
-          <ul className="divide-y divide-rule border-t border-rule">
+        <section aria-labelledby="related" className="mt-16">
+          <h2 id="related" className="section-label">
+            Related reading
+          </h2>
+          <ul className="mt-6 grid gap-x-10 gap-y-8 md:grid-cols-3">
             {related.map((a) => (
-              <li key={a.slug} className="py-4">
-                <Link href={`/${a.slug}`} className="t-h6 headline-link">
-                  {a.title}
-                </Link>
+              <li key={a.slug}>
+                <ArticleListing article={a} size="compact" />
               </li>
             ))}
           </ul>
@@ -341,33 +541,61 @@ async function ArticleView({ article }: { article: Article }) {
           '@context': 'https://schema.org',
           '@graph': [
             {
-              '@type': 'NewsArticle',
+              // Dated analysis is news; guides and reviews are reference
+              // articles. No Review type: we publish no ratings, so we claim none.
+              '@type': article.format === 'analysis' ? 'NewsArticle' : 'Article',
               headline: article.title,
               description: article.description,
               url,
               mainEntityOfPage: { '@type': 'WebPage', '@id': url },
               datePublished: article.pubDate,
-              dateModified: article.updatedDate ?? article.pubDate,
-              author: { '@id': `${site.url}/#author` },
-              publisher: { '@id': `${site.url}/#organization` },
+              dateModified: revised ?? article.pubDate,
+              author: {
+                '@type': 'Person',
+                '@id': `${site.url}/#author`,
+                name: article.author || author.name,
+                url: `${site.url}/about/`,
+              },
+              publisher: {
+                '@type': 'NewsMediaOrganization',
+                '@id': `${site.url}/#organization`,
+                name: site.name,
+                logo: { '@type': 'ImageObject', url: `${site.url}${site.logo}` },
+              },
               articleSection: category?.name,
               keywords: article.tags.join(', '),
               inLanguage: site.language,
               isAccessibleForFree: true,
-              image: article.image ? [`${site.url}${article.image}`] : undefined,
+              image: [`${site.url}${article.image ?? site.ogImage}`],
+              ...(article.sources.length
+                ? {
+                    citation: article.sources
+                      .filter((s) => s.url)
+                      .map((s) => ({ '@type': 'CreativeWork', name: s.title, url: s.url })),
+                  }
+                : {}),
             },
             {
               '@type': 'BreadcrumbList',
               itemListElement: [
                 { '@type': 'ListItem', position: 1, name: 'Home', item: `${site.url}/` },
-                category && {
+                ...(category
+                  ? [
+                      {
+                        '@type': 'ListItem',
+                        position: 2,
+                        name: category.name,
+                        item: `${site.url}/${category.slug}/`,
+                      },
+                    ]
+                  : []),
+                {
                   '@type': 'ListItem',
-                  position: 2,
-                  name: category.name,
-                  item: `${site.url}/${category.slug}/`,
+                  position: category ? 3 : 2,
+                  name: article.title,
+                  item: url,
                 },
-                { '@type': 'ListItem', position: 3, name: article.title, item: url },
-              ].filter(Boolean),
+              ],
             },
             ...(faq.length
               ? [

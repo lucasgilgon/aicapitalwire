@@ -4,6 +4,7 @@ description: "A judge calls the July 30 mass entry into Ceuta a grave attack on 
 pubDate: "2026-09-08T09:00:00.000Z"
 category: "geopolitics-markets"
 type: "news"
+featured: 1
 tags: ["Ceuta", "Morocco", "NATO", "Spain", "Schengen", "Pegasus", "defense spending", "territorial integrity", "hybrid warfare"]
 author: "Lucas Gil Gonzalez"
 draft: false
