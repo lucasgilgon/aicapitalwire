@@ -104,4 +104,4 @@ AI is generating real revenue at scale, and the infrastructure wave is still lar
 
 For investors, the practical consequence is that this remains a capital-cycle trade, not yet a cash-flow trade. Structure it accordingly — balance hyperscaler names against less obvious infrastructure plays, position for inference alongside training, size for the drawdowns that accompany any secular theme, and watch the [capex tracker](/trackers/hyperscaler-capex/) for the quarter the growth rate breaks. That number will call the turn earlier than any research note.
 
-_Stay ahead of the markets. — AI Capital Wire Team_
+_Stay ahead of the markets. — Lucas Gil Gonzalez, AI Capital Wire_

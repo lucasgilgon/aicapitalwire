@@ -136,4 +136,4 @@ The **iShares U.S. Aerospace & Defense ETF (ITA)** and **SPDR S&P Aerospace & De
 
 * * *
 
-_Stay ahead of the markets. — AI Capital Wire Team_
+_Stay ahead of the markets. — Lucas Gil Gonzalez, AI Capital Wire_

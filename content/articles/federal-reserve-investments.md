@@ -157,10 +157,4 @@ _To follow the policy rate itself, see our [Fed funds target tracker](/trackers/
 
 * * *
 
-Stay ahead of the markets. — AI Capital Wire Team
-
-Lucas Gil Gonzalez
-
-Founder & Lead Analyst, AI Capital Wire
-
-Independent financial analyst covering AI markets, geopolitics, and energy. Focused on translating macro and geopolitical signals into actionable equity frameworks for serious investors. [LinkedIn →](https://linkedin.com/in/lucas-gil-gonzalez/)
+Stay ahead of the markets. — Lucas Gil Gonzalez, AI Capital Wire

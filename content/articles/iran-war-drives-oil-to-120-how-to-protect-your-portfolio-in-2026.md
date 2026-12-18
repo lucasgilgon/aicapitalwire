@@ -100,4 +100,4 @@ We now publish the underlying series rather than a target, and we update it. If 
 
 This correction is also logged on our [corrections page](/corrections/).
 
-_Stay ahead of the markets. — AI Capital Wire Team_
+_Stay ahead of the markets. — Lucas Gil Gonzalez, AI Capital Wire_

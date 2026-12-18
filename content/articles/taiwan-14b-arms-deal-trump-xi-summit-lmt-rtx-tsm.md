@@ -96,4 +96,4 @@ Most institutional risk models place the probability of full kinetic conflict at
 
 _The Taiwan supply chain disruption is just one vector of the broader energy geopolitical risk. The simultaneous blockade of the Strait of Hormuz has pushed Brent to $126/barrel — read our full breakdown of [why Goldman Sachs now sees $111 oil through 2027](https://aicapitalwire.com/hormuz-oil-supply-crisis-2026/) and which energy stocks benefit most._
 
-_Stay ahead of the markets. — AI Capital Wire Team_
+_Stay ahead of the markets. — Lucas Gil Gonzalez, AI Capital Wire_
