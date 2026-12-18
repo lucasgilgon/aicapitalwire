@@ -12,7 +12,7 @@ author: "Lucas Gil Gonzalez"
 draft: false
 legacyId: "215"
 updateNotes:
-  - date: "2026-12-18"
+  - date: "2026-12-19"
     note: "Corrected the description of J.P. Morgan’s 2026 e-Trading survey. 41% of the traders surveyed expected geopolitical tensions to have the biggest impact on markets in 2026; the survey does not describe them as the main driver of volatility, and the comparison with 2025 has been removed because we could not confirm it in J.P. Morgan’s published results. The sentence now links to the survey itself instead of to an article of ours that is no longer online."
 ---
 

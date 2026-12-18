@@ -10,7 +10,7 @@ author: "Lucas Gil Gonzalez"
 draft: false
 imageWithheld: "The graphic carries the words “Tested & ranked”, which the article does not support."
 updateNotes:
-  - date: "2026-12-18"
+  - date: "2026-12-19"
     note: "Headline changed from “(Tested & Ranked)” to “Compared”. The article compares the tools on features and cost; it does not set out a testing method, so the word “tested” was not supported. The header graphic, which repeated the claim, is no longer shown."
 legacyId: "324"
 ---
