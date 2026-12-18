@@ -38,6 +38,21 @@ export const author = {
   twitter: 'https://x.com/AICapitalWire',
 } as const;
 
+/**
+ * Byline of the data notes the editorial office may publish without an
+ * editor's review (switched off until it has earned it). A desk, not a
+ * person: no invented journalist signs machine-written text.
+ */
+export const dataDesk = {
+  name: 'AI Capital Wire Data Desk',
+  role: 'Automated data notes',
+  bio:
+    'Short notes published when one of our data trackers moves sharply. Every figure comes ' +
+    'from the tracker, which reads its primary source directly — FRED, the EIA, company ' +
+    'filings. The note is written and checked by software and published without an ' +
+    'editor’s review; errors are corrected in public like everything else we publish.',
+} as const;
+
 /** The studio that built the site. Credited in the footer. */
 export const studio = {
   name: 'ROIBlaze',

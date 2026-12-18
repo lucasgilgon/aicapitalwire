@@ -17,6 +17,7 @@ import {
 import {
   articleDisclaimer,
   author,
+  dataDesk,
   categories,
   categoryMap,
   isCategorySlug,
@@ -237,7 +238,10 @@ async function ArticleView({ article }: { article: Article }) {
           </p>
           <p className="meta mt-6 border-t border-rule pt-5">
             By{' '}
-            <Link href="/about" className="font-semibold text-ink hover:underline">
+            <Link
+              href={article.automated ? '/editorial-policy/#data-desk' : '/about'}
+              className="font-semibold text-ink hover:underline"
+            >
               {article.author}
             </Link>
             <span className="mx-1.5 text-rule">·</span>
@@ -252,12 +256,27 @@ async function ArticleView({ article }: { article: Article }) {
             <span className="mx-1.5 text-rule">·</span>
             {article.readingMinutes} min read
           </p>
+          {/*
+            Said where the reader starts, not in a footnote: which parts a machine
+            did, and whether a person read it before it went out.
+          */}
+          {(article.aiAssisted || article.automated) && (
+            <p className="meta mt-3">
+              {article.automated
+                ? 'Written and checked by software from our tracker data and published without an editor’s review.'
+                : `Drafted with AI from the sources listed at the end, checked against them, then reviewed and published by ${author.name}.`}{' '}
+              <Link href="/editorial-policy/#use-of-ai" className="text-accent underline underline-offset-2">
+                How we use AI
+              </Link>
+            </p>
+          )}
         </header>
 
         {/*
-          The art is synthetic, so it says so. An unattributed illustration that
-          a reader later recognises as generated costs more trust than the
-          picture was ever worth.
+          The archive's art is synthetic, so it says so. An unattributed
+          illustration that a reader later recognises as generated costs more
+          trust than the picture was ever worth. Covers made since carry their
+          own credit (`imageCredit`).
         */}
         {article.image && (
           <figure className="mt-8">
@@ -270,7 +289,7 @@ async function ArticleView({ article }: { article: Article }) {
               className="aspect-[2/1] w-full border border-rule object-cover"
             />
             <figcaption className="meta mt-2">
-              Illustration: AI-generated · {site.name}
+              {article.imageCredit ?? `Illustration: AI-generated · ${site.name}`}
             </figcaption>
           </figure>
         )}
@@ -292,26 +311,46 @@ async function ArticleView({ article }: { article: Article }) {
         </ul>
       )}
 
-      <aside className="mt-12 border-t-2 border-rule-strong pt-5">
-        <p className="eyebrow">Written by</p>
-        <h2 className="t-h6 mt-2">{author.name}</h2>
-        <p className="meta">{author.role}</p>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-soft">{author.bio}</p>
-        <p className="meta mt-4">
-          <a
-            href={author.linkedin}
-            rel="noopener noreferrer"
-            target="_blank"
-            className="font-semibold text-ink hover:underline"
-          >
-            LinkedIn
-          </a>
-          <span className="mx-1.5 text-rule">·</span>
-          <Link href="/editorial-policy" className="font-semibold text-ink hover:underline">
-            How we report
-          </Link>
-        </p>
-      </aside>
+      {article.automated ? (
+        <aside className="mt-12 border-t-2 border-rule-strong pt-5">
+          <p className="eyebrow">Published by</p>
+          <h2 className="t-h6 mt-2">{dataDesk.name}</h2>
+          <p className="meta">{dataDesk.role}</p>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-soft">{dataDesk.bio}</p>
+          <p className="meta mt-4">
+            <Link href="/editorial-policy/#use-of-ai" className="font-semibold text-ink hover:underline">
+              How we use AI
+            </Link>
+            <span className="mx-1.5 text-rule">·</span>
+            <Link href="/corrections" className="font-semibold text-ink hover:underline">
+              Corrections
+            </Link>
+          </p>
+        </aside>
+      ) : (
+        <aside className="mt-12 border-t-2 border-rule-strong pt-5">
+          <p className="eyebrow">
+            {article.aiAssisted ? 'Reviewed and published by' : 'Written by'}
+          </p>
+          <h2 className="t-h6 mt-2">{author.name}</h2>
+          <p className="meta">{author.role}</p>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-soft">{author.bio}</p>
+          <p className="meta mt-4">
+            <a
+              href={author.linkedin}
+              rel="noopener noreferrer"
+              target="_blank"
+              className="font-semibold text-ink hover:underline"
+            >
+              LinkedIn
+            </a>
+            <span className="mx-1.5 text-rule">·</span>
+            <Link href="/editorial-policy" className="font-semibold text-ink hover:underline">
+              How we report
+            </Link>
+          </p>
+        </aside>
+      )}
 
       <p className="mt-6 text-xs leading-relaxed text-ink-mute">
         {articleDisclaimer}{' '}
@@ -348,7 +387,10 @@ async function ArticleView({ article }: { article: Article }) {
               mainEntityOfPage: { '@type': 'WebPage', '@id': url },
               datePublished: article.pubDate,
               dateModified: article.updatedDate ?? article.pubDate,
-              author: { '@id': `${site.url}/#author` },
+              // A data note has no human author: the publication is credited, not a person.
+              author: article.automated
+                ? { '@id': `${site.url}/#organization` }
+                : { '@id': `${site.url}/#author` },
               publisher: { '@id': `${site.url}/#organization` },
               articleSection: category?.name,
               keywords: article.tags.join(', '),

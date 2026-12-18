@@ -1,0 +1,34 @@
+name: Oficina · Pruebas
+
+# Las comprobaciones deterministas de la oficina (cifras, enlaces, formato,
+# presupuesto, estado). Gratis: no llaman a Claude.
+on:
+  pull_request:
+    paths:
+      - 'scripts/oficina/**'
+      - 'test/oficina/**'
+      - 'oficina/config.json'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/oficina/**'
+      - 'test/oficina/**'
+      - 'oficina/config.json'
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm test

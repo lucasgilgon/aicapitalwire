@@ -1,0 +1,288 @@
+#!/usr/bin/env node
+/**
+ * Distribución — runs when articles reach `main` (Lucas merged a pull
+ * request), never before:
+ *
+ *   1. An office article gets its `pubDate` set to the moment it was merged,
+ *      not the moment the draft was written: a draft that waited two days
+ *      for review is published today, and says so.
+ *   2. Once the page answers, IndexNow is told about it (Bing, Yandex and
+ *      the other engines that share IndexNow; Google reads the sitemap).
+ *   3. An issue "Para redes" with the post for X and for LinkedIn, ready to
+ *      copy, with UTM-tagged links. Nothing is posted anywhere by the office.
+ *
+ *   node scripts/oficina/distribucion.mjs --antes SHA --despues SHA
+ */
+
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { pathToFileURL } from 'node:url';
+import matter from 'gray-matter';
+import { isOn, loadConfig, ROOT } from './lib/config.mjs';
+import { addSpend, openState, record, spentThisMonth } from './lib/estado.mjs';
+import { Budget } from './lib/gasto.mjs';
+import { configureBotIdentity, git, github } from './lib/github.mjs';
+import { SITE_URL } from './lib/contenido.mjs';
+import { arr, ask, obj, str } from './lib/llm.mjs';
+import { htmlToText } from './lib/texto.mjs';
+import { LABEL } from './publicacion.mjs';
+import { renderDashboard, runUrl, stepSummary } from './direccion.mjs';
+
+export const LABEL_SOCIAL = 'oficina:redes';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Articles added (A) or changed (M) between two commits. */
+export function changedArticles(before, after) {
+  const zero = /^0+$/.test(before ?? '');
+  const range = !before || zero ? [`${after}~1`, after] : [before, after];
+  const out = git(['diff', '--name-status', '--no-renames', ...range, '--', 'content/articles']);
+  return out
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => {
+      const [status, path] = line.split('\t');
+      return { status: status[0], path, slug: path.replace(/^content\/articles\//, '').replace(/\.md$/, '') };
+    })
+    .filter((c) => c.path.endsWith('.md') && (c.status === 'A' || c.status === 'M'));
+}
+
+export const utm = (slug, source, campaign) =>
+  `${SITE_URL}/${slug}/?utm_source=${source}&utm_medium=social&utm_campaign=${encodeURIComponent(campaign)}`;
+
+/** X counts every link as 23 characters, whatever its length. */
+export const xLength = (text) => text.replace(/https?:\/\/\S+/g, 'x'.repeat(23)).length;
+
+function takeawaysOf(body) {
+  const m = /<div class="takeaways">(.*?)<\/div>/s.exec(body);
+  if (!m) return [];
+  return [...m[1].matchAll(/<li>(.*?)<\/li>/gs)].map((li) => htmlToText(li[1]));
+}
+
+/** The free version: title, description, takeaways, links. Used when Claude is not available. */
+export function plainSocial({ slug, data, body, campaign }) {
+  const points = takeawaysOf(body).slice(0, 3);
+  return {
+    x_hilo: [`${data.title}\n\n${utm(slug, 'x', campaign)}`, ...points.map((p) => p.slice(0, 270))],
+    linkedin: `${data.title}\n\n${data.description}\n\n${points.map((p) => `• ${p}`).join('\n')}\n\n${utm(slug, 'linkedin', campaign)}`,
+    claude: false,
+  };
+}
+
+const SOCIAL_SCHEMA = obj({
+  x_hilo: arr(str(), '2 to 4 posts; the first carries the link'),
+  linkedin: str(),
+});
+
+const SOCIAL_SYSTEM = `
+You write the social posts for an AI Capital Wire article: a short thread for X and one LinkedIn post. Same rules as the article: only facts and figures that are in the article, no hype, no emojis beyond one at most, no hashtags beyond two, never tell anyone to buy or sell. British spelling. X posts must be under 260 characters each. The first X post and the LinkedIn post must include the exact link given, unchanged.
+`.trim();
+
+export async function socialCopy({ config, budget, slug, data, body }) {
+  const campaign = config.distribucion.utm_campaign;
+  const linkX = utm(slug, 'x', campaign);
+  const linkIn = utm(slug, 'linkedin', campaign);
+  const { json, usd } = await ask({
+    label: 'Distribución',
+    model: config.modelo,
+    budget,
+    system: SOCIAL_SYSTEM,
+    user: `Link for X: ${linkX}\nLink for LinkedIn: ${linkIn}\n\n<article>\n# ${data.title}\n\n${data.description}\n\n${body}\n</article>`,
+    effort: 'low',
+    schema: SOCIAL_SCHEMA,
+    expectedOutputTokens: 1500,
+    maxTokens: 8000,
+  });
+  // The links are checked, not trusted.
+  if (!json.x_hilo[0]?.includes(linkX)) json.x_hilo[0] = `${json.x_hilo[0] ?? data.title}\n\n${linkX}`;
+  if (!json.linkedin.includes(linkIn)) json.linkedin = `${json.linkedin}\n\n${linkIn}`;
+  return { ...json, claude: true, usd };
+}
+
+export function socialIssueBody({ slug, data, copy }) {
+  const lines = [
+    `Publicado: ${SITE_URL}/${slug}/`,
+    '',
+    'Nada de esto se publica solo. Cópialo, retócalo si quieres, publícalo y cierra el issue.',
+    '',
+    '### X (hilo)',
+    '',
+  ];
+  copy.x_hilo.forEach((post, i) => {
+    const n = xLength(post);
+    lines.push(`**${i + 1}/${copy.x_hilo.length}** · ${n} caracteres${n > 280 ? ' ⚠️ se pasa de 280' : ''}`, '', '```', post, '```', '');
+  });
+  lines.push('### LinkedIn', '', '```', copy.linkedin, '```', '');
+  lines.push(`<sub>${copy.claude ? 'Redactado por la oficina con Claude a partir del artículo.' : 'Versión sin Claude: título, descripción y puntos clave del artículo.'} Imagen para acompañar: ${SITE_URL}${data.image ?? ''}</sub>`);
+  return lines.join('\n');
+}
+
+/** Waits until the page is live (Vercel takes a minute or two after the merge). */
+export async function waitForPage(url, { tries = 20, every = 30000 } = {}) {
+  for (let i = 0; i < tries; i++) {
+    try {
+      const res = await fetch(url, { method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(15000) });
+      if (res.ok) return true;
+    } catch {
+      // Not yet.
+    }
+    if (i < tries - 1) await sleep(every);
+  }
+  return false;
+}
+
+export async function indexNow(config, urls) {
+  const key = config.distribucion.indexnow_clave;
+  const res = await fetch('https://api.indexnow.org/indexnow', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    body: JSON.stringify({
+      host: new URL(SITE_URL).hostname,
+      key,
+      keyLocation: `${SITE_URL}/${key}.txt`,
+      urlList: urls,
+    }),
+  });
+  return res.status;
+}
+
+/** Sets `pubDate` of each newly published office article to the merge time and pushes it. */
+export async function fixPubDates(slugs, when) {
+  const changed = [];
+  for (const slug of slugs) {
+    const path = join(ROOT, 'content/articles', `${slug}.md`);
+    const parsed = matter(await readFile(path, 'utf8'));
+    if (!parsed.data.oficina || parsed.data.draft) continue;
+    parsed.data.pubDate = when;
+    await writeFile(path, matter.stringify(parsed.content, parsed.data, { lineWidth: -1 }), 'utf8');
+    changed.push(`content/articles/${slug}.md`);
+  }
+  if (!changed.length) return [];
+  configureBotIdentity();
+  git(['add', ...changed]);
+  git(['commit', '-m', `Distribución: fecha de publicación de ${changed.length === 1 ? changed[0].split('/').pop() : `${changed.length} artículos`}`]);
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    try {
+      git(['push', 'origin', 'HEAD:main']);
+      return changed;
+    } catch (err) {
+      if (attempt === 4) throw err;
+      git(['pull', '--rebase', 'origin', 'main']);
+      await sleep(2000 * attempt);
+    }
+  }
+  return changed;
+}
+
+/**
+ * @param {object} o
+ * @param {string[]} o.slugs            articles whose URL changed (new or updated)
+ * @param {string[]} o.recienPublicados office articles published by this push
+ */
+export async function distribuir({ config, gh, state, slugs, recienPublicados, fijarFecha = null }) {
+  const notes = [];
+  if (!isOn(config, 'distribucion')) {
+    record(state, { dep: 'distribucion', tipo: 'parado', msg: 'Distribución apagada.' });
+    return notes;
+  }
+
+  if (fijarFecha && recienPublicados.length) {
+    const fixed = await fixPubDates(recienPublicados, fijarFecha);
+    if (fixed.length) notes.push(`Fecha de publicación fijada en ${fixed.length} artículo(s).`);
+  }
+
+  const budget = new Budget({
+    monthlyCap: config.gasto.tope_mensual_usd,
+    runCap: Math.min(config.gasto.tope_por_tirada_usd, 0.5),
+    spentMonth: spentThisMonth(state),
+    onSpend: (usd) => addSpend(state, usd),
+  });
+
+  for (const slug of recienPublicados) {
+    const raw = await readFile(join(ROOT, 'content/articles', `${slug}.md`), 'utf8');
+    const { data, content } = matter(raw);
+    if (data.draft) continue;
+    let copy;
+    try {
+      copy = process.env.ANTHROPIC_API_KEY ? await socialCopy({ config, budget, slug, data, body: content }) : null;
+    } catch (err) {
+      notes.push(`Textos para redes sin Claude (${err.message}).`);
+    }
+    copy ??= plainSocial({ slug, data, body: content, campaign: config.distribucion.utm_campaign });
+    if (gh) {
+      await gh.ensureLabel(LABEL_SOCIAL, '1d76db', 'Textos listos para publicar en redes');
+      const issue = await gh.createIssue({
+        title: `Para redes: ${data.title}`,
+        body: socialIssueBody({ slug, data, copy }),
+        labels: [LABEL, LABEL_SOCIAL],
+        assignees: config.revisor ? [config.revisor] : [],
+      }).catch(() => gh.createIssue({ title: `Para redes: ${data.title}`, body: socialIssueBody({ slug, data, copy }), labels: [LABEL, LABEL_SOCIAL] }));
+      record(state, { dep: 'distribucion', tipo: 'ok', msg: `Textos para redes de «${data.title}».`, pr: issue.number, url: issue.html_url, ...(copy.usd ? { usd: copy.usd } : {}) });
+    } else {
+      console.log(socialIssueBody({ slug, data, copy }));
+    }
+  }
+
+  if (config.distribucion.indexnow && slugs.length) {
+    const urls = slugs.map((s) => `${SITE_URL}/${s}/`);
+    const live = await waitForPage(urls[0]);
+    if (!live) {
+      record(state, { dep: 'distribucion', tipo: 'aviso', msg: `${urls[0]} no respondía tras 10 minutos; IndexNow no avisado.` });
+    } else {
+      const status = await indexNow(config, [...urls, `${SITE_URL}/`]);
+      const ok = status === 200 || status === 202;
+      record(state, { dep: 'distribucion', tipo: ok ? 'ok' : 'aviso', msg: `IndexNow: ${urls.length} URL(s), respuesta ${status}.` });
+      notes.push(`IndexNow ${status}.`);
+    }
+  }
+  return notes;
+}
+
+async function main() {
+  const { values } = parseArgs({
+    options: { antes: { type: 'string', default: '' }, despues: { type: 'string', default: 'HEAD' } },
+  });
+  const config = await loadConfig();
+  const gh = github();
+  const store = await openState(gh, { assignee: config.revisor });
+  const { state } = store;
+  let exitCode = 0;
+  try {
+    const changes = changedArticles(values.antes || process.env.ANTES, values.despues || process.env.DESPUES || 'HEAD');
+    const nuevos = [];
+    for (const c of changes.filter((c) => c.status === 'A')) {
+      const { data } = matter(await readFile(join(ROOT, c.path), 'utf8'));
+      // Social copy for every new article; the date fix inside only touches the office's.
+      if (!data.draft && !data.automated) nuevos.push(c.slug);
+    }
+    const live = [];
+    for (const c of changes) {
+      const { data } = matter(await readFile(join(ROOT, c.path), 'utf8'));
+      if (!data.draft) live.push(c.slug);
+    }
+    if (!live.length) {
+      console.log('Ningún artículo publicado ha cambiado.');
+      return;
+    }
+    const mergedAt = git(['log', '-1', '--format=%cI', values.despues || 'HEAD']);
+    const notes = await distribuir({
+      config,
+      gh,
+      state,
+      slugs: live,
+      recienPublicados: nuevos,
+      fijarFecha: new Date(mergedAt).toISOString(),
+    });
+    await stepSummary(`# Distribución\n\n${live.map((s) => `- ${SITE_URL}/${s}/`).join('\n')}\n\n${notes.join('\n')}`);
+  } catch (err) {
+    record(state, { dep: 'distribucion', tipo: 'error', msg: err.message.slice(0, 300) });
+    console.error(err);
+    exitCode = 1;
+  } finally {
+    const pendientes = gh ? await gh.openPullsWithLabel(LABEL).catch(() => null) : null;
+    await store.save(renderDashboard(state, config, { pendientes, ejecucionUrl: runUrl() }));
+  }
+  process.exitCode = exitCode;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

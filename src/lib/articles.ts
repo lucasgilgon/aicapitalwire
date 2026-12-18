@@ -18,8 +18,14 @@ export interface Article {
   tags: string[];
   image?: string;
   imageAlt?: string;
+  /** Credit under the cover. Without it the page says the art is AI-generated, as the archive's is. */
+  imageCredit?: string;
   author: string;
   draft: boolean;
+  /** Drafted by the AI editorial office and reviewed by the editor before publication. */
+  aiAssisted: boolean;
+  /** Published by the office without an editor's review: data notes only, byline Data Desk. */
+  automated: boolean;
   /** Whole minutes at 220wpm. Shown on listings and above every article. */
   readingMinutes: number;
   /** Markdown body, mixing prose with the design-system HTML blocks. */
@@ -40,8 +46,11 @@ function parse(slug: string, raw: string): Article {
     tags: data.tags ?? [],
     image: data.image,
     imageAlt: data.imageAlt,
+    imageCredit: data.imageCredit,
     author: data.author ?? '',
     draft: data.draft === true,
+    aiAssisted: data.aiAssisted === true,
+    automated: data.automated === true,
     readingMinutes: Math.max(1, Math.round(words / 220)),
     body: content,
   };
