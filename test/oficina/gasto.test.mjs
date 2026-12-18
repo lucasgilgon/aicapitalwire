@@ -28,7 +28,8 @@ test('an article never has more than its cap shared out', () => {
   // verificacion runs twice when there is a correction round.
   const total = Object.values(REPARTO).reduce((a, b) => a + b, 0) + REPARTO.verificacion;
   assert.ok(total <= 1, `the shares add up to ${total}`);
-  assert.equal(share(2, 'investigacion'), 0.66);
+  assert.equal(share(2, 'investigacion'), 0.6);
+  assert.equal(share(2, 'ficha'), 0.21);
   assert.equal(share(2, 'redaccion'), 0.28);
   assert.throws(() => share(2, 'otra-cosa'));
 });

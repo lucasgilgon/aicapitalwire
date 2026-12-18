@@ -73,6 +73,10 @@ export async function tirada({ seco = false, tema = '', forzar = false } = {}) {
 
   state.ultima = { t: now.toISOString(), seco: dry, sin_clave: !process.env.ANTHROPIC_API_KEY };
 
+  // The department at work, so an error lands on the right desk of the board.
+  let enCurso = 'radar';
+  // Events from here on belong to this run; a dry run's are marked so they never count as work done.
+  const desde = state.eventos.length;
   try {
     if (config.pausa) throw new Stop('redaccion', 'parado', 'Oficina en pausa.');
     if (!isOn(config, 'redaccion')) throw new Stop('redaccion', 'parado', 'Redacción apagada en oficina/config.json.');
@@ -94,6 +98,7 @@ export async function tirada({ seco = false, tema = '', forzar = false } = {}) {
     // Radar: free, so it runs even when nothing can be written, and keeps the board's source health current.
     const [articles, trackers] = await Promise.all([loadArticles(), loadTrackers()]);
     if (!isOn(config, 'radar')) throw new Stop('radar', 'parado', 'Radar apagado.');
+    enCurso = 'radar';
     const found = await radar({ config, state, trackers, now });
     state.salud = found.salud;
     const broken = Object.entries(found.salud).filter(([, v]) => v.ok === false).map(([k]) => k);
@@ -134,9 +139,10 @@ export async function tirada({ seco = false, tema = '', forzar = false } = {}) {
     // Planificación.
     if (!isOn(config, 'planificacion')) throw new Stop('planificacion', 'parado', 'Planificación apagada.');
     const recientes = state.eventos
-      .filter((e) => e.titulo)
+      .filter((e) => e.titulo && !e.seco)
       .slice(-20)
       .map((e) => `${e.t.slice(0, 10)} ${e.tipo}: ${e.titulo}`);
+    enCurso = 'planificacion';
     const { plan, usd: planUsd } = await planificar({
       config,
       budget,
@@ -155,6 +161,7 @@ export async function tirada({ seco = false, tema = '', forzar = false } = {}) {
 
     // Investigación.
     if (!isOn(config, 'investigacion')) throw new Stop('investigacion', 'parado', 'Investigación apagada.');
+    enCurso = 'investigacion';
     const research = await investigar({ config, budget, plan, trackers, today });
     const { ficha } = research;
     if (!enoughFacts(ficha)) {
@@ -176,7 +183,9 @@ export async function tirada({ seco = false, tema = '', forzar = false } = {}) {
     // Redacción + Verificación, with the correction rounds.
     if (!isOn(config, 'verificacion')) throw new Stop('verificacion', 'parado', 'Verificación apagada: sin ella la oficina no entrega artículos.');
     const ctx = { config, budget, plan, ficha, articles, today };
+    enCurso = 'redaccion';
     let { borrador } = await redactar(ctx);
+    enCurso = 'verificacion';
     let verificacion = await verificar({ ...ctx, borrador, urls: research.urls, trackers });
     let rondas = 0;
     let sinPresupuesto = false;
@@ -191,7 +200,9 @@ export async function tirada({ seco = false, tema = '', forzar = false } = {}) {
       }
       rondas += 1;
       note(`Verificación: ${verificacion.graves.length} problemas graves; ronda de corrección ${rondas}.`);
+      enCurso = 'redaccion';
       ({ borrador } = await corregir({ ...ctx, borrador, problemas: verificacion.problemas }));
+      enCurso = 'verificacion';
       verificacion = await verificar({ ...ctx, borrador, urls: research.urls, trackers });
     }
     let bloqueado = verificacion.graves.length > 0;
@@ -216,6 +227,7 @@ export async function tirada({ seco = false, tema = '', forzar = false } = {}) {
 
     // SEO, files and the build.
     if (!isOn(config, 'seo')) throw new Stop('seo', 'parado', 'SEO apagado.');
+    enCurso = 'seo';
     const s = await seo({ borrador, plan, articles, now, automated: provisional.ok && !dry, ejecucion });
     const files = filesFor(s.slug);
     const exp = () =>
@@ -273,6 +285,7 @@ export async function tirada({ seco = false, tema = '', forzar = false } = {}) {
       return { ok: true, slug: s.slug, dry: true };
     }
 
+    enCurso = 'publicacion';
     const opened = await openPull({ gh, config, slug: s.slug, files, borrador, body, bloqueado, nota: plan.tipo === 'nota-de-datos' });
     markSeen(state, [plan.clave]);
     const target = opened.pull ?? opened.issue;
@@ -302,14 +315,15 @@ export async function tirada({ seco = false, tema = '', forzar = false } = {}) {
       return { ok: true, stop: err.message };
     }
     if (err instanceof BudgetError) {
-      record(state, { dep: 'redaccion', tipo: 'parado', msg: err.message, ...(coste ? { usd: coste } : {}) });
+      record(state, { dep: enCurso, tipo: 'parado', msg: err.message, ...(coste ? { usd: coste } : {}) });
       note(`Gasto: ${err.message}`);
       return { ok: true, stop: err.message };
     }
-    record(state, { dep: 'redaccion', tipo: 'error', msg: `${err.name}: ${err.message}`.slice(0, 400), ...(coste ? { usd: coste } : {}) });
+    record(state, { dep: enCurso, tipo: 'error', msg: `${err.name}: ${err.message}`.slice(0, 400), ...(coste ? { usd: coste } : {}) });
     note(`Error: ${err.stack ?? err.message}`);
     return { ok: false, error: err };
   } finally {
+    if (dry) for (const e of state.eventos.slice(desde)) e.seco = true;
     if (gh && pendientes !== null) pendientes = await gh.openPullsWithLabel(LABEL).catch(() => pendientes);
     await store.save(renderDashboard(state, config, { pendientes, ejecucionUrl: ejecucion, now: new Date() }));
     summary.push('', `Coste de la tirada: ${coste.toFixed(2)} $.`);

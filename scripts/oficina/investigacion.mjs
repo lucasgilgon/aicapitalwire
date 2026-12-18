@@ -41,7 +41,9 @@ Do not speculate. Do not make up numbers, quotes, probabilities or consensus est
 `.trim();
 
 const STRUCTURE_SYSTEM = `
-You turn a researcher's notes into the fact sheet of AI Capital Wire. Every fact you list must be in the notes, with the URL the notes give for it, and "cita" must be the supporting sentence copied from the notes, word for word. Do not add facts that are not in the notes. Do not round figures: keep them exactly as the source states them.
+You turn a researcher's notes into the fact sheet of AI Capital Wire. Every fact you list must be in the notes, with the URL the notes give for it, and "cita" must be the supporting passage copied from the notes, word for word: the shortest exact sentence or part of a sentence that carries the fact, 40 words at most. Do not add facts that are not in the notes. Do not round figures: keep them exactly as the source states them.
+
+Keep the sheet to what an article needs: 18 facts at most, the strongest and most specific first; merge duplicates.
 
 "calculos" are simple, checkable calculations from facts you listed (a percentage change, a ratio, a sum), with the formula written out and the ids of the facts used. Only include a calculation if every input is a listed fact.
 

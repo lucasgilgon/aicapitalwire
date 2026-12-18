@@ -112,8 +112,8 @@ Comparten grupo de concurrencia `oficina`: nunca escriben el tablero a la vez.
 | Paso | Parte de 2 $ | Cómo se frena |
 | --- | --- | --- |
 | Planificación | 0,12 $ | Su `max_tokens` sale de lo que queda de su parte después de pagar la entrada. |
-| Investigación | 0,66 $ | 3 búsquedas y 2 páginas como mucho, cada página recortada a 5.000 tokens, documentos primarios recortados. Si una búsqueda larga se come su parte, no se sigue. |
-| Ficha | 0,15 $ | Como Planificación; ya no vuelve a recibir los documentos. |
+| Investigación | 0,60 $ | 3 búsquedas y 2 páginas como mucho, cada página recortada a 5.000 tokens, documentos primarios recortados. Si una búsqueda larga se come su parte, no se sigue. |
+| Ficha | 0,21 $ | Como Planificación; ya no vuelve a recibir los documentos, y se queda en 18 hechos como mucho con citas cortas (con 0,15 $ la ficha de una noticia se cortó a medias en la segunda prueba). |
 | Redacción | 0,28 $ | Como Planificación. |
 | Verificación (×2 si hay corrección) | 0,22 $ cada una | Como Planificación. |
 | Corrección | 0,25 $ | Solo si el tope aún paga la corrección **y** la segunda verificación; si no, el artículo llega bloqueado con la lista de problemas. |
@@ -121,7 +121,7 @@ Comparten grupo de concurrencia `oficina`: nunca escriben el tablero a la vez.
 
 Suman 1,98 $. Lo único que no se puede acotar al céntimo antes de llamar es la investigación, porque las páginas se releen en cada búsqueda: por eso va con esos límites y con el freno entre tandas. Tampoco empieza un artículo si al mes no le queda para uno entero.
 
-Lo normal debería quedar bastante por debajo, hacia 1 $ por artículo, pero es una estimación **sin comprobar con datos reales**. Una tirada que decide no escribir cuesta céntimos. Un mes con artículo cada laborable costaría 45 $ como mucho; con el tope en 20 $, la oficina para al llegar y no escribe más hasta el mes siguiente. La cifra que vale es la de la consola de Anthropic; el tablero lleva la estimación de la oficina, que cobra cada respuesta al precio del modelo más caro entre el pedido y el que respondió.
+Lo normal debería quedar bastante por debajo, hacia 1 $ por artículo. Datos reales hasta ahora (18-dic-2026): una nota de datos completa, 0,51 $; una noticia que se cortó en la ficha, 0,84 $ hasta ese punto. Una tirada que decide no escribir cuesta céntimos. Un mes con artículo cada laborable costaría 45 $ como mucho; con el tope en 20 $, la oficina para al llegar y no escribe más hasta el mes siguiente. La cifra que vale es la de la consola de Anthropic; el tablero lleva la estimación de la oficina, que cobra cada respuesta al precio del modelo más caro entre el pedido y el que respondió.
 
 Si aun así quieres gastar menos, cambiar `modelo` a `claude-sonnet-5-5` cuesta la mitad por token (2 $ y 10 $ por millón, frente a 4 $ y 20 $). Es decisión tuya: no lo he cambiado.
 

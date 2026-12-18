@@ -79,8 +79,9 @@ export function estimate({ model, inputChars, expectedOutputTokens = 8000, maxSe
  */
 export const REPARTO = {
   planificacion: 0.06,
-  investigacion: 0.33,
-  ficha: 0.075,
+  investigacion: 0.3,
+  // 18-dic-2026: with 0.075 the fact sheet of a news story was cut off mid-JSON.
+  ficha: 0.105,
   redaccion: 0.14,
   verificacion: 0.11, // twice when there is a correction round
   correccion: 0.125,
