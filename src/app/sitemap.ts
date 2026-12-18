@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
-import { getArticles, getTags } from '@/lib/articles';
+import { getArticles, getArticulos, getTags } from '@/lib/articles';
+import { edicion, secciones } from '@/lib/es';
 import { getTrackers } from '@/lib/trackers';
 import { categories, legalNav, site } from '@/lib/site';
 
@@ -10,6 +11,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const tags = await getTags();
   const trackers = await getTrackers();
   const newest = articles[0]?.pubDate ?? new Date().toISOString();
+  // The Spanish edition is listed once it has enough in it to be worth a visit (the same rule its pages use for noindex).
+  const articulos = await getArticulos();
+  const es = articulos.length >= edicion.minimoParaIndexar;
+  const newestEs = articulos[0]?.pubDate ?? newest;
 
   return [
     { url: `${site.url}/`, lastModified: newest, changeFrequency: 'daily', priority: 1 },
@@ -48,6 +53,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'weekly' as const,
       priority: 0.4,
     })),
+    ...(es
+      ? [
+          { url: `${site.url}/es/`, lastModified: newestEs, changeFrequency: 'hourly' as const, priority: 1 },
+          { url: `${site.url}/es/archivo/`, lastModified: newestEs, changeFrequency: 'daily' as const, priority: 0.5 },
+          { url: `${site.url}/es/politica-editorial/`, lastModified: newestEs, changeFrequency: 'yearly' as const, priority: 0.3 },
+          ...secciones.map((s) => ({
+            url: `${site.url}/es/${s.slug}/`,
+            lastModified: newestEs,
+            changeFrequency: 'daily' as const,
+            priority: 0.8,
+          })),
+          ...articulos.map((a) => ({
+            url: `${site.url}/es/${a.slug}/`,
+            lastModified: a.updatedDate ?? a.pubDate,
+            changeFrequency: a.type === 'evergreen' ? ('monthly' as const) : ('weekly' as const),
+            priority: a.type === 'evergreen' ? 0.9 : 0.7,
+          })),
+        ]
+      : []),
     ...legalNav.map((l) => ({
       url: `${site.url}${l.href}/`,
       lastModified: newest,

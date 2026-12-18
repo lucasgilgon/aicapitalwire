@@ -4,8 +4,11 @@ import matter from 'gray-matter';
 import { Marked } from 'marked';
 import * as cheerio from 'cheerio';
 import type { CategorySlug } from './site';
+import type { SeccionSlug } from './es';
 
 const ARTICLES_DIR = join(process.cwd(), 'content/articles');
+/** The Spanish edition's articles, served under /es/. A folder of their own, so they can never leak into the English listings. */
+const ARTICULOS_DIR = join(process.cwd(), 'content/es');
 
 export interface Article {
   slug: string;
@@ -26,6 +29,8 @@ export interface Article {
   aiAssisted: boolean;
   /** Published by the office without an editor's review: data notes only, byline Data Desk. */
   automated: boolean;
+  /** Breaking news: the listings flag it, and the Spanish front page leads its rail with it. */
+  breaking: boolean;
   /** Whole minutes at 220wpm. Shown on listings and above every article. */
   readingMinutes: number;
   /** Markdown body, mixing prose with the design-system HTML blocks. */
@@ -51,32 +56,55 @@ function parse(slug: string, raw: string): Article {
     draft: data.draft === true,
     aiAssisted: data.aiAssisted === true,
     automated: data.automated === true,
+    breaking: data.breaking === true,
     readingMinutes: Math.max(1, Math.round(words / 220)),
     body: content,
   };
 }
 
-/** Newest first. Drafts are visible in dev and dropped from the build. */
-export async function getArticles(): Promise<Article[]> {
-  const files = await readdir(ARTICLES_DIR);
+async function readAll(dir: string): Promise<Article[]> {
+  let files: string[];
+  try {
+    files = await readdir(dir);
+  } catch {
+    return [];
+  }
   const articles = await Promise.all(
     files
       .filter((f) => f.endsWith('.md'))
-      .map(async (f) =>
-        parse(f.replace(/\.md$/, ''), await readFile(join(ARTICLES_DIR, f), 'utf8')),
-      ),
+      .map(async (f) => parse(f.replace(/\.md$/, ''), await readFile(join(dir, f), 'utf8'))),
   );
   return articles
     .filter((a) => !a.draft || process.env.NODE_ENV === 'development')
     .sort((a, b) => Date.parse(b.pubDate) - Date.parse(a.pubDate));
 }
 
-export async function getArticle(slug: string): Promise<Article | null> {
+async function readOne(dir: string, slug: string): Promise<Article | null> {
   try {
-    return parse(slug, await readFile(join(ARTICLES_DIR, `${slug}.md`), 'utf8'));
+    return parse(slug, await readFile(join(dir, `${slug}.md`), 'utf8'));
   } catch {
     return null;
   }
+}
+
+/** Newest first. Drafts are visible in dev and dropped from the build. */
+export async function getArticles(): Promise<Article[]> {
+  return readAll(ARTICLES_DIR);
+}
+
+export async function getArticle(slug: string): Promise<Article | null> {
+  return readOne(ARTICLES_DIR, slug);
+}
+
+/** An article of the Spanish edition: the same shape, with its own sections. */
+export type Articulo = Omit<Article, 'category'> & { category: SeccionSlug };
+
+export async function getArticulos(): Promise<Articulo[]> {
+  return (await readAll(ARTICULOS_DIR)) as unknown as Articulo[];
+}
+
+export async function getArticulo(slug: string): Promise<Articulo | null> {
+  return (await readOne(ARTICULOS_DIR, slug)) as unknown as Articulo | null;
 }
 
 export function tagSlug(tag: string): string {
@@ -149,7 +177,7 @@ interface FaqEntry {
   answer: string;
 }
 
-const FAQ_HEADING = /^(faq|frequently asked questions)\b/i;
+const FAQ_HEADING = /^(faq|frequently asked questions|preguntas frecuentes)\b/i;
 
 /**
  * Pulls the question/answer pairs out of an article so the page can emit

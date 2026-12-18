@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Logo from '@/components/Logo';
-import { getArticles } from '@/lib/articles';
+import { getArticles, getArticulos } from '@/lib/articles';
+import { edicion } from '@/lib/es';
 import { nav, site } from '@/lib/site';
 
 /**
@@ -12,6 +13,8 @@ import { nav, site } from '@/lib/site';
  */
 export default async function Header() {
   const articles = await getArticles();
+  // The Spanish edition is linked once it has something to read.
+  const spanish = (await getArticulos()).length >= edicion.minimoParaIndexar;
 
   // A dateline has to be true. This is the last time the desk actually
   // published, not the build date dressed up as "today".
@@ -48,6 +51,11 @@ export default async function Header() {
             <a href="/feed.xml" className="hover:text-ink">
               RSS
             </a>
+            {spanish && (
+              <Link href="/es" hrefLang="es" lang="es" className="font-semibold hover:text-ink">
+                Español
+              </Link>
+            )}
           </p>
         </div>
 

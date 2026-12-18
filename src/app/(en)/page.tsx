@@ -1,7 +1,21 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
-import { getArticles } from '@/lib/articles';
-import { categories } from '@/lib/site';
+import { getArticles, getArticulos } from '@/lib/articles';
+import { edicion } from '@/lib/es';
+import { categories, site } from '@/lib/site';
 import ArticleListing from '@/components/ArticleListing';
+
+/** The two front pages are the two editions of one publication; once the Spanish one has content, each points at the other. */
+export async function generateMetadata(): Promise<Metadata> {
+  const spanish = (await getArticulos()).length >= edicion.minimoParaIndexar;
+  return {
+    alternates: {
+      canonical: '/',
+      ...(spanish ? { languages: { en: '/', es: '/es/', 'x-default': '/' } } : {}),
+      types: { 'application/rss+xml': `${site.url}/feed.xml` },
+    },
+  };
+}
 
 /**
  * The front page.

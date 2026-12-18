@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
-import { chartHtml } from '@/lib/chart';
+import { embedCharts, embedTradingView } from '@/lib/embeds';
 import TradingViewEmbeds from '@/components/TradingViewEmbeds';
-import { getTrackers, type Tracker } from '@/lib/trackers';
+import { getTrackers } from '@/lib/trackers';
 import {
   extractFaq,
   getArticle,
@@ -136,67 +136,6 @@ async function CategoryArchive({ slug }: { slug: CategorySlug }) {
 }
 
 // --- Article -------------------------------------------------------------
-
-/**
- * Replaces `[chart:tracker-slug]` in the body with the tracker's own chart.
- *
- * Splicing HTML rather than interleaving React keeps the article's children
- * as direct descendants of `.article`, which is what the `> * + *` spacing and
- * the full-bleed rules in article.css select on. An unknown slug is dropped
- * rather than left as literal text.
- */
-function embedCharts(html: string, trackers: Map<string, Tracker>): string {
-  return html.replace(/<p>\s*\[chart:([a-z0-9-]+)\]\s*<\/p>/g, (_match, slug: string) => {
-    const tracker = trackers.get(slug);
-    if (!tracker) return '';
-
-    return (
-      `<p class="eyebrow">${tracker.title}</p>` +
-      chartHtml({
-        series: tracker.series,
-        unit: tracker.unit,
-        label: tracker.title,
-        reference: tracker.reference,
-        referenceLabel: tracker.referenceLabel,
-      }) +
-      `<p class="meta">Source: ${tracker.source.name}. ` +
-      `<a href="/trackers/${tracker.slug}/">See the method and the full series</a>.</p>`
-    );
-  });
-}
-
-/**
- * Replaces `[tv:EXCHANGE:SYMBOL]` with a live TradingView chart the reader has
- * to ask for.
- *
- * Nothing from tradingview.com is fetched until the button is pressed, so the
- * embed cannot set third-party storage on a reader who never wanted it, and it
- * stays off the critical path. Without JavaScript the placeholder degrades to
- * a link to the symbol on TradingView, which also satisfies the attribution
- * their terms require.
- */
-function embedTradingView(html: string): string {
-  return html.replace(
-    /<p>\s*\[tv:([A-Z0-9]+:[A-Z0-9._-]+)\]\s*<\/p>/g,
-    (_match, symbol: string) => {
-      const href = `https://www.tradingview.com/symbols/${symbol.replace(':', '-')}/`;
-
-      return (
-        `<figure class="tv" data-tv-symbol="${symbol}">` +
-        `<div class="tv-slot" data-tv-slot>` +
-        `<p class="eyebrow">Live chart · ${symbol}</p>` +
-        `<p class="tv-note">Interactive daily chart from TradingView. It loads only when you ` +
-        `ask for it, because doing so sets cookies from tradingview.com.</p>` +
-        `<button type="button" class="tv-load" data-tv-load>Load live chart</button>` +
-        `</div>` +
-        `<figcaption class="meta">Chart by ` +
-        `<a href="${href}" target="_blank" rel="noopener">TradingView</a>. ` +
-        `Prices are indicative and may be delayed.</figcaption>` +
-        `</figure>`
-      );
-    },
-  );
-}
 
 async function ArticleView({ article }: { article: Article }) {
   const category = categoryMap[article.category];
