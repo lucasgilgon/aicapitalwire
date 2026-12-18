@@ -337,15 +337,6 @@ function missingLocalImage(href: string): boolean {
   return true;
 }
 
-/**
- * Pieces that moved to a shorter slug when the site left WordPress. Links
- * written against the old address are pointed at the current one.
- */
-const RENAMED: Record<string, string> = {
-  'nvidia-vs-amd-which-ai-stock-is-the-better-buy-in-2026': 'nvidia-vs-amd',
-  'how-to-hedge-portfolio-taiwan-conflict': 'taiwan-war',
-};
-
 /** Old addresses next.config.ts redirects, which are therefore safe to link. */
 const REDIRECTED = new Set(['about-us', 'privacy-policy', 'track-record', 'newsletter']);
 
@@ -391,11 +382,9 @@ const reportedDead = new Set<string>();
 
 /**
  * Internal links, checked at build time. Links to our own domain become
- * root-relative, so they do not bounce through the www redirect; renamed
- * pieces get their current address. A link to a page that does not exist —
- * several articles cite companion pieces that were never carried over from
- * WordPress — keeps its words but loses the link, and the build log names
- * it. A line or list item that was nothing but such a link is dropped, since
+ * root-relative, so they do not bounce through the www redirect. A link to a
+ * page that does not exist keeps its words but loses the link, and the build
+ * log names it. A line or list item that was nothing but such a link is dropped, since
  * a "Related:" pointer with nowhere to go is not reading matter.
  *
  * The Markdown itself is untouched: restoring the missing piece, or
@@ -408,9 +397,7 @@ function checkInternalLinks(html: string): string {
       const local = href.replace(OWN_ORIGIN, '');
       if (!local.startsWith('/') || local.startsWith('//')) return match;
       const [rawPath, fragment] = local.split('#');
-      let pathname = rawPath.split('?')[0] || '/';
-      const first = pathname.split('/').filter(Boolean)[0];
-      if (first && RENAMED[first]) pathname = pathname.replace(first, RENAMED[first]);
+      const pathname = rawPath.split('?')[0] || '/';
       if (!servesPath(pathname)) {
         if (!reportedDead.has(href)) {
           reportedDead.add(href);

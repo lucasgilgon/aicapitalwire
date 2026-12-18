@@ -87,8 +87,6 @@ updateNotes:
   list item that consisted only of such a link is dropped. Images on our own
   domain that are not in `public/` are left out the same way. Neither changes
   the Markdown: fix the source, restore the missing piece, or reword.
-- Slugs renamed during the WordPress migration are mapped in `RENAMED` in
-  `src/lib/articles.ts`.
 
 ### Scheduling
 
@@ -129,7 +127,6 @@ The home page shows the trackers listed in `homeTrackers` in `src/lib/site.ts`.
   `/privacy/`, and only then put a form on the site. Do not show a form whose
   submission goes nowhere.
 - **Replacement header images** for the four articles with `imageWithheld`.
-- **Missing pieces** referenced from article bodies (the build log lists them).
 
 ## Checks before publishing
 

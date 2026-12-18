@@ -119,7 +119,7 @@ Infrastructure-heavy allocation (40%) reflects the current phase of the AI cycle
 -   **NVIDIA Rubin GPU launch (H2 2026):** NVIDIA’s next-generation Rubin architecture is expected in the second half of 2026. Successful launch and customer adoption metrics will validate continued infrastructure dominance. Delays or supply constraints are significant downside risks.
 -   **Enterprise AI ROI evidence:** The critical open question for application-layer stocks is whether enterprise AI deployments are generating measurable ROI. Q2 and Q3 earnings from **PLTR**, **CRM**, and **SNOW** will provide the first meaningful data on whether enterprise customers are expanding AI contracts or pausing to evaluate results.
 
-<div class="stat-callout"><span class="stat-num">Related Reading</span> <span class="stat-desc">Already have a brokerage account and want to go deeper?<br>→ <a href="https://aicapitalwire.com/nvidia-vs-amd-which-ai-stock-is-the-better-buy-in-2026/" target="_blank">NVIDIA vs AMD: Which AI Stock Is the Better Buy in 2026?</a><br>→ <a href="https://aicapitalwire.com/trump-h200-export-tariff-nvda-amd-2026/" target="_blank">Trump’s H200 Export Deal: What the 25% Tariff Means for NVDA and AMD</a></span></div>
+<div class="stat-callout"><span class="stat-num">Related Reading</span> <span class="stat-desc">Already have a brokerage account and want to go deeper?<br>→ <a href="/nvidia-vs-amd/">NVIDIA vs AMD: Which AI Stock Is the Better Buy in 2026?</a><br>→ <a href="https://aicapitalwire.com/trump-h200-export-tariff-nvda-amd-2026/" target="_blank">Trump’s H200 Export Deal: What the 25% Tariff Means for NVDA and AMD</a></span></div>
 
 ## Frequently Asked Questions
 

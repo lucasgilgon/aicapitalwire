@@ -11,6 +11,9 @@ imageAlt: "Brent crude oil barrel split between fundamental price and geopolitic
 author: "Lucas Gil Gonzalez"
 draft: false
 legacyId: "215"
+updateNotes:
+  - date: "2026-12-18"
+    note: "Corrected the description of J.P. Morgan’s 2026 e-Trading survey. 41% of the traders surveyed expected geopolitical tensions to have the biggest impact on markets in 2026; the survey does not describe them as the main driver of volatility, and the comparison with 2025 has been removed because we could not confirm it in J.P. Morgan’s published results. The sentence now links to the survey itself instead of to an article of ours that is no longer online."
 ---
 
 The **geopolitical risk premium oil** is the most systematically mispriced variable in energy markets — and in 2026, with Brent crude swinging $32 in six weeks on nothing but fear and diplomacy, understanding it is no longer optional for serious investors.
@@ -27,7 +30,7 @@ The geopolitical risk premium oil is the single most misunderstood variable in e
 
 Most retail investors have no framework for measuring what that premium is at any given moment, how large it is relative to history, or how quickly it can disappear. As a result, they do what the crowd always does: they buy after the premium is fully embedded in the price, and sell when it starts compressing — which is precisely when energy stocks tend to outperform. This article gives you the tools to stop doing that.
 
-As [JPMorgan’s 2026 annual trading survey found](https://aicapitalwire.com/geopolitics-number-one-market-risk/), geopolitical risk has overtaken every other concern as the primary driver of market volatility — cited by **41% of institutional respondents**, more than double the 2025 figure. That’s the environment you’re operating in. The premium isn’t going away. What changes is your ability to price it correctly.
+In [J.P. Morgan’s 2026 e-Trading survey](https://markets.jpmorgan.com/discover-more/e-trading-survey-report) of 955 institutional traders, emerging and ongoing geopolitical tensions came first among the forces expected to have the biggest impact on markets this year — the answer of **41% of respondents**. That’s the environment you’re operating in. The premium isn’t going away. What changes is your ability to price it correctly.
 
 [chart:brent-crude]
 

@@ -105,7 +105,7 @@ Governments around the world are increasing military spending as tensions rise a
 -   ITA ETF
 -   XAR ETF
 
-For deeper analysis, read our guide to [best defense ETFs for 2026](https://aicapitalwire.com/best-defense-etfs/) .
+For the individual contractors, see our [analysis of the best defense stocks for 2026](/best-defense-stocks/).
 
 ![Best defense stocks during a Taiwan conflict](https://aicapitalwire.com/wp-content/uploads/2026/05/defense-stocks-taiwan-war.webp)
 
@@ -216,10 +216,10 @@ And in modern markets, preparation is often the difference between surviving cha
 
 ## Related Reading
 
--   [Best Defense ETFs for 2026](https://aicapitalwire.com/best-defense-etfs/)
+-   [Best Defense Stocks to Buy in 2026](/best-defense-stocks/)
 -   [Best Oil Stocks to Buy in 2026](https://aicapitalwire.com/best-oil-stocks/)
 -   [Lockheed Martin vs RTX vs Northrop Grumman](https://aicapitalwire.com/lockheed-martin-vs-rtx-vs-northrop-grumman/)
--   [Geopolitical Investing Guide](https://aicapitalwire.com/geopolitical-investing-guide/)
+-   [How to Use Geopolitics as a Market Signal](/how-to-use-geopolitics-as-a-market-signal-the-investors-framework-for-2026-and-beyond/)
 
 **About the author:** **Lucas Gil Gonzalez** is the founder and lead analyst at AI Capital Wire, covering AI infrastructure, defense equities, macro investing and geopolitical market risk.
 
