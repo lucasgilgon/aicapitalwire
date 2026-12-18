@@ -8,26 +8,43 @@
  * list of problems.
  */
 
-import { BLOCKS, HOUSE_RULES, STRUCTURE, styleReference } from './lib/formato.mjs';
-import { tagIndex } from './lib/contenido.mjs';
+import { casa, styleReference } from './lib/formato.mjs';
+import { articlePath, tagIndex } from './lib/contenido.mjs';
 import { arr, ask, obj, str } from './lib/llm.mjs';
 
-export const DRAFT_SCHEMA = obj({
-  titulo: str('Title Case, under 100 characters, specific: names the company, policy or figure'),
-  descripcion: str('Meta description, 120–160 characters, one sentence'),
-  tags: arr(str(), '4 to 7 tags; reuse the spelling of existing tags where one fits'),
-  cuerpo: str('The article body in Markdown with the house HTML blocks'),
-  image_alt: str('Alt text for the cover: what the cover shows, under 120 characters'),
-  resumen_para_revisor: str('En español, 3–5 frases para Lucas: qué cuenta el artículo, de qué fuentes sale, qué ha decidido el redactor y qué debería mirar antes de publicar'),
-});
+const REVIEWER = str('En español, 3–5 frases para Lucas: qué cuenta el artículo, de qué fuentes sale, qué ha decidido el redactor y qué debería mirar antes de publicar');
+
+export const draftSchema = (edicion = 'en') =>
+  edicion === 'es'
+    ? obj({
+        titulo: str('Titular en español, con mayúscula solo al principio y en los nombres propios, menos de 100 caracteres, concreto: nombra la medida, la empresa o la cifra'),
+        descripcion: str('Entradilla para buscadores, 120–160 caracteres, una frase'),
+        tags: arr(str(), 'De 4 a 7 etiquetas en español; reutiliza la grafía de las que ya existen si alguna encaja'),
+        cuerpo: str('El cuerpo del artículo en Markdown con los bloques HTML de la casa'),
+        image_alt: str('Texto alternativo de la portada: qué muestra, menos de 120 caracteres'),
+        resumen_para_revisor: REVIEWER,
+      })
+    : obj({
+        titulo: str('Title Case, under 100 characters, specific: names the company, policy or figure'),
+        descripcion: str('Meta description, 120–160 characters, one sentence'),
+        tags: arr(str(), '4 to 7 tags; reuse the spelling of existing tags where one fits'),
+        cuerpo: str('The article body in Markdown with the house HTML blocks'),
+        image_alt: str('Alt text for the cover: what the cover shows, under 120 characters'),
+        resumen_para_revisor: REVIEWER,
+      });
+export const DRAFT_SCHEMA = draftSchema('en');
+
+const edicionDe = (plan) => (plan.edicion === 'es' ? 'es' : 'en');
 
 function systemPrompt({ articles, plan }) {
+  const h = casa(edicionDe(plan));
+  const own = articles.filter((a) => (a.edicion ?? 'en') === edicionDe(plan));
   return [
-    'You are a senior writer at AI Capital Wire.',
-    HOUSE_RULES,
-    BLOCKS,
-    `Structure for this piece:\n${STRUCTURE[plan.tipo]}`,
-    styleReference(articles, plan.categoria),
+    h.writer,
+    h.rules,
+    h.blocks,
+    `${edicionDe(plan) === 'es' ? 'Estructura de esta pieza' : 'Structure for this piece'}:\n${h.structure[plan.tipo] ?? h.structure.news}`,
+    styleReference(own, plan.categoria),
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -41,13 +58,44 @@ function tvMarkers(config, tickers) {
     .map((t) => `[tv:${t.bolsa}:${t.ticker}] (${t.nombre})`);
 }
 
+/** The Spanish edition's brief, in Spanish: the writer writes better Spanish when it is spoken to in Spanish. */
+function briefEs({ config, plan, ficha, articles, today }) {
+  const published = articles.filter((a) => !a.draft);
+  const own = published.filter((a) => a.edicion === 'es');
+  const english = published.filter((a) => a.edicion !== 'es').slice(0, 60);
+  const linkable = [
+    ...own.map((a) => `- ${articlePath(a.slug, 'es')} — ${a.title}`),
+    ...english.map((a) => `- ${articlePath(a.slug, 'en')} — ${a.title} (en inglés)`),
+  ].join('\n');
+  const markers = tvMarkers(config, plan.tickers);
+  const tags = tagIndex(own)
+    .slice(0, 80)
+    .map((t) => t.tag)
+    .join(', ');
+  return [
+    `Hoy es ${today}. Escribe la pieza que ha encargado la planificación.`,
+    `<plan>\nTipo: ${plan.tipo}\nSección: ${plan.categoria}\nTítulo provisional: ${plan.titulo_provisional}\nEnfoque: ${plan.angulo}\nPor qué ahora: ${plan.por_que_ahora}\n${plan.pisa_a ? `Se solapa con nuestro artículo /${plan.pisa_a}/: enlázalo y di qué hay de nuevo.` : ''}\n</plan>`,
+    `<ficha>\n${JSON.stringify(ficha)}\n</ficha>`,
+    ficha.lagunas.length ? `La investigación no ha podido establecer: ${ficha.lagunas.join('; ')}. No rellenes esos huecos; donde importen, di que no se sabe.` : '',
+    plan.tracker ? `Inserta nuestro tracker con [chart:${plan.tracker}].` : 'No hay tracker que insertar: no uses [chart:…].',
+    markers.length ? `Gráficos de cotización que puedes insertar: ${markers.join(', ')}.` : 'Esta pieza no lleva gráficos de cotización.',
+    linkable
+      ? `Artículos nuestros que puedes enlazar:\n${linkable}\n${plan.enlaces_internos.length ? `Sugeridos por la planificación: ${plan.enlaces_internos.join(', ')}` : ''}\nCuando enlaces uno, descríbelo por su título o su tema («nuestra pieza sobre …»); el enlace es una referencia, así que no añadas en esa frase ningún dato nuevo.`
+      : 'Aún no hay artículos nuestros que enlazar.',
+    tags ? `Etiquetas que ya existen: ${tags}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
 function briefFor({ config, plan, ficha, articles, today }) {
+  if (edicionDe(plan) === 'es') return briefEs({ config, plan, ficha, articles, today });
   const linkable = articles
-    .filter((a) => !a.draft)
+    .filter((a) => !a.draft && a.edicion !== 'es')
     .map((a) => `- /${a.slug}/ — ${a.title}`)
     .join('\n');
   const suggested = plan.enlaces_internos.length ? `Suggested by the planning editor: ${plan.enlaces_internos.map((s) => `/${s}/`).join(', ')}` : '';
-  const tags = tagIndex(articles)
+  const tags = tagIndex(articles.filter((a) => a.edicion !== 'es'))
     .slice(0, 80)
     .map((t) => t.tag)
     .join(', ');
@@ -75,7 +123,7 @@ export async function redactar({ config, budget, plan, ficha, articles, today })
     system: systemPrompt({ articles, plan }),
     user: briefFor({ config, plan, ficha, articles, today }),
     effort: 'medium',
-    schema: DRAFT_SCHEMA,
+    schema: draftSchema(edicionDe(plan)),
     maxUsd: budget.share('redaccion'),
     minOutputTokens: 6000,
   });
@@ -93,12 +141,15 @@ export async function corregir({ config, budget, plan, ficha, articles, today, b
     user: [
       briefFor({ config, plan, ficha, articles, today }),
       `<draft>\n# ${borrador.titulo}\n\n${borrador.cuerpo}\n</draft>`,
-      `Verification found these problems (the list is in Spanish; the article stays in English):\n${list}\n\n` +
-        'Return the whole corrected article. Fix every problem marked grave: a figure or claim the fact sheet does not support is removed or replaced by one it does; a link that is not a fact-sheet URL or one of our articles is removed. Fix the avisos where you can without padding. Do not add a figure, date or claim that is not in the fact sheet (its facts or its calculations): a fix that brings in something new gets the article blocked again. Change nothing else.',
+      edicionDe(plan) === 'es'
+        ? `Verificación ha encontrado estos problemas:\n${list}\n\n` +
+          'Devuelve el artículo entero corregido. Arregla todos los marcados como grave: una cifra o una afirmación que la ficha no respalda se quita o se cambia por una que sí; un enlace que no es una URL de la ficha ni uno de nuestros artículos se quita. Arregla los avisos que puedas sin rellenar. No añadas ninguna cifra, fecha ni afirmación que no esté en la ficha (sus hechos o sus cálculos): un arreglo que trae algo nuevo vuelve a bloquear el artículo. No cambies nada más.'
+        : `Verification found these problems (the list is in Spanish; the article stays in English):\n${list}\n\n` +
+          'Return the whole corrected article. Fix every problem marked grave: a figure or claim the fact sheet does not support is removed or replaced by one it does; a link that is not a fact-sheet URL or one of our articles is removed. Fix the avisos where you can without padding. Do not add a figure, date or claim that is not in the fact sheet (its facts or its calculations): a fix that brings in something new gets the article blocked again. Change nothing else.',
     ].join('\n\n'),
     // It fixes a list; it does not write anew.
     effort: 'low',
-    schema: DRAFT_SCHEMA,
+    schema: draftSchema(edicionDe(plan)),
     maxUsd: budget.share('correccion'),
     minOutputTokens: 6000,
   });

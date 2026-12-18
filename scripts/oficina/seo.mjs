@@ -18,7 +18,7 @@ import sharp from 'sharp';
 import matter from 'gray-matter';
 import { Marked } from 'marked';
 import { ROOT } from './lib/config.mjs';
-import { tagIndex } from './lib/contenido.mjs';
+import { RESERVADOS_ES, tagIndex } from './lib/contenido.mjs';
 import { headingId, longDate, slugify } from './lib/texto.mjs';
 
 export const DATA_DESK = 'AI Capital Wire Data Desk';
@@ -53,16 +53,17 @@ const inline = new Marked({ gfm: true });
 export const siteHeadingId = (heading) => headingId(inline.parseInline(heading));
 
 /**
- * A "**Table of Contents**" list, as the archive writes it, after the key
- * takeaways — only for pieces with four or more sections. Replaces any
- * contents list the writer produced despite being told not to.
+ * A "**Table of Contents**" list ("**Índice**" in Spanish), as the archive
+ * writes it, after the key takeaways — only for pieces with four or more
+ * sections. Replaces any contents list the writer produced despite being told
+ * not to.
  */
-export function withToc(body) {
-  const stripped = body.replace(/\n\*\*Table of Contents\*\*\n\n(?:\s*\d+\.\s+\[[^\]]*\]\(#[^)]*\)\n)+/g, '\n');
+export function withToc(body, edicion = 'en') {
+  const stripped = body.replace(/\n\*\*(?:Table of Contents|Índice)\*\*\n\n(?:\s*\d+\.\s+\[[^\]]*\]\(#[^)]*\)\n)+/g, '\n');
   const headings = [...stripped.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
   if (headings.length < 4) return stripped;
   const toc =
-    '**Table of Contents**\n\n' +
+    `**${edicion === 'es' ? 'Índice' : 'Table of Contents'}**\n\n` +
     headings.map((h, i) => `${i + 1}.  [${h.replace(/\*\*/g, '')}](#${siteHeadingId(h)})`).join('\n') +
     '\n';
   const afterTakeaways = /(<div class="takeaways">.*<\/div>\n)/;
@@ -76,6 +77,7 @@ const INK = '#14181f';
 const PAPER = '#fbf9f5';
 const LIME = '#a6ff00';
 const MUTED = '#9aa0a8';
+const RED = '#ff4d4d';
 const OUTER = 'M18.6 2h10.8L48 42H36.4L24 14.2 11.6 42H0L18.6 2Z';
 const COUNTER = 'M24 22.6 32.6 42H15.4L24 22.6Z';
 const W = 1600;
@@ -99,7 +101,7 @@ export function wrap(text, maxChars) {
   return lines;
 }
 
-export function coverSvg({ title, section, date }) {
+export function coverSvg({ title, section, date, breaking = false }) {
   // Fit the title in at most four lines, shrinking the type if it must.
   // DejaVu Serif, the serif an Ubuntu runner has, is wide: ~0.6em a glyph.
   let size = 80;
@@ -117,7 +119,9 @@ export function coverSvg({ title, section, date }) {
       `<rect width="${W}" height="${H}" fill="${INK}"/>` +
       `<rect x="0" y="0" width="${W}" height="10" fill="${LIME}"/>` +
       `<svg x="120" y="96" width="65" height="60" viewBox="0 0 48 44"><path d="${OUTER}" fill="${PAPER}"/><path d="${COUNTER}" fill="${LIME}"/></svg>` +
-      `<text x="210" y="140" fill="${LIME}" font-family="Helvetica, Arial, sans-serif" font-size="26" font-weight="700" letter-spacing="4">${escapeXml(section.toUpperCase())}</text>` +
+      `<text x="210" y="140" font-family="Helvetica, Arial, sans-serif" font-size="26" font-weight="700" letter-spacing="4">` +
+      (breaking ? `<tspan fill="${RED}">${escapeXml(breaking === true ? 'BREAKING' : breaking)} · </tspan>` : '') +
+      `<tspan fill="${LIME}">${escapeXml(section.toUpperCase())}</tspan></text>` +
       lines
         .map(
           (l, i) =>
@@ -129,8 +133,8 @@ export function coverSvg({ title, section, date }) {
   );
 }
 
-export async function renderCover({ slug, title, section, date }) {
-  const webp = await sharp(coverSvg({ title, section, date }), { density: 144 })
+export async function renderCover({ slug, title, section, date, breaking = false }) {
+  const webp = await sharp(coverSvg({ title, section, date, breaking }), { density: 144 })
     .resize(W, H, { fit: 'fill' })
     .webp({ quality: 82 })
     .toBuffer();
@@ -151,13 +155,23 @@ const SECTION_NAMES = {
   'finance-markets': 'Finance & Markets',
   'geopolitics-markets': 'Geopolitics & Markets',
   'ai-tools-reviews': 'AI Tools & Reviews',
+  // The Spanish edition (src/lib/es.ts).
+  'inteligencia-artificial': 'Inteligencia artificial',
+  politica: 'Política',
+  economia: 'Economía',
+  internacional: 'Internacional',
 };
+
+/** "18 de diciembre de 2026", as the Spanish edition dates its pieces. */
+export const fechaLarga = (date = new Date()) =>
+  date.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' });
 
 /**
  * @param {object} o
  * @param {boolean} o.automated  published without a human review (data notes only)
  */
 export function frontMatter({ slug, borrador, plan, articles, image, now, automated, ejecucion }) {
+  const es = plan.edicion === 'es';
   return {
     title: borrador.titulo,
     description: borrador.descripcion,
@@ -165,13 +179,14 @@ export function frontMatter({ slug, borrador, plan, articles, image, now, automa
     pubDate: now.toISOString(),
     category: plan.categoria,
     type: plan.tipo === 'evergreen' ? 'evergreen' : 'news',
-    tags: normaliseTags(borrador.tags, articles),
+    tags: normaliseTags(borrador.tags, articles.filter((a) => (a.edicion ?? 'en') === (es ? 'es' : 'en'))),
     image,
     imageAlt: borrador.image_alt || `${borrador.titulo} — AI Capital Wire`,
-    imageCredit: 'Graphic: AI Capital Wire',
+    imageCredit: es ? 'Gráfico: AI Capital Wire' : 'Graphic: AI Capital Wire',
     author: automated ? DATA_DESK : EDITOR,
     draft: false,
     aiAssisted: true,
+    ...(plan.tipo === 'urgente' ? { breaking: true } : {}),
     ...(automated ? { automated: true } : {}),
     oficina: {
       tipo: plan.tipo,
@@ -183,15 +198,18 @@ export function frontMatter({ slug, borrador, plan, articles, image, now, automa
 }
 
 export async function seo({ borrador, plan, articles, now, automated = false, ejecucion }) {
-  const slug = uniqueSlug(borrador.titulo, articles);
+  const es = plan.edicion === 'es';
+  // Unique across both editions: the cover lives in one folder for both.
+  const slug = uniqueSlug(borrador.titulo, articles, es ? RESERVADOS_ES : []);
   const image = await renderCover({
     slug,
     title: borrador.titulo,
-    section: SECTION_NAMES[plan.categoria] ?? 'Markets',
-    date: longDate(now),
+    section: SECTION_NAMES[plan.categoria] ?? (es ? 'Actualidad' : 'Markets'),
+    date: es ? fechaLarga(now) : longDate(now),
+    breaking: plan.tipo === 'urgente' ? (es ? 'ÚLTIMA HORA' : 'BREAKING') : false,
   });
   const data = frontMatter({ slug, borrador, plan, articles, image, now, automated, ejecucion });
-  const body = withToc(borrador.cuerpo);
+  const body = withToc(borrador.cuerpo, es ? 'es' : 'en');
   const markdown = toMarkdown(body, data);
   return { slug, markdown, data, body, image };
 }

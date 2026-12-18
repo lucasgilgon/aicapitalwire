@@ -8,6 +8,9 @@
  *   node scripts/oficina/tirada.mjs --tema "…"      write about this today (paste URLs in it)
  *   node scripts/oficina/tirada.mjs --forzar        also on a day not in redaccion.dias
  *
+ * The Vigía (vigia.mjs) calls `tirada({ urgente })` for a breaking piece: the
+ * same newsroom, with the story it flagged instead of the Radar's list.
+ *
  * Every outcome is recorded on the board, including "nothing worth writing
  * today", "no key" and "spending cap reached": those are states, not
  * failures, and the run exits 0. Only an unexpected error exits 1, so a red
@@ -22,10 +25,10 @@ import { isOn, loadConfig, ROOT } from './lib/config.mjs';
 import { addSpend, markSeen, openState, record, spentThisMonth } from './lib/estado.mjs';
 import { Budget, BudgetError } from './lib/gasto.mjs';
 import { git, github } from './lib/github.mjs';
-import { loadArticles, loadTrackers } from './lib/contenido.mjs';
+import { loadAllArticles, loadTrackers } from './lib/contenido.mjs';
 import { todayIso } from './lib/texto.mjs';
 import { radar } from './radar.mjs';
-import { planificar } from './planificacion.mjs';
+import { planificar, withinPace } from './planificacion.mjs';
 import { enoughFacts, investigar, MIN_FACTS } from './investigacion.mjs';
 import { corregir, redactar } from './redaccion.mjs';
 import { verificar } from './verificacion.mjs';
@@ -54,7 +57,19 @@ class Stop extends Error {
   }
 }
 
-export async function tirada({ seco = false, tema = '', forzar = false } = {}) {
+/** The Vigía's counters for today: breaking pieces planned and written. */
+export function vigiaHoy(state, now = new Date()) {
+  const dia = now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
+  state.vigia ??= {};
+  if (state.vigia.hoy?.dia !== dia) state.vigia.hoy = { dia, intentos: 0, piezas: 0 };
+  return state.vigia.hoy;
+}
+
+/**
+ * @param {object} o
+ * @param {{candidatos: object[]}} [o.urgente]  a story the Vigía flagged, best candidate first
+ */
+export async function tirada({ seco = false, tema = '', forzar = false, urgente = null } = {}) {
   const config = await loadConfig();
   const gh = github();
   const dry = seco || !gh;
@@ -65,13 +80,13 @@ export async function tirada({ seco = false, tema = '', forzar = false } = {}) {
   const ejecucion = runUrl();
   let pendientes = null;
   let coste = 0;
-  const summary = [`# Tirada ${today}${dry ? ' (en seco)' : ''}`, ''];
+  const summary = [`# ${urgente ? 'Última hora' : 'Tirada'} ${today}${dry ? ' (en seco)' : ''}`, ''];
   const note = (line) => {
     summary.push(line);
     console.log(line);
   };
 
-  state.ultima = { t: now.toISOString(), seco: dry, sin_clave: !process.env.ANTHROPIC_API_KEY };
+  if (!urgente) state.ultima = { t: now.toISOString(), seco: dry, sin_clave: !process.env.ANTHROPIC_API_KEY };
 
   // The department at work, so an error lands on the right desk of the board.
   let enCurso = 'radar';
@@ -80,13 +95,14 @@ export async function tirada({ seco = false, tema = '', forzar = false } = {}) {
   try {
     if (config.pausa) throw new Stop('redaccion', 'parado', 'Oficina en pausa.');
     if (!isOn(config, 'redaccion')) throw new Stop('redaccion', 'parado', 'Redacción apagada en oficina/config.json.');
-    if (!forzar && !tema && !config.redaccion.dias.includes(now.getUTCDay())) {
+    if (!urgente && !forzar && !tema && !config.redaccion.dias.includes(now.getUTCDay())) {
       throw new Stop('redaccion', 'nada', 'Hoy no es día de redacción.');
     }
 
     if (gh) {
       pendientes = await gh.openPullsWithLabel(LABEL);
-      if (!dry && pendientes.length >= config.redaccion.max_prs_abiertos) {
+      // Breaking news does not wait for the queue; the Vigía's daily cap bounds it.
+      if (!dry && !urgente && pendientes.length >= config.redaccion.max_prs_abiertos) {
         throw new Stop(
           'redaccion',
           'nada',
@@ -96,18 +112,25 @@ export async function tirada({ seco = false, tema = '', forzar = false } = {}) {
     }
 
     // Radar: free, so it runs even when nothing can be written, and keeps the board's source health current.
-    const [articles, trackers] = await Promise.all([loadArticles(), loadTrackers()]);
-    if (!isOn(config, 'radar')) throw new Stop('radar', 'parado', 'Radar apagado.');
-    enCurso = 'radar';
-    const found = await radar({ config, state, trackers, now });
-    state.salud = found.salud;
-    const broken = Object.entries(found.salud).filter(([, v]) => v.ok === false).map(([k]) => k);
-    record(state, {
-      dep: 'radar',
-      tipo: broken.length ? 'aviso' : 'ok',
-      msg: `${found.candidatos.length} candidatos nuevos${broken.length ? `; fallan: ${broken.join(', ')}` : ''}.`,
-    });
-    note(`Radar: ${found.candidatos.length} candidatos nuevos (de ${found.total}).`);
+    // A breaking piece starts from what the Vigía flagged instead.
+    const [articles, trackers] = await Promise.all([loadAllArticles(), loadTrackers()]);
+    let found;
+    if (urgente) {
+      found = { candidatos: urgente.candidatos, total: urgente.candidatos.length };
+      enCurso = 'vigia';
+    } else {
+      if (!isOn(config, 'radar')) throw new Stop('radar', 'parado', 'Radar apagado.');
+      enCurso = 'radar';
+      found = await radar({ config, state, trackers, now });
+      state.salud = found.salud;
+      const broken = Object.entries(found.salud).filter(([, v]) => v.ok === false).map(([k]) => k);
+      record(state, {
+        dep: 'radar',
+        tipo: broken.length ? 'aviso' : 'ok',
+        msg: `${found.candidatos.length} candidatos nuevos${broken.length ? `; fallan: ${broken.join(', ')}` : ''}.`,
+      });
+      note(`Radar: ${found.candidatos.length} candidatos nuevos (de ${found.total}).`);
+    }
 
     if (!found.candidatos.length && !tema) throw new Stop('planificacion', 'nada', 'El Radar no ha encontrado nada nuevo.');
     if (!process.env.ANTHROPIC_API_KEY) {
@@ -123,6 +146,23 @@ export async function tirada({ seco = false, tema = '', forzar = false } = {}) {
         coste += usd;
       },
     });
+
+    // Keep to the month's pace, so the cap lasts to the end of it. An article
+    // Lucas asked for by hand is his call.
+    const pace = withinPace({
+      spent: budget.spentMonth,
+      monthlyCap: config.gasto.tope_mensual_usd,
+      perArticle: config.gasto.tope_por_articulo_usd,
+      now,
+      urgente: Boolean(urgente),
+    });
+    if (!tema && !pace.ok) {
+      throw new Stop(
+        'planificacion',
+        'nada',
+        `Vamos por delante del ritmo del mes: ${budget.spentMonth.toFixed(2)} $ gastados el día ${now.getUTCDate()} (el ritmo permite ${pace.ritmo.toFixed(2)} $). Se escribe cuando el mes alcance al gasto.`,
+      );
+    }
 
     // Don't start an article the month can no longer pay for: planning and
     // research would be spent and nothing written.
@@ -141,8 +181,9 @@ export async function tirada({ seco = false, tema = '', forzar = false } = {}) {
     const recientes = state.eventos
       .filter((e) => e.titulo && !e.seco)
       .slice(-20)
-      .map((e) => `${e.t.slice(0, 10)} ${e.tipo}: ${e.titulo}`);
+      .map((e) => `${e.t.slice(0, 10)} ${e.tipo}${e.edicion ? ` [${e.edicion}]` : ''}: ${e.titulo}`);
     enCurso = 'planificacion';
+    if (urgente) vigiaHoy(state, now).intentos += 1;
     const { plan, usd: planUsd } = await planificar({
       config,
       budget,
@@ -153,11 +194,22 @@ export async function tirada({ seco = false, tema = '', forzar = false } = {}) {
       recientes,
       tema,
       today,
+      urgente: Boolean(urgente),
+      now,
     });
-    if (!dry) markSeen(state, plan.descartadas);
-    if (plan.decision === 'skip') throw new Stop('planificacion', 'nada', plan.motivo_es);
-    record(state, { dep: 'planificacion', tipo: 'ok', msg: plan.motivo_es, titulo: plan.titulo_provisional, usd: planUsd });
-    note(`Planificación: «${plan.titulo_provisional}» (${plan.tipo}). ${plan.motivo_es}`);
+    // A breaking story the desk turned down may still be tomorrow's considered piece: only the daily desk discards.
+    if (!dry && !urgente) markSeen(state, plan.descartadas);
+    if (plan.decision === 'skip') throw new Stop(urgente ? 'vigia' : 'planificacion', 'nada', `${urgente ? 'Última hora descartada: ' : ''}${plan.motivo_es}`);
+    record(state, {
+      dep: 'planificacion',
+      tipo: 'ok',
+      msg: plan.motivo_es,
+      titulo: plan.titulo_provisional,
+      edicion: plan.edicion,
+      ...(urgente ? { urgente: true } : {}),
+      usd: planUsd,
+    });
+    note(`Planificación: «${plan.titulo_provisional}» (${plan.tipo}, edición ${plan.edicion}). ${plan.motivo_es}`);
 
     // Investigación.
     if (!isOn(config, 'investigacion')) throw new Stop('investigacion', 'parado', 'Investigación apagada.');
@@ -229,10 +281,10 @@ export async function tirada({ seco = false, tema = '', forzar = false } = {}) {
     if (!isOn(config, 'seo')) throw new Stop('seo', 'parado', 'SEO apagado.');
     enCurso = 'seo';
     const s = await seo({ borrador, plan, articles, now, automated: provisional.ok && !dry, ejecucion });
-    const files = filesFor(s.slug);
+    const files = filesFor(s.slug, plan.edicion);
     const exp = () =>
       expediente({ slug: s.slug, plan, ficha, verificacion, rondas, coste, modelo: config.modelo, ejecucion, notas: research.notas, now });
-    const write = () => writeArticleFiles({ slug: s.slug, markdown: toMarkdown(s.body, s.data), expedienteJson: exp() });
+    const write = () => writeArticleFiles({ slug: s.slug, markdown: toMarkdown(s.body, s.data), expedienteJson: exp(), edicion: plan.edicion });
     await write();
     const build = buildSite();
     if (!build.ok) bloqueado = true;
@@ -242,7 +294,11 @@ export async function tirada({ seco = false, tema = '', forzar = false } = {}) {
       delete s.data.automated;
     }
     await write();
-    record(state, { dep: 'seo', tipo: build.ok ? 'ok' : 'bloqueado', msg: build.ok ? `/${s.slug}/ compila.` : 'El build falla con el artículo.' });
+    record(state, {
+      dep: 'seo',
+      tipo: build.ok ? 'ok' : 'bloqueado',
+      msg: build.ok ? `${plan.edicion === 'es' ? '/es' : ''}/${s.slug}/ compila.` : 'El build falla con el artículo.',
+    });
 
     const auto = !bloqueado && mayAutopublish({ config, plan, verificacion, build, streak });
     const body = prBody({
@@ -286,14 +342,27 @@ export async function tirada({ seco = false, tema = '', forzar = false } = {}) {
     }
 
     enCurso = 'publicacion';
-    const opened = await openPull({ gh, config, slug: s.slug, files, borrador, body, bloqueado, nota: plan.tipo === 'nota-de-datos' });
-    markSeen(state, [plan.clave]);
+    const opened = await openPull({
+      gh,
+      config,
+      slug: s.slug,
+      files,
+      borrador,
+      body,
+      bloqueado,
+      nota: plan.tipo === 'nota-de-datos',
+      edicion: plan.edicion,
+      urgente: plan.tipo === 'urgente',
+    });
+    markSeen(state, [plan.clave, ...(urgente ? urgente.candidatos.map((c) => c.clave) : [])]);
+    if (urgente) vigiaHoy(state, now).piezas += 1;
     const target = opened.pull ?? opened.issue;
     record(state, {
       dep: 'publicacion',
       tipo: bloqueado ? 'bloqueado' : 'ok',
-      msg: `${opened.pull ? 'PR' : 'Issue (Actions no puede abrir PR)'} «${borrador.titulo}»${bloqueado ? ' — bloqueado' : ''}.`,
+      msg: `${opened.pull ? 'PR' : 'Issue (Actions no puede abrir PR)'}${plan.tipo === 'urgente' ? ' de última hora' : ''} «${borrador.titulo}»${bloqueado ? ' — bloqueado' : ''}.`,
       titulo: borrador.titulo,
+      edicion: plan.edicion,
       pr: target.number,
       url: target.html_url,
       usd: coste,

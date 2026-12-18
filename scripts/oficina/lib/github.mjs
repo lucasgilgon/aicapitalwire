@@ -85,6 +85,7 @@ export function github(env = process.env) {
     addLabels: (number, labels) => request('POST', `${r}/issues/${number}/labels`, { labels }),
     requestReviewers: (number, reviewers) =>
       request('POST', `${r}/pulls/${number}/requested_reviewers`, { reviewers }),
+    addAssignees: (number, assignees) => request('POST', `${r}/issues/${number}/assignees`, { assignees }),
     mergePull: (number, title) =>
       request('PUT', `${r}/pulls/${number}/merge`, { merge_method: 'squash', commit_title: title }),
 

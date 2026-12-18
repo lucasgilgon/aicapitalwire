@@ -23,7 +23,7 @@ import { isOn, loadConfig, ROOT } from './lib/config.mjs';
 import { addSpend, openState, record, spentThisMonth } from './lib/estado.mjs';
 import { Budget } from './lib/gasto.mjs';
 import { configureBotIdentity, git, github } from './lib/github.mjs';
-import { SITE_URL } from './lib/contenido.mjs';
+import { articlePath, articleUrl, contentDir, SITE_URL } from './lib/contenido.mjs';
 import { arr, ask, obj, str } from './lib/llm.mjs';
 import { clip, htmlToText } from './lib/texto.mjs';
 import { LABEL } from './publicacion.mjs';
@@ -33,23 +33,32 @@ export const LABEL_SOCIAL = 'oficina:redes';
 const SOCIAL_BODY_CHARS = 8000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Articles added (A) or changed (M) between two commits. */
+/** "content/es/x.md" -> { slug: "x", edicion: "es" } */
+export function articleOfPath(path) {
+  const m = /^content\/(articles|es)\/([^/]+)\.md$/.exec(path);
+  return m ? { slug: m[2], edicion: m[1] === 'es' ? 'es' : 'en' } : null;
+}
+
+/** Articles of either edition added (A) or changed (M) between two commits. */
 export function changedArticles(before, after) {
   const zero = /^0+$/.test(before ?? '');
   const range = !before || zero ? [`${after}~1`, after] : [before, after];
-  const out = git(['diff', '--name-status', '--no-renames', ...range, '--', 'content/articles']);
+  const out = git(['diff', '--name-status', '--no-renames', ...range, '--', 'content/articles', 'content/es']);
   return out
     .split('\n')
     .filter(Boolean)
     .map((line) => {
       const [status, path] = line.split('\t');
-      return { status: status[0], path, slug: path.replace(/^content\/articles\//, '').replace(/\.md$/, '') };
+      return { status: status[0], path, ...articleOfPath(path) };
     })
-    .filter((c) => c.path.endsWith('.md') && (c.status === 'A' || c.status === 'M'));
+    .filter((c) => c.slug && (c.status === 'A' || c.status === 'M'));
 }
 
-export const utm = (slug, source, campaign) =>
-  `${SITE_URL}/${slug}/?utm_source=${source}&utm_medium=social&utm_campaign=${encodeURIComponent(campaign)}`;
+/** A bare slug is an English article (how tirada.mjs calls this for data notes). */
+const asItem = (x) => (typeof x === 'string' ? { slug: x, edicion: 'en' } : x);
+
+export const utm = (slug, source, campaign, edicion = 'en') =>
+  `${articleUrl(slug, edicion)}?utm_source=${source}&utm_medium=social&utm_campaign=${encodeURIComponent(campaign)}`;
 
 /** X counts every link as 23 characters, whatever its length. */
 export const xLength = (text) => text.replace(/https?:\/\/\S+/g, 'x'.repeat(23)).length;
@@ -61,11 +70,11 @@ function takeawaysOf(body) {
 }
 
 /** The free version: title, description, takeaways, links. Used when Claude is not available. */
-export function plainSocial({ slug, data, body, campaign }) {
+export function plainSocial({ slug, data, body, campaign, edicion = 'en' }) {
   const points = takeawaysOf(body).slice(0, 3);
   return {
-    x_hilo: [`${data.title}\n\n${utm(slug, 'x', campaign)}`, ...points.map((p) => p.slice(0, 270))],
-    linkedin: `${data.title}\n\n${data.description}\n\n${points.map((p) => `• ${p}`).join('\n')}\n\n${utm(slug, 'linkedin', campaign)}`,
+    x_hilo: [`${data.title}\n\n${utm(slug, 'x', campaign, edicion)}`, ...points.map((p) => p.slice(0, 270))],
+    linkedin: `${data.title}\n\n${data.description}\n\n${points.map((p) => `• ${p}`).join('\n')}\n\n${utm(slug, 'linkedin', campaign, edicion)}`,
     claude: false,
   };
 }
@@ -79,15 +88,19 @@ const SOCIAL_SYSTEM = `
 You write the social posts for an AI Capital Wire article: a short thread for X and one LinkedIn post. Same rules as the article: only facts and figures that are in the article, no hype, no emojis beyond one at most, no hashtags beyond two, never tell anyone to buy or sell. British spelling. X posts must be under 260 characters each. The first X post and the LinkedIn post must include the exact link given, unchanged.
 `.trim();
 
-export async function socialCopy({ config, budget, slug, data, body }) {
+const SOCIAL_SYSTEM_ES = `
+Escribes los posts de redes de un artículo de AI Capital Wire en español: un hilo corto para X y un post para LinkedIn. Las mismas reglas que el artículo: solo hechos y cifras que estén en el artículo, sin bombo, como mucho un emoji, como mucho dos etiquetas, nunca le digas a nadie que compre, venda o vote. En política, sin tomar partido: lo que pasó y quién lo dice. Español de España. Cada post de X por debajo de 260 caracteres. El primer post de X y el de LinkedIn llevan el enlace exacto que se te da, sin cambiarlo.
+`.trim();
+
+export async function socialCopy({ config, budget, slug, data, body, edicion = 'en' }) {
   const campaign = config.distribucion.utm_campaign;
-  const linkX = utm(slug, 'x', campaign);
-  const linkIn = utm(slug, 'linkedin', campaign);
+  const linkX = utm(slug, 'x', campaign, edicion);
+  const linkIn = utm(slug, 'linkedin', campaign, edicion);
   const { json, usd } = await ask({
     label: 'Distribución',
     model: config.modelo,
     budget,
-    system: SOCIAL_SYSTEM,
+    system: edicion === 'es' ? SOCIAL_SYSTEM_ES : SOCIAL_SYSTEM,
     // The opening is enough to write two posts; the whole article would only cost more.
     user: `Link for X: ${linkX}\nLink for LinkedIn: ${linkIn}\n\n<article>\n# ${data.title}\n\n${data.description}\n\n${clip(body, SOCIAL_BODY_CHARS)}\n</article>`,
     effort: 'low',
@@ -102,9 +115,9 @@ export async function socialCopy({ config, budget, slug, data, body }) {
   return { ...json, claude: true, usd };
 }
 
-export function socialIssueBody({ slug, data, copy }) {
+export function socialIssueBody({ slug, data, copy, edicion = 'en' }) {
   const lines = [
-    `Publicado: ${SITE_URL}/${slug}/`,
+    `Publicado: ${articleUrl(slug, edicion)}`,
     '',
     'Nada de esto se publica solo. Cópialo, retócalo si quieres, publícalo y cierra el issue.',
     '',
@@ -150,15 +163,16 @@ export async function indexNow(config, urls) {
 }
 
 /** Sets `pubDate` of each newly published office article to the merge time and pushes it. */
-export async function fixPubDates(slugs, when) {
+export async function fixPubDates(items, when) {
   const changed = [];
-  for (const slug of slugs) {
-    const path = join(ROOT, 'content/articles', `${slug}.md`);
+  for (const { slug, edicion } of items.map(asItem)) {
+    const rel = `${contentDir(edicion)}/${slug}.md`;
+    const path = join(ROOT, rel);
     const parsed = matter(await readFile(path, 'utf8'));
     if (!parsed.data.oficina || parsed.data.draft) continue;
     parsed.data.pubDate = when;
     await writeFile(path, matter.stringify(parsed.content, parsed.data, { lineWidth: -1 }), 'utf8');
-    changed.push(`content/articles/${slug}.md`);
+    changed.push(rel);
   }
   if (!changed.length) return [];
   configureBotIdentity();
@@ -179,10 +193,12 @@ export async function fixPubDates(slugs, when) {
 
 /**
  * @param {object} o
- * @param {string[]} o.slugs            articles whose URL changed (new or updated)
- * @param {string[]} o.recienPublicados office articles published by this push
+ * @param {Array<string|{slug, edicion}>} o.slugs            articles whose URL changed (new or updated)
+ * @param {Array<string|{slug, edicion}>} o.recienPublicados articles published by this push
  */
-export async function distribuir({ config, gh, state, slugs, recienPublicados, fijarFecha = null }) {
+export async function distribuir({ config, gh, state, slugs: changedItems, recienPublicados: newItems, fijarFecha = null }) {
+  const slugs = changedItems.map(asItem);
+  const recienPublicados = newItems.map(asItem);
   const notes = [];
   if (!isOn(config, 'distribucion')) {
     record(state, { dep: 'distribucion', tipo: 'parado', msg: 'Distribución apagada.' });
@@ -201,38 +217,41 @@ export async function distribuir({ config, gh, state, slugs, recienPublicados, f
     onSpend: (usd) => addSpend(state, usd),
   });
 
-  for (const slug of recienPublicados) {
-    const raw = await readFile(join(ROOT, 'content/articles', `${slug}.md`), 'utf8');
+  for (const { slug, edicion } of recienPublicados) {
+    const raw = await readFile(join(ROOT, contentDir(edicion), `${slug}.md`), 'utf8');
     const { data, content } = matter(raw);
     if (data.draft) continue;
     let copy;
     try {
-      copy = process.env.ANTHROPIC_API_KEY ? await socialCopy({ config, budget, slug, data, body: content }) : null;
+      copy = process.env.ANTHROPIC_API_KEY ? await socialCopy({ config, budget, slug, data, body: content, edicion }) : null;
     } catch (err) {
       notes.push(`Textos para redes sin Claude (${err.message}).`);
     }
-    copy ??= plainSocial({ slug, data, body: content, campaign: config.distribucion.utm_campaign });
+    copy ??= plainSocial({ slug, data, body: content, campaign: config.distribucion.utm_campaign, edicion });
+    const issueBody = socialIssueBody({ slug, data, copy, edicion });
     if (gh) {
       await gh.ensureLabel(LABEL_SOCIAL, '1d76db', 'Textos listos para publicar en redes');
+      const title = `Para redes${edicion === 'es' ? ' (español)' : ''}: ${data.title}`;
       const issue = await gh.createIssue({
-        title: `Para redes: ${data.title}`,
-        body: socialIssueBody({ slug, data, copy }),
+        title,
+        body: issueBody,
         labels: [LABEL, LABEL_SOCIAL],
         assignees: config.revisor ? [config.revisor] : [],
-      }).catch(() => gh.createIssue({ title: `Para redes: ${data.title}`, body: socialIssueBody({ slug, data, copy }), labels: [LABEL, LABEL_SOCIAL] }));
+      }).catch(() => gh.createIssue({ title, body: issueBody, labels: [LABEL, LABEL_SOCIAL] }));
       record(state, { dep: 'distribucion', tipo: 'ok', msg: `Textos para redes de «${data.title}».`, pr: issue.number, url: issue.html_url, ...(copy.usd ? { usd: copy.usd } : {}) });
     } else {
-      console.log(socialIssueBody({ slug, data, copy }));
+      console.log(issueBody);
     }
   }
 
   if (config.distribucion.indexnow && slugs.length) {
-    const urls = slugs.map((s) => `${SITE_URL}/${s}/`);
+    const urls = slugs.map((s) => articleUrl(s.slug, s.edicion));
     const live = await waitForPage(urls[0]);
     if (!live) {
       record(state, { dep: 'distribucion', tipo: 'aviso', msg: `${urls[0]} no respondía tras 10 minutos; IndexNow no avisado.` });
     } else {
-      const status = await indexNow(config, [...urls, `${SITE_URL}/`]);
+      const homes = [...new Set(slugs.map((s) => `${SITE_URL}${s.edicion === 'es' ? '/es/' : '/'}`))];
+      const status = await indexNow(config, [...urls, ...homes]);
       const ok = status === 200 || status === 202;
       record(state, { dep: 'distribucion', tipo: ok ? 'ok' : 'aviso', msg: `IndexNow: ${urls.length} URL(s), respuesta ${status}.` });
       notes.push(`IndexNow ${status}.`);
@@ -256,12 +275,12 @@ async function main() {
     for (const c of changes.filter((c) => c.status === 'A')) {
       const { data } = matter(await readFile(join(ROOT, c.path), 'utf8'));
       // Social copy for every new article; the date fix inside only touches the office's.
-      if (!data.draft && !data.automated) nuevos.push(c.slug);
+      if (!data.draft && !data.automated) nuevos.push({ slug: c.slug, edicion: c.edicion });
     }
     const live = [];
     for (const c of changes) {
       const { data } = matter(await readFile(join(ROOT, c.path), 'utf8'));
-      if (!data.draft) live.push(c.slug);
+      if (!data.draft) live.push({ slug: c.slug, edicion: c.edicion });
     }
     if (!live.length) {
       console.log('Ningún artículo publicado ha cambiado.');
@@ -276,7 +295,7 @@ async function main() {
       recienPublicados: nuevos,
       fijarFecha: new Date(mergedAt).toISOString(),
     });
-    await stepSummary(`# Distribución\n\n${live.map((s) => `- ${SITE_URL}/${s}/`).join('\n')}\n\n${notes.join('\n')}`);
+    await stepSummary(`# Distribución\n\n${live.map((s) => `- ${SITE_URL}${articlePath(s.slug, s.edicion)}`).join('\n')}\n\n${notes.join('\n')}`);
   } catch (err) {
     record(state, { dep: 'distribucion', tipo: 'error', msg: err.message.slice(0, 300) });
     console.error(err);

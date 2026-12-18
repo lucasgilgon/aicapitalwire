@@ -40,6 +40,17 @@ Look deliberately for the case against: who disputes the obvious reading, what c
 Do not speculate. Do not make up numbers, quotes, probabilities or consensus estimates. If something the brief asks cannot be found, say so — that is useful.
 `.trim();
 
+/** What changes when the piece is for the Spanish edition. */
+const RESEARCH_ES = `
+This piece is for the Spanish edition, for readers in Spain. Write your notes in Spanish; quotes stay in the language of the source, word for word.
+
+Sources in Spain, in the same order of preference: the BOE, La Moncloa and the ministries, the Congreso and the Senado, the courts, the INE, the Banco de España, the CNMV, the European Commission and the ECB > established outlets for context and reaction: EFE, Europa Press, RTVE, El País, El Mundo, ABC, La Vanguardia, elDiario.es, El Confidencial, Expansión, Cinco Días, and the international ones above. A poll only if published by a pollster or the CIS, attributed and dated.
+
+Politics without a side: for a political story, find the stated position of the Government and of each main party concerned (PSOE, PP, Vox, Sumar and the others the story involves: partners, regional governments, unions, employers), each from their own statements or from an established outlet that reports them, with the person's name and post. If a side has said nothing yet, note that.
+
+Social posts: a post on X or Bluesky is the record of what its author said, and may be quoted as that (its URL is the source); it is never the source of a fact about the world. Confirm the facts behind it in the document or in established outlets.
+`.trim();
+
 const STRUCTURE_SYSTEM = `
 You turn a researcher's notes into the fact sheet of AI Capital Wire. Every fact you list must be in the notes, with the URL the notes give for it, and "cita" must be the supporting passage copied from the notes, word for word: the shortest exact sentence or part of a sentence that carries the fact, 40 words at most. Do not add facts that are not in the notes. Do not round figures: keep them exactly as the source states them.
 
@@ -52,9 +63,9 @@ Keep the sheet to what an article needs: 18 facts at most, the strongest and mos
 "lagunas" lists, in English, what the brief asked for that the research could not establish.
 `.trim();
 
-const factSchema = obj({
+const factSchema = (edicion) => obj({
   id: str('f1, f2, …'),
-  afirmacion: str('The fact, in one English sentence'),
+  afirmacion: str(edicion === 'es' ? 'El hecho, en una frase en español' : 'The fact, in one English sentence'),
   cifra: str('The figure with its unit exactly as the source gives it, or ""'),
   fecha_dato: str('Date the fact or figure refers to, YYYY-MM-DD or YYYY-MM or ""'),
   fuente_url: str(),
@@ -63,8 +74,8 @@ const factSchema = obj({
   cita: str('Supporting sentence, verbatim'),
 });
 
-export const FICHA_SCHEMA = obj({
-  hechos: arr(factSchema),
+export const fichaSchema = (edicion = 'en') => obj({
+  hechos: arr(factSchema(edicion)),
   calculos: arr(
     obj({
       id: str('c1, c2, …'),
@@ -78,12 +89,33 @@ export const FICHA_SCHEMA = obj({
   lagunas: arr(str()),
   fecha_precios: str('Date of the market prices used, YYYY-MM-DD, or ""'),
 });
+export const FICHA_SCHEMA = fichaSchema('en');
+
+/** A social post as a document: we read it through the network's API, so it is the record of what its author said. */
+export function postDocument(c) {
+  const s = c.social;
+  return {
+    url: c.post_url,
+    titulo: `Post de @${s.cuenta} en ${s.red === 'x' ? 'X' : 'Bluesky'}`,
+    texto: `${c.fuente}, ${c.t ?? c.fecha}:\n\n${c.resumen}\n\n(${s.likes} me gusta, ${s.reposts} compartidos${c.url !== c.post_url ? `; enlaza a ${c.url}` : ''})`,
+  };
+}
 
 /** Downloads what the Radar pointed at, so research starts from the document, not a search result. */
 export async function primaryDocuments(plan) {
   const docs = [];
   const c = plan.candidato;
-  if (c && c.tipo !== 'nota-de-datos') {
+  if (c?.social) {
+    docs.push(postDocument(c));
+    // What the post links to: usually the outlet's own story.
+    if (c.url !== c.post_url) {
+      try {
+        docs.push({ url: c.url, titulo: c.titulo, texto: clip(htmlToText(await get(c.url)), OTHER_PRIMARY_CHARS) });
+      } catch (err) {
+        docs.push({ url: c.url, titulo: c.titulo, texto: '', error: err.message });
+      }
+    }
+  } else if (c && c.tipo !== 'nota-de-datos') {
     try {
       let text;
       if (c.clave.startsWith('sec:')) text = await filingText(c);
@@ -94,7 +126,7 @@ export async function primaryDocuments(plan) {
       docs.push({ url: c.url, titulo: c.titulo, texto: '', error: err.message });
     }
   }
-  for (const url of plan.fuentes_primarias.filter((u) => u !== c?.url).slice(0, 2)) {
+  for (const url of plan.fuentes_primarias.filter((u) => u !== c?.url && u !== c?.post_url).slice(0, 2)) {
     try {
       docs.push({ url, titulo: url, texto: clip(htmlToText(await get(url)), OTHER_PRIMARY_CHARS) });
     } catch (err) {
@@ -259,11 +291,12 @@ export async function investigar({ config, budget, plan, trackers, today }) {
     .filter(Boolean)
     .join('\n\n');
 
+  const es = plan.edicion === 'es';
   const research = await ask({
     label: 'Investigación',
     model: config.modelo,
     budget,
-    system: RESEARCH_SYSTEM,
+    system: es ? `${RESEARCH_SYSTEM}\n\n${RESEARCH_ES}` : RESEARCH_SYSTEM,
     user: brief,
     effort: 'medium',
     tools: [WEB_SEARCH(SEARCHES), WEB_FETCH(PAGES)],
@@ -280,7 +313,9 @@ export async function investigar({ config, budget, plan, trackers, today }) {
     label: 'Investigación (ficha)',
     model: config.modelo,
     budget,
-    system: STRUCTURE_SYSTEM,
+    system: es
+      ? `${STRUCTURE_SYSTEM.replace('"lagunas" lists, in English,', '"lagunas" lists, in Spanish,')}\n\nThe piece is for the Spanish edition: write each "afirmacion" and each "descripcion" in Spanish. "cita" stays word for word, in the language of the source.`
+      : STRUCTURE_SYSTEM,
     user: [
       `Brief: ${plan.titulo_provisional} — ${plan.angulo}`,
       `URLs actually retrieved during research (a fact may only cite one of these):\n${[...allowed].join('\n')}`,
@@ -289,7 +324,7 @@ export async function investigar({ config, budget, plan, trackers, today }) {
       .filter(Boolean)
       .join('\n\n'),
     effort: 'low',
-    schema: FICHA_SCHEMA,
+    schema: fichaSchema(plan.edicion),
     maxUsd: budget.share('ficha'),
     minOutputTokens: 3000,
   });

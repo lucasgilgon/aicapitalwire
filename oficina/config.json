@@ -17,7 +17,21 @@
     "publicacion": true,
     "mantenimiento": true,
     "distribucion": true,
-    "direccion": true
+    "direccion": true,
+    "vigia": true
+  },
+  "ediciones": {
+    "_lee_esto": "La oficina escribe en dos ediciones: la inglesa (aicapitalwire.com) y la española (/es/). «parte_es» es la parte de los artículos que va a la española (0,5 = la mitad); la planificación la usa como guía, y la mejor historia del día gana.",
+    "es": true,
+    "parte_es": 0.5
+  },
+  "ultima_hora": {
+    "_lee_esto": "El Vigía mira las fuentes cada hora entre «desde» y «hasta» (hora de Madrid). Si algo puntúa al menos «umbral» (BOE con ley nueva, Consejo de Ministros, tipos del BCE o la Fed, un lanzamiento de un laboratorio de IA, varias agencias contando lo mismo…), escribe una pieza corta y te avisa al móvil con un PR «🔴 Última hora». Como mucho «max_al_dia» al día. Cuenta dentro del mismo tope de gasto.",
+    "activo": true,
+    "umbral": 8,
+    "max_al_dia": 2,
+    "desde": 7,
+    "hasta": 23
   },
   "redaccion": {
     "dias": [1, 2, 3, 4, 5],
@@ -35,7 +49,52 @@
       "defensa": false,
       "eia": true,
       "ustr": true,
-      "trackers": true
+      "trackers": true,
+      "boe": true,
+      "moncloa": true,
+      "ine": true,
+      "banco_de_espana": true,
+      "comision_europea": true,
+      "ia_laboratorios": true,
+      "ia_papers": true,
+      "bluesky": true,
+      "x": true
+    },
+    "ia_papers_votos_minimos": 100,
+    "bluesky": {
+      "_lee_esto": "Gratis. Cuentas que el Radar lee en Bluesky: un post es una alarma, nunca una fuente; la historia se cuenta desde el documento original. «edicion»: es, en o ambas.",
+      "posts_por_cuenta": 3,
+      "cuentas": [
+        { "cuenta": "efe.com", "edicion": "es", "categoria": "politica", "oficial": true },
+        { "cuenta": "europapress.es", "edicion": "es", "categoria": "politica", "oficial": true },
+        { "cuenta": "lamoncloa.gob.es", "edicion": "es", "categoria": "politica", "oficial": true },
+        { "cuenta": "newtral.es", "edicion": "es", "categoria": "politica" },
+        { "cuenta": "maldita.es", "edicion": "es", "categoria": "politica" },
+        { "cuenta": "reuters.com", "edicion": "ambas", "categoria": "internacional", "oficial": true },
+        { "cuenta": "apnews.com", "edicion": "ambas", "categoria": "internacional", "oficial": true },
+        { "cuenta": "bloomberg.com", "edicion": "ambas", "categoria": "economia", "oficial": true },
+        { "cuenta": "theverge.com", "edicion": "ambas", "categoria": "inteligencia-artificial" },
+        { "cuenta": "techcrunch.com", "edicion": "ambas", "categoria": "inteligencia-artificial" },
+        { "cuenta": "karpathy.bsky.social", "edicion": "ambas", "categoria": "inteligencia-artificial" }
+      ]
+    },
+    "x": {
+      "_lee_esto": "De pago, aparte de Claude: X cobra cada post leído (precio en «usd_por_post»). Se apaga solo sin el secreto X_BEARER_TOKEN y nunca pasa de «tope_mensual_usd»: reparte lo que queda del mes entre los días que faltan. Pon el mismo límite en la consola de desarrollador de X. Las cuentas, de la más importante a la menos: si el día se queda sin saldo, se leen las primeras.",
+      "tope_mensual_usd": 10,
+      "usd_por_post": 0.005,
+      "usd_por_usuario": 0.01,
+      "posts_por_cuenta": 5,
+      "posts_destacados_por_cuenta": 3,
+      "cuentas": [
+        { "cuenta": "desdelamoncloa", "edicion": "es", "categoria": "politica", "oficial": true },
+        { "cuenta": "sanchezcastejon", "edicion": "es", "categoria": "politica" },
+        { "cuenta": "NunezFeijoo", "edicion": "es", "categoria": "politica" },
+        { "cuenta": "Santi_ABASCAL", "edicion": "es", "categoria": "politica" },
+        { "cuenta": "Yolanda_Diaz_", "edicion": "es", "categoria": "politica" },
+        { "cuenta": "OpenAI", "edicion": "ambas", "categoria": "inteligencia-artificial", "oficial": true },
+        { "cuenta": "AnthropicAI", "edicion": "ambas", "categoria": "inteligencia-artificial", "oficial": true },
+        { "cuenta": "GoogleDeepMind", "edicion": "ambas", "categoria": "inteligencia-artificial", "oficial": true }
+      ]
     },
     "tickers": [
       { "ticker": "NVDA", "bolsa": "NASDAQ", "nombre": "Nvidia", "tema": "artificial-intelligence" },

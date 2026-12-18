@@ -13,6 +13,12 @@
  * "Form 8-K", the 35 in "F-35", the 500 in "S&P 500", days of the month, and
  * small counts ("three catalysts"). What is left is what a reader would take
  * as a fact.
+ *
+ * Two grammars: English ("1,234.5", "$3 billion", "25%") and, for the Spanish
+ * edition, Spanish ("1.234,5", "3.000 millones de euros", "25 %", "0,25 puntos
+ * porcentuales"). A Spanish "billón" is 10¹², as it should be. A Spanish draft
+ * is read with the Spanish grammar; its evidence, which mixes Spanish and
+ * English sources, is read with both.
  */
 
 const SCALES = {
@@ -44,9 +50,42 @@ const FIGURE = new RegExp(
   'gi',
 );
 
+const SCALES_ES = {
+  mil: 1e3,
+  'millón': 1e6,
+  millon: 1e6,
+  millones: 1e6,
+  'mil millones': 1e9,
+  'billón': 1e12,
+  billon: 1e12,
+  billones: 1e12,
+};
+
+const MONTHS_ES = 'enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre';
+
+// `\b` does not work before an accented letter, so the label must follow a space, a bracket or the start.
+const LABEL_BEFORE_ES = new RegExp(
+  String.raw`(?:^|[\s(,;])(?:art[íi]culos?|art\.|apartados?|disposici[óo]n(?:es)?|leyes|ley(?: org[áa]nica)?|real decreto(?:-ley)?|decreto(?:-ley)?|[óo]rdenes|orden|resoluci[óo]n|n[úu]m\.?|n\.?º|cap[íi]tulos?|fases?|nivel(?:es)?|t[íi]tulos?|anexos?|modelos?|versi[óo]n|series?|pasos?|reglamento|directiva|ibex|euro stoxx|s&p|nasdaq|top|#)\s?$`,
+  'i',
+);
+
+const FIGURE_ES = new RegExp(
+  String.raw`(US\$|\$|€|£)?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?` +
+    String.raw`(?:\s?(%|por ciento\b|puntos? porcentual(?:es)?\b|puntos? b[áa]sicos?\b|p\.\s?b\.|pb\b))?` +
+    String.raw`(?:\s(mil millones|millones|millón|millon|billones|billón|billon|mil)\b)?` +
+    String.raw`(?:\s(?:de\s)?(euros?\b|d[óo]lares\b|d[óo]lar\b|libras?\b)|\s?(€|\$|£))?`,
+  'gi',
+);
+
+function unitKind(unit) {
+  if (/b[áa]sico|^pb|p\.\s?b/i.test(unit) || /bp|basis/i.test(unit)) return 'bp';
+  if (/point|porcentual/i.test(unit)) return 'pp';
+  return 'percent';
+}
+
 function kindOf(currency, unit) {
   if (currency) return 'money';
-  if (unit) return /bp|basis/i.test(unit) ? 'bp' : /point/i.test(unit) ? 'pp' : 'percent';
+  if (unit) return unitKind(unit);
   return 'plain';
 }
 
@@ -54,7 +93,8 @@ function kindOf(currency, unit) {
  * All figures in a text. With `labels: false` nothing is skipped — used for
  * the fact sheet, where a year or a form number is harmless extra evidence.
  */
-export function extractFigures(text, { labels = true } = {}) {
+export function extractFigures(text, { labels = true, locale = 'en' } = {}) {
+  if (locale === 'es') return extractFiguresEs(text, { labels });
   const out = [];
   for (const m of text.matchAll(FIGURE)) {
     const [raw, currency, intPart, decPart, unit, scaleWord] = m;
@@ -62,6 +102,9 @@ export function extractFigures(text, { labels = true } = {}) {
     const end = start + raw.trimEnd().length;
     const before = text.slice(Math.max(0, start - 24), start);
     const after = text.slice(end, end + 16);
+
+    // "2,5" is a Spanish decimal: the Spanish grammar reads it, not this one.
+    if (/^,\d{1,2}(?!\d)/.test(after)) continue;
 
     if (labels) {
       // A single letter stuck to a number is a model code (910B), not a scale ($5B is).
@@ -107,12 +150,16 @@ export function extractFigures(text, { labels = true } = {}) {
     });
   }
 
-  // "8–12%" and "$30,000–$40,000": the unit written once applies to both ends.
+  return pairRanges(text, out, /^\s?(?:–|-|to)\s?$/);
+}
+
+/** "8–12%" and "$30,000–$40,000": the unit written once applies to both ends. */
+function pairRanges(text, out, joiner) {
   for (let i = 0; i < out.length - 1; i++) {
     const a = out[i];
     const b = out[i + 1];
     const between = text.slice(a.index + a.raw.length, b.index);
-    if (/^\s?(?:–|-|to)\s?$/.test(between)) {
+    if (joiner.test(between)) {
       if (a.kind === 'plain' && b.kind !== 'plain') a.kind = b.kind;
       if (b.kind === 'plain' && a.kind !== 'plain') b.kind = a.kind;
       if (!a.hasScale && b.hasScale) {
@@ -122,6 +169,65 @@ export function extractFigures(text, { labels = true } = {}) {
     }
   }
   return out;
+}
+
+/** The same extraction for Spanish text: "1.234,5", "25 %", "3.000 millones de euros". */
+function extractFiguresEs(text, { labels }) {
+  const out = [];
+  for (const m of text.matchAll(FIGURE_ES)) {
+    const [raw, currencyBefore, intPart, decPart, unit, scaleWord, currencyWord, currencyAfter] = m;
+    const currency = currencyBefore || currencyWord || currencyAfter;
+    const start = m.index;
+    const end = start + raw.trimEnd().length;
+    const before = text.slice(Math.max(0, start - 24), start);
+    const after = text.slice(end, end + 16);
+
+    // "0.25" is an English decimal (or a code like "2.02"): the English grammar reads it.
+    if (/^\.\d/.test(after)) continue;
+
+    if (labels) {
+      // Part of a word or a code: F-35, GPT-5, H200, COVID-19, 5G, G20.
+      if (/[A-Za-zÁÉÍÓÚÑáéíóúñ]-?$/.test(before) && !currency) continue;
+      if (/^[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(after) && !unit && !scaleWord && !currency) continue;
+      if (/^-[A-Z]/.test(after)) continue;
+      if (/^:\d/.test(after) || /\d:$/.test(before)) continue; // times, 14:00
+      if (/^\/\d/.test(after) || /\d\/$/.test(before)) continue; // Ley 7/2026, Real Decreto 1099/2026
+      if (/^\.?[ºª°]/.test(after)) continue; // ordinals: 1.º, 3.ª
+      if (LABEL_BEFORE_ES.test(before) && !currency && !unit) continue;
+    }
+
+    const decimals = decPart ? decPart.length : 0;
+    const value = Number.parseFloat(`${intPart.replace(/\./g, '')}${decPart ? `.${decPart}` : ''}`);
+    if (!Number.isFinite(value)) continue;
+    const scaleKey = scaleWord ? scaleWord.toLowerCase() : '';
+    const scaleIsReal = Boolean(scaleWord);
+    const scale = scaleIsReal ? SCALES_ES[scaleKey] ?? 1 : 1;
+    const kind = kindOf(currency, unit);
+
+    // The low end of "8-12 %" or "del 3 al 4 %" carries the unit of the high end.
+    const startsRange = /^\s?(?:–|-|a|al|y)\s?(?:el\s)?(?:US\$|\$|€|£)?\d[\d.,]*\s?(?:%|por ciento|puntos|mil\b|millones|millón|billones|billón|euros|d[óo]lares)/i.test(
+      text.slice(end, end + 40),
+    );
+
+    if (labels && kind === 'plain' && !scaleIsReal && !startsRange) {
+      if (decimals === 0 && value >= 1900 && value <= 2100) continue; // years
+      if (decimals === 0 && value <= 12) continue; // counts
+      const monthNear = new RegExp(`(?:${MONTHS_ES})\\s?$`, 'i').test(before) ||
+        new RegExp(`^\\s?(?:de\\s)?(?:${MONTHS_ES})\\b`, 'i').test(after);
+      if (monthNear && decimals === 0 && value <= 31) continue; // days of the month
+    }
+
+    out.push({
+      raw: raw.trim(),
+      value,
+      decimals,
+      kind,
+      scaled: scaleIsReal ? value * scale : value,
+      hasScale: scaleIsReal,
+      index: start,
+    });
+  }
+  return pairRanges(text, out, /^\s?(?:–|-|a|al|y)\s?(?:el\s)?$/);
 }
 
 const roundTo = (v, decimals) => Number(v.toFixed(decimals));
@@ -151,10 +257,13 @@ export function severityOf(figure) {
  * The figures of a draft that no fact supports.
  * @param {string} draftText plain text of the draft (see texto.articleText)
  * @param {string[]} evidence every string from the fact sheet and the trackers
+ * @param {{locale?: 'en'|'es'}} [o] the language the draft is written in
  */
-export function unsupportedFigures(draftText, evidence) {
-  const corpus = evidence.flatMap((e) => extractFigures(String(e), { labels: false }));
-  return extractFigures(draftText)
+export function unsupportedFigures(draftText, evidence, { locale = 'en' } = {}) {
+  // Spanish drafts are written from sources in both languages.
+  const grammars = locale === 'es' ? ['es', 'en'] : ['en'];
+  const corpus = evidence.flatMap((e) => grammars.flatMap((g) => extractFigures(String(e), { labels: false, locale: g })));
+  return extractFigures(draftText, { locale })
     .filter((f) => !isSupported(f, corpus))
     .map((f) => ({
       cifra: f.raw,

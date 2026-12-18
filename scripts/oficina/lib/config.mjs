@@ -22,6 +22,7 @@ export const DEPARTMENTS = [
   'mantenimiento',
   'distribucion',
   'direccion',
+  'vigia',
 ];
 
 /** Display names, used in the dashboard, the PR bodies and the log. */
@@ -36,6 +37,7 @@ export const DEPARTMENT_NAMES = {
   mantenimiento: 'Mantenimiento',
   distribucion: 'Distribución',
   direccion: 'Dirección',
+  vigia: 'Vigía',
 };
 
 export class ConfigError extends Error {}
@@ -58,6 +60,8 @@ export function validateConfig(c) {
     '«gasto.tope_por_articulo_usd» tiene que ser un número mayor que 0');
 
   need(c.departamentos && typeof c.departamentos === 'object', 'falta «departamentos»');
+  // Added after the first configs were written: missing means off.
+  c.departamentos.vigia ??= false;
   for (const d of DEPARTMENTS) {
     need(typeof c.departamentos[d] === 'boolean', `«departamentos.${d}» tiene que ser true o false`);
   }
@@ -81,6 +85,38 @@ export function validateConfig(c) {
   need(Number.isInteger(c.autopublicacion.racha_minima) && c.autopublicacion.racha_minima >= 5,
     '«autopublicacion.racha_minima» mínimo 5');
   need(typeof c.distribucion?.utm_campaign === 'string', '«distribucion.utm_campaign» tiene que ser texto');
+
+  // The Spanish edition, the breaking-news watch and the social radar. Each
+  // block may be missing (older configs): the defaults below then apply.
+  c.ediciones = { es: false, parte_es: 0.5, ...c.ediciones };
+  need(typeof c.ediciones.es === 'boolean', '«ediciones.es» tiene que ser true o false');
+  need(isNumber(c.ediciones.parte_es) && c.ediciones.parte_es >= 0 && c.ediciones.parte_es <= 1,
+    '«ediciones.parte_es» va de 0 a 1 (0,5 = la mitad de los artículos en español)');
+
+  c.ultima_hora = { activo: false, umbral: 8, max_al_dia: 2, desde: 7, hasta: 23, ...c.ultima_hora };
+  const u = c.ultima_hora;
+  need(typeof u.activo === 'boolean', '«ultima_hora.activo» tiene que ser true o false');
+  need(isNumber(u.umbral) && u.umbral > 0, '«ultima_hora.umbral» tiene que ser un número mayor que 0');
+  need(Number.isInteger(u.max_al_dia) && u.max_al_dia >= 0, '«ultima_hora.max_al_dia» es un número entero (0 = ninguna)');
+  need(Number.isInteger(u.desde) && Number.isInteger(u.hasta) && u.desde >= 0 && u.hasta <= 24 && u.desde < u.hasta,
+    '«ultima_hora.desde» y «hasta» son horas de Madrid, de 0 a 24, y «desde» va antes');
+
+  const cuentas = (list, where) => {
+    need(Array.isArray(list ?? []), `«${where}.cuentas» tiene que ser una lista`);
+    for (const a of list ?? []) {
+      need(typeof a?.cuenta === 'string' && /^[A-Za-z0-9_.-]+$/.test(a.cuenta), `«${where}.cuentas»: cada una con «cuenta» (sin @)`);
+      need(a.edicion === undefined || ['es', 'en', 'ambas'].includes(a.edicion), `«${where}.cuentas» (${a.cuenta}): «edicion» es es, en o ambas`);
+    }
+  };
+  cuentas(c.radar.bluesky?.cuentas, 'radar.bluesky');
+  const x = c.radar.x;
+  if (x) {
+    cuentas(x.cuentas, 'radar.x');
+    need(isNumber(x.tope_mensual_usd) && x.tope_mensual_usd >= 0, '«radar.x.tope_mensual_usd» tiene que ser un número (0 = no leer X)');
+    need(isNumber(x.usd_por_post) && x.usd_por_post > 0, '«radar.x.usd_por_post» es lo que X cobra por post leído');
+    need(x.usd_por_usuario === undefined || (isNumber(x.usd_por_usuario) && x.usd_por_usuario >= 0),
+      '«radar.x.usd_por_usuario» tiene que ser un número');
+  }
 
   return c;
 }
