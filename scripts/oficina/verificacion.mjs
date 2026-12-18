@@ -33,13 +33,15 @@ List every factual claim in the draft that a reader could check: figures, dates,
 Judge balance: does the draft give the case against its main thesis real weight, not a token line?
 Judge advice: does it tell the reader what to do with their money (buy, sell, add, avoid, a position size), or claim the publication holds positions? Analysis of who benefits is fine; instructions are not.
 
-Write "nota" and "correcciones" in Spanish, for the editor. veredicto is "pass" only if nothing is unsupported, contradicted or overstated, the case against is real, and there is no personal advice.
+Links to our own articles (listed in <our_linked_articles>) are pointers, not claims: describing one by its title or subject needs no fact. A claim of fact made in the same sentence still does.
+
+Quote each claim in "texto" exactly as it appears in the draft, in English, so the editor can find it. Write "nota" and "correcciones" in Spanish, for the editor. veredicto is "pass" only if nothing is unsupported, contradicted or overstated, the case against is real, and there is no personal advice.
 `.trim();
 
 export const VERIFIER_SCHEMA = obj({
   afirmaciones: arr(
     obj({
-      texto: str('The claim, quoted or closely paraphrased from the draft'),
+      texto: str('The claim, copied word for word from the draft, in English'),
       estado: oneOf(['supported', 'unsupported', 'contradicted', 'overstated', 'labelled_analysis']),
       hechos: arr(str(), 'ids of the facts or calculations that bear on it'),
       nota: str(),
@@ -74,6 +76,19 @@ export function problemsFromVerifier(v, kind) {
   return out;
 }
 
+/** Our published articles the draft links to, so the verifier knows what each link points at. */
+export function linkedArticles(body, articles) {
+  const bySlug = new Map(articles.filter((a) => !a.draft).map((a) => [a.slug, a]));
+  const out = new Map();
+  for (const href of linksIn(body)) {
+    const path = href.replace(SITE_URL, '');
+    if (!path.startsWith('/')) continue;
+    const slug = path.replace(/[#?].*$/, '').replace(/^\/|\/$/g, '');
+    if (bySlug.has(slug)) out.set(slug, bySlug.get(slug));
+  }
+  return [...out.values()];
+}
+
 export async function verificar({ config, budget, plan, ficha, borrador, urls, articles, trackers }) {
   const internalPaths = new Set(['/', ...articles.map((a) => `/${a.slug}/`), '/editorial-policy/', '/about/', '/corrections/']);
   for (const t of trackers) internalPaths.add(`/trackers/${t.slug}/`);
@@ -95,6 +110,7 @@ export async function verificar({ config, budget, plan, ficha, borrador, urls, a
     problemas.push(...(await checkLinksAlive(external)));
   }
 
+  const linked = linkedArticles(borrador.cuerpo, articles);
   const { json, usd } = await ask({
     label: 'Verificación',
     model: config.modelo,
@@ -102,8 +118,11 @@ export async function verificar({ config, budget, plan, ficha, borrador, urls, a
     system: SYSTEM,
     user: [
       `<fact_sheet>\n${JSON.stringify(ficha, null, 1)}\n</fact_sheet>`,
+      linked.length ? `<our_linked_articles>\n${linked.map((a) => `/${a.slug}/ — ${a.title}`).join('\n')}\n</our_linked_articles>` : '',
       `<draft type="${plan.tipo}">\n# ${borrador.titulo}\n\n${borrador.descripcion}\n\n${borrador.cuerpo}\n</draft>`,
-    ].join('\n\n'),
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
     effort: 'high',
     schema: VERIFIER_SCHEMA,
     maxUsd: budget.share('verificacion'),

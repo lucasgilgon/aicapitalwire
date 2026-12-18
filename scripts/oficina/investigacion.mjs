@@ -134,20 +134,26 @@ export function trackerFacts(tracker, { prefix = 't' } = {}) {
   return out;
 }
 
-/** Deterministic change figures, so the writer never has to compute one. */
+/**
+ * Deterministic change figures, so the writer never has to compute one: the
+ * last move, the change on a year, and how far the reading sits from the
+ * series' high and low (first tirada, 18-dic-2026: «1.25 points below the
+ * 2023 high» was right but blocked, because nobody had done the sum).
+ */
 export function trackerCalcs(tracker) {
   const s = tracker?.series ?? [];
   if (s.length < 2) return [];
   const last = s.at(-1);
   const prev = s.at(-2);
-  const d = last.value - prev.value;
+  const unit = tracker.unit;
   const round = (x, n = 2) => Math.round(x * 10 ** n) / 10 ** n;
+  const d = last.value - prev.value;
   const out = [
     {
       id: 'tc1',
       descripcion: `Change in ${tracker.title} between the last two readings`,
       formula: `${last.value} - ${prev.value}`,
-      resultado: `${round(d)} ${tracker.unit}`,
+      resultado: `${round(d)} ${unit}`,
       basado_en: ['t1', 't2'],
     },
   ];
@@ -159,6 +165,40 @@ export function trackerCalcs(tracker) {
       resultado: `${round((d / Math.abs(prev.value)) * 100, 1)}%`,
       basado_en: ['t1', 't2'],
     });
+  }
+  // The same readings trackerFacts lists as t3 (a year ago), t4 (low) and t5 (high).
+  const yearAgo = valueAt(s, new Date(Date.parse(last.date) - 365 * 864e5).toISOString());
+  if (yearAgo && yearAgo !== last) {
+    out.push({
+      id: 'tc3',
+      descripcion: `Change in ${tracker.title} over the year to the latest reading (${yearAgo.date} to ${last.date})`,
+      formula: `${last.value} - ${yearAgo.value}`,
+      resultado: `${round(last.value - yearAgo.value)} ${unit}`,
+      basado_en: ['t1', 't3'],
+    });
+  }
+  if (s.length > 2) {
+    const values = s.map((p) => p.value);
+    const min = s.find((p) => p.value === Math.min(...values));
+    const max = s.find((p) => p.value === Math.max(...values));
+    if (max.value !== last.value) {
+      out.push({
+        id: 'tc4',
+        descripcion: `How far the latest reading is below the series high of ${max.date}`,
+        formula: `${max.value} - ${last.value}`,
+        resultado: `${round(max.value - last.value)} ${unit}`,
+        basado_en: ['t1', 't5'],
+      });
+    }
+    if (min.value !== last.value) {
+      out.push({
+        id: 'tc5',
+        descripcion: `How far the latest reading is above the series low of ${min.date}`,
+        formula: `${last.value} - ${min.value}`,
+        resultado: `${round(last.value - min.value)} ${unit}`,
+        basado_en: ['t1', 't4'],
+      });
+    }
   }
   return out;
 }

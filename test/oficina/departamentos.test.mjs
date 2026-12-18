@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { trackerMoves } from '../../scripts/oficina/lib/fuentes.mjs';
 import { validatePlan } from '../../scripts/oficina/planificacion.mjs';
 import { evidenceOf, keepVerifiable, trackerCalcs, trackerFacts } from '../../scripts/oficina/investigacion.mjs';
+import { linkedArticles } from '../../scripts/oficina/verificacion.mjs';
 import { normaliseTags, siteHeadingId, uniqueSlug, withToc, wrap } from '../../scripts/oficina/seo.mjs';
 import { mayAutopublish, prBody } from '../../scripts/oficina/publicacion.mjs';
 import { insertUpdate, staleness } from '../../scripts/oficina/mantenimiento.mjs';
@@ -108,6 +109,43 @@ test('tracker facts and calculations support a data note', () => {
   const evidence = evidenceOf({ hechos: facts, calculos: calcs, fecha_precios: '' });
   const text = 'Brent fell to $80.1 from $92.5, a 13.4% drop, against $126.69 at its high.';
   assert.deepEqual(unsupportedFigures(text, evidence), []);
+});
+
+test('the first real tirada: distance from the high, change on the year, all with a source', () => {
+  // 18-dic-2026: «1.25 percentage points below the 2023 high» blocked the note because nobody had done the sum.
+  const rates = {
+    slug: 'fed-funds-target',
+    title: 'Federal funds target rate',
+    unit: '% upper limit',
+    source: { name: 'FRED', url: 'https://fred.stlouisfed.org/series/DFEDTARU' },
+    series: [
+      { date: '2021-01-31', value: 0.25 },
+      { date: '2023-07-31', value: 5.5 },
+      { date: '2025-11-30', value: 4 },
+      { date: '2026-11-30', value: 4 },
+      { date: '2026-12-17', value: 4.25 },
+    ],
+  };
+  const facts = trackerFacts(rates);
+  const calcs = trackerCalcs(rates);
+  const byId = Object.fromEntries(calcs.map((c) => [c.id, c]));
+  assert.equal(byId.tc3.resultado, '0.25 % upper limit');
+  assert.equal(byId.tc4.resultado, '1.25 % upper limit');
+  assert.equal(byId.tc5.resultado, '4 % upper limit');
+  const ids = new Set(facts.map((f) => f.id));
+  for (const c of calcs) assert.ok(c.basado_en.every((id) => ids.has(id)), `${c.id} cites facts that exist`);
+  const evidence = evidenceOf({ hechos: facts, calculos: calcs, fecha_precios: '' });
+  const text = 'The upper bound rose 0.25 percentage point to 4.25%, 0.25 point above a year earlier and 1.25 percentage points below the 2023 high of 5.5%.';
+  assert.deepEqual(unsupportedFigures(text, evidence), []);
+});
+
+test('the verifier is told which of our articles the draft links to', () => {
+  const articles = [
+    { slug: 'hormuz-oil-supply-crisis-2026', title: 'The Hormuz Oil Supply Crisis', draft: false },
+    { slug: 'unpublished', title: 'Draft', draft: true },
+  ];
+  const body = 'See [our coverage](/hormuz-oil-supply-crisis-2026/), [again](https://aicapitalwire.com/hormuz-oil-supply-crisis-2026/#x), [draft](/unpublished/) and [FRED](https://fred.stlouisfed.org/).';
+  assert.deepEqual(linkedArticles(body, articles).map((a) => a.slug), ['hormuz-oil-supply-crisis-2026']);
 });
 
 test('slugs are unique, tags keep the archive spelling', () => {

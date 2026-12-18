@@ -14,7 +14,7 @@ Each working day you choose at most one article for the newsroom, from primary-s
 
 Skip routine material: insider forms, routine anti-dumping reviews, procedural notices, holiday closures, minor personnel news, anything with no market consequence. Do not choose a story the site already covered unless the new document changes the picture — then say which article it overlaps (pisa_a). Never choose something that is already waiting for review.
 
-A data note (nota-de-datos) is for one of our trackers moving meaningfully; choose it only when the move itself is the news.
+A data note (nota-de-datos) is for one of our trackers moving meaningfully, and it is written from that tracker's series alone: no web research, no documents. Its angle can only describe what the series shows — the latest reading, the previous one, the change, a year ago, the series high and low. Choose it only when that is the whole story. If the story needs anything else — why it moved, who decided, a vote, a statement, the market reaction, other prices — plan it as news instead: take the primary document behind the move if the Radar found it (a central bank's statement, an agency's release), otherwise the tracker candidate itself, and set the tracker so it is embedded. Research then goes to the web for the rest. A central-bank rate decision is always news.
 An evergreen piece of your own (clave "propio") only when no news candidate is worth it and the archive has a clear gap; not more than one a week (see the recent office work).
 
 It is fine — often right — to publish nothing. Then decision is "skip".

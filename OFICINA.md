@@ -63,7 +63,7 @@ Los lunes, «Oficina · Dirección» deja en el tablero el **informe semanal**: 
 
 ## Autopublicación de notas de datos (nace apagada)
 
-Una **nota de datos** es una pieza corta sobre un tracker que se ha movido; todas sus cifras salen del tracker. Solo ellas pueden publicarse sin tu revisión, y solo si se cumplen las tres cosas:
+Una **nota de datos** es una pieza corta sobre un tracker que se ha movido; todas sus cifras salen del tracker (la lectura, la anterior, el cambio, el cambio en un año y la distancia al máximo y al mínimo de la serie), sin buscar nada en la web. Si la historia necesita algo más —por qué se ha movido, quién lo decidió, cómo reaccionó el mercado— Planificación la trata como noticia, con el tracker incrustado; una decisión de tipos de un banco central siempre es noticia (lo aprendido en la primera tirada en seco, 18-dic-2026: la subida de la Fed salió como nota de datos y quedó bloqueada por quedarse corta). Solo ellas pueden publicarse sin tu revisión, y solo si se cumplen las tres cosas:
 
 1. `autopublicacion.notas_de_datos: true`;
 2. una racha de `autopublicacion.racha_minima` (20) PR de la oficina que fusionaste **sin tocar** (sin commits tuyos en la rama); un PR que editas o cierras sin fusionar reinicia la racha;

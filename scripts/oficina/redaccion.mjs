@@ -60,7 +60,7 @@ function briefFor({ config, plan, ficha, articles, today }) {
     ficha.lagunas.length ? `The research could not establish: ${ficha.lagunas.join('; ')}. Do not fill these gaps; where they matter, say they are unknown.` : '',
     plan.tracker ? `Embed our tracker with [chart:${plan.tracker}].` : 'No tracker to embed: do not use [chart:…].',
     markers.length ? `Price charts you may embed: ${markers.join(', ')}.` : 'No price chart markers for this piece.',
-    `Our articles you may link:\n${linkable}\n${suggested}`,
+    `Our articles you may link:\n${linkable}\n${suggested}\nWhen you link one, describe it by its title or subject ("our earlier coverage of …"); the link is a pointer, so make no new claim of fact in that sentence.`,
     `Existing tags: ${tags}`,
   ]
     .filter(Boolean)
@@ -94,7 +94,7 @@ export async function corregir({ config, budget, plan, ficha, articles, today, b
       briefFor({ config, plan, ficha, articles, today }),
       `<draft>\n# ${borrador.titulo}\n\n${borrador.cuerpo}\n</draft>`,
       `Verification found these problems (the list is in Spanish; the article stays in English):\n${list}\n\n` +
-        'Return the whole corrected article. Fix every problem marked grave: a figure or claim the fact sheet does not support is removed or replaced by one it does; a link that is not a fact-sheet URL or one of our articles is removed. Fix the avisos where you can without padding. Change nothing else.',
+        'Return the whole corrected article. Fix every problem marked grave: a figure or claim the fact sheet does not support is removed or replaced by one it does; a link that is not a fact-sheet URL or one of our articles is removed. Fix the avisos where you can without padding. Do not add a figure, date or claim that is not in the fact sheet (its facts or its calculations): a fix that brings in something new gets the article blocked again. Change nothing else.',
     ].join('\n\n'),
     effort: 'medium',
     schema: DRAFT_SCHEMA,
