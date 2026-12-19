@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Isotype } from '@/components/Logo';
+import MarketTicker from '@/components/MarketTicker';
 import { getArticulos } from '@/lib/articles';
 import { edicion, fechaLarga, navEs } from '@/lib/es';
 import { site } from '@/lib/site';
@@ -61,6 +62,7 @@ export default async function Cabecera() {
           </ul>
         </nav>
       </div>
+      <MarketTicker lang="es" />
     </header>
   );
 }

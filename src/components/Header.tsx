@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Logo from '@/components/Logo';
+import MarketTicker from '@/components/MarketTicker';
 import { getArticles, getArticulos } from '@/lib/articles';
 import { edicion } from '@/lib/es';
 import { nav, site } from '@/lib/site';
@@ -79,6 +80,7 @@ export default async function Header() {
           </ul>
         </nav>
       </div>
+      <MarketTicker />
     </header>
   );
 }
