@@ -133,10 +133,10 @@ export function validateConfig(c) {
 
   // The Spanish edition, the breaking-news watch and the social radar. Each
   // block may be missing (older configs): the defaults below then apply.
-  c.ediciones = { es: false, parte_es: 0.5, ...c.ediciones };
+  c.ediciones = { es: false, parte_es: 0.25, ...c.ediciones };
   need(typeof c.ediciones.es === 'boolean', '«ediciones.es» tiene que ser true o false');
   need(isNumber(c.ediciones.parte_es) && c.ediciones.parte_es >= 0 && c.ediciones.parte_es <= 1,
-    '«ediciones.parte_es» va de 0 a 1 (0,5 = la mitad de los artículos en español)');
+    '«ediciones.parte_es» va de 0 a 1 (0,25 = como mucho uno de cada cuatro artículos en español)');
 
   c.ultima_hora = { activo: false, umbral: 8, max_al_dia: 2, desde: 7, hasta: 23, ...c.ultima_hora };
   const u = c.ultima_hora;
