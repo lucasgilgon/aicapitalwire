@@ -169,6 +169,34 @@
   outline-offset: var(--focus-offset);
 }
 
+/*
+ * The numbers behind an official-data chart, folded under it: every value
+ * stays readable without the line, and the table does not lengthen the piece
+ * for readers who only want the picture.
+ */
+.article > details.datos {
+  max-width: none;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+}
+
+.article details.datos summary {
+  cursor: pointer;
+  color: var(--a-muted);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  text-decoration-color: var(--a-accent);
+}
+
+.article details.datos summary:hover,
+.article details.datos summary:focus-visible {
+  color: var(--a-heading);
+}
+
+.article details.datos[open] summary {
+  margin-bottom: 0.75em;
+}
+
 
 .article table {
   width: 100%;
@@ -237,6 +265,260 @@
 
 .takeaways ul {
   margin: 0;
+}
+
+/* Update note: added on top of an older piece when we publish newer reporting */
+
+.update-note {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--a-rule);
+  border-left: 3px solid var(--a-accent);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+}
+
+.update-note p {
+  margin: 0;
+}
+
+/* Analysis visual ----------------------------------------------------- */
+
+/*
+ * The one table, bar list, relations map or timeline the analysis step wrote
+ * for a piece (src/lib/embeds.ts, embedVisuales). Every row carries its date
+ * and source link; bars sit on top of the written figure, one hue, anchored
+ * at the left, with a rounded data end. On a phone the table rows stack so
+ * nothing needs a sideways scroll to read.
+ */
+.article > figure.visual {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+}
+
+.article figure.visual figcaption .eyebrow {
+  margin: 0 0 0.5em;
+}
+
+.article .visual-unknown {
+  color: var(--a-muted);
+  font-style: italic;
+}
+
+.article .visual-tabla th[scope='row'] {
+  font-weight: 600;
+  text-align: left;
+}
+
+.article .visual-valor {
+  min-width: 9rem;
+}
+
+.article .visual-con-barras .visual-valor {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.article .visual-barra {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: calc(var(--w) * 0.6);
+  max-width: 60%;
+  height: 0.625rem;
+  background: var(--a-accent);
+  border-radius: 0 4px 4px 0;
+}
+
+.article .visual-cifra {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--a-heading);
+}
+
+.article .visual-relaciones,
+.article .visual-relaciones ul,
+.article .visual-cronologia {
+  list-style: none;
+  padding-left: 0;
+}
+
+.article .visual-relaciones > li + li {
+  margin-top: 1rem;
+}
+
+.article .visual-origen {
+  margin: 0 0 0.25rem;
+  font-weight: 600;
+  color: var(--a-heading);
+}
+
+.article .visual-relaciones ul > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  padding: 0.4rem 0 0.4rem 0.75rem;
+  border-left: 2px solid var(--a-rule);
+}
+
+.article .visual-detalle {
+  color: var(--a-muted);
+}
+
+.article .visual-estado {
+  padding: 0 0.35em;
+  border: 1px solid var(--a-rule);
+  border-radius: 3px;
+  color: var(--a-heading);
+}
+
+.article .visual-estado-inferencia {
+  border-style: dashed;
+}
+
+.article .visual-cronologia > li {
+  position: relative;
+  padding: 0 0 0.9rem 1.25rem;
+  border-left: 2px solid var(--a-rule);
+}
+
+.article .visual-cronologia > li::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 0.35em;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--a-accent);
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.article .visual-cronologia p {
+  margin: 0.15rem 0 0;
+}
+
+.article .visual-cronologia time {
+  font-variant-numeric: tabular-nums;
+  color: var(--a-muted);
+}
+
+.article figure.visual[data-sintetico] {
+  outline: 2px dashed var(--a-bad);
+  outline-offset: 0.5rem;
+}
+
+@media (max-width: 40rem) {
+  .article .visual-tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .article .visual-tabla,
+  .article .visual-tabla tbody,
+  .article .visual-tabla tr,
+  .article .visual-tabla th,
+  .article .visual-tabla td {
+    display: block;
+    width: 100%;
+  }
+
+  .article .visual-tabla tr {
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--a-rule);
+  }
+
+  .article .visual-tabla td,
+  .article .visual-tabla th {
+    padding: 0.1rem 0;
+    border: 0;
+  }
+
+  .article .visual-tabla td[data-label]::before {
+    content: attr(data-label) ': ';
+    color: var(--a-muted);
+  }
+}
+
+/* Infrastructure project card ----------------------------------------- */
+
+/*
+ * `[infra:id]`: one project of the AI-infrastructure tracker inside an
+ * article (src/lib/embed-infra.ts), read from the same file as the tracker
+ * page and ACW Terminal. Two columns of fields on wide screens, one on a phone.
+ */
+.article > figure.infra-embed {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--a-rule);
+  border-radius: 4px;
+}
+
+.article .infra-embed .eyebrow {
+  margin: 0;
+}
+
+.article .infra-embed .infra-title {
+  margin: 0.2rem 0 0.75rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--a-heading);
+}
+
+.article .infra-embed dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem 1.5rem;
+  margin: 0;
+}
+
+.article .infra-embed dt,
+.article .infra-embed .infra-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--a-muted);
+}
+
+.article .infra-embed dd {
+  margin: 0.1rem 0 0;
+  overflow-wrap: anywhere;
+  color: var(--a-heading);
+}
+
+.article .infra-embed .infra-src {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--a-muted);
+}
+
+.article .infra-embed .infra-changed {
+  font-size: 0.75rem;
+  color: var(--a-muted);
+}
+
+.article .infra-embed .infra-label {
+  margin: 1rem 0 0.25rem;
+}
+
+.article .infra-embed .infra-rel {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.article figure.infra-embed[data-sintetico] {
+  outline: 2px dashed var(--a-bad);
+  outline-offset: 0.5rem;
+}
+
+@media (max-width: 40rem) {
+  .article .infra-embed dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Single big number ---------------------------------------------------- */

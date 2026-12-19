@@ -1,10 +1,13 @@
 import Link from 'next/link';
 import Logo from '@/components/Logo';
 import { author, categories, legalNav, site, studio } from '@/lib/site';
+import { getInfra } from '@/lib/infra';
 
 const linkClass = 'inline-block py-1 hover:text-ink hover:underline';
 
-export default function Footer() {
+export default async function Footer() {
+  // The AI-infrastructure tracker is linked once it holds a verified project.
+  const infra = (await getInfra()).proyectos.length > 0;
   return (
     <footer className="mt-20 border-t-2 border-rule-strong bg-paper-2">
       <div className="mx-auto max-w-page px-5 py-12">
@@ -29,6 +32,13 @@ export default function Footer() {
                   Trackers
                 </Link>
               </li>
+              {infra && (
+                <li>
+                  <Link href="/ai-infrastructure" className={linkClass}>
+                    AI infrastructure
+                  </Link>
+                </li>
+              )}
               <li>
                 <Link href="/archive" className={linkClass}>
                   Archive

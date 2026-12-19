@@ -1,0 +1,316 @@
+{
+  "_lee_esto": "Registro de empresas del tracker de infraestructura de IA, del análisis y de las fichas. Lo genera scripts/oficina/infra-entidades.mjs: el ticker y el CIK salen de la lista de la SEC; el nombre, el papel (tipo) y el país son nuestros. Los ids no cambian nunca: otros ficheros los usan.",
+  "fuente": {
+    "nombre": "SEC company_tickers.json",
+    "url": "https://www.sec.gov/files/company_tickers.json",
+    "consultado": "2026-12-19"
+  },
+  "entidades": [
+    {
+      "id": "microsoft",
+      "nombre": "Microsoft",
+      "ticker": "MSFT",
+      "cik": "0000789019",
+      "tipo": "nube",
+      "pais": "US",
+      "cotiza": true
+    },
+    {
+      "id": "alphabet",
+      "nombre": "Alphabet (Google)",
+      "ticker": "GOOGL",
+      "cik": "0001652044",
+      "tipo": "nube",
+      "pais": "US",
+      "cotiza": true
+    },
+    {
+      "id": "amazon",
+      "nombre": "Amazon (AWS)",
+      "ticker": "AMZN",
+      "cik": "0001018724",
+      "tipo": "nube",
+      "pais": "US",
+      "cotiza": true
+    },
+    {
+      "id": "meta",
+      "nombre": "Meta Platforms",
+      "ticker": "META",
+      "cik": "0001326801",
+      "tipo": "operador",
+      "pais": "US",
+      "cotiza": true
+    },
+    {
+      "id": "oracle",
+      "nombre": "Oracle",
+      "ticker": "ORCL",
+      "cik": "0001341439",
+      "tipo": "nube",
+      "pais": "US",
+      "cotiza": true
+    },
+    {
+      "id": "coreweave",
+      "nombre": "CoreWeave",
+      "ticker": "CRWV",
+      "cik": "0001769628",
+      "tipo": "nube",
+      "pais": "US",
+      "cotiza": true
+    },
+    {
+      "id": "nebius",
+      "nombre": "Nebius Group",
+      "ticker": "NBIS",
+      "cik": "0001513845",
+      "tipo": "nube",
+      "pais": "NL",
+      "cotiza": true
+    },
+    {
+      "id": "equinix",
+      "nombre": "Equinix",
+      "ticker": "EQIX",
+      "cik": "0001101239",
+      "tipo": "operador",
+      "pais": "US",
+      "cotiza": true
+    },
+    {
+      "id": "digital-realty",
+      "nombre": "Digital Realty",
+      "ticker": "DLR",
+      "cik": "0001297996",
+      "tipo": "operador",
+      "pais": "US",
+      "cotiza": true
+    },
+    {
+      "id": "nvidia",
+      "nombre": "Nvidia",
+      "ticker": "NVDA",
+      "cik": "0001045810",
+      "tipo": "chips",
+      "pais": "US",
+      "cotiza": true
+    },
+    {
+      "id": "amd",
+      "nombre": "AMD",
+      "ticker": "AMD",
+      "cik": "0000002488",
+      "tipo": "chips",
+      "pais": "US",
+      "cotiza": true
+    },
+    {
+      "id": "broadcom",
+      "nombre": "Broadcom",
+      "ticker": "AVGO",
+      "cik": "0001730168",
+      "tipo": "chips",
+      "pais": "US",
+      "cotiza": true
+    },
+    {
+      "id": "tsmc",
+      "nombre": "TSMC",
+      "ticker": "TSM",
+      "cik": "0001046179",
+      "tipo": "chips",
+      "pais": "TW",
+      "cotiza": true
+    },
+    {
+      "id": "micron",
+      "nombre": "Micron Technology",
+      "ticker": "MU",
+      "cik": "0000723125",
+      "tipo": "chips",
+      "pais": "US",
+      "cotiza": true
+    },
+    {
+      "id": "intel",
+      "nombre": "Intel",
+      "ticker": "INTC",
+      "cik": "0000050863",
+      "tipo": "chips",
+      "pais": "US",
+      "cotiza": true
+    },
+    {
+      "id": "asml",
+      "nombre": "ASML",
+      "ticker": "ASML",
+      "cik": "0000937966",
+      "tipo": "equipos",
+      "pais": "NL",
+      "cotiza": true
+    },
+    {
+      "id": "vertiv",
+      "nombre": "Vertiv",
+      "ticker": "VRT",
+      "cik": "0001674101",
+      "tipo": "equipos",
+      "pais": "US",
+      "cotiza": true
+    },
+    {
+      "id": "eaton",
+      "nombre": "Eaton",
+      "ticker": "ETN",
+      "cik": "0001551182",
+      "tipo": "equipos",
+      "pais": "IE",
+      "cotiza": true
+    },
+    {
+      "id": "ge-vernova",
+      "nombre": "GE Vernova",
+      "ticker": "GEV",
+      "cik": "0001996810",
+      "tipo": "equipos",
+      "pais": "US",
+      "cotiza": true
+    },
+    {
+      "id": "constellation",
+      "nombre": "Constellation Energy",
+      "ticker": "CEG",
+      "cik": "0001868275",
+      "tipo": "energia",
+      "pais": "US",
+      "cotiza": true
+    },
+    {
+      "id": "vistra",
+      "nombre": "Vistra",
+      "ticker": "VST",
+      "cik": "0001692819",
+      "tipo": "energia",
+      "pais": "US",
+      "cotiza": true
+    },
+    {
+      "id": "nextera",
+      "nombre": "NextEra Energy",
+      "ticker": "NEE",
+      "cik": "0000753308",
+      "tipo": "energia",
+      "pais": "US",
+      "cotiza": true
+    },
+    {
+      "id": "entergy",
+      "nombre": "Entergy",
+      "ticker": "ETR",
+      "cik": "0000065984",
+      "tipo": "energia",
+      "pais": "US",
+      "cotiza": true
+    },
+    {
+      "id": "talen",
+      "nombre": "Talen Energy",
+      "ticker": "TLN",
+      "cik": "0001622536",
+      "tipo": "energia",
+      "pais": "US",
+      "cotiza": true
+    },
+    {
+      "id": "blackstone",
+      "nombre": "Blackstone",
+      "ticker": "BX",
+      "cik": "0001393818",
+      "tipo": "financiador",
+      "pais": "US",
+      "cotiza": true
+    },
+    {
+      "id": "kkr",
+      "nombre": "KKR",
+      "ticker": "KKR",
+      "cik": "0001404912",
+      "tipo": "financiador",
+      "pais": "US",
+      "cotiza": true
+    },
+    {
+      "id": "blue-owl",
+      "nombre": "Blue Owl Capital",
+      "ticker": "OWL",
+      "cik": "0001823945",
+      "tipo": "financiador",
+      "pais": "US",
+      "cotiza": true
+    },
+    {
+      "id": "brookfield",
+      "nombre": "Brookfield Asset Management",
+      "ticker": "BAM",
+      "cik": "0001937926",
+      "tipo": "financiador",
+      "pais": "CA",
+      "cotiza": true
+    },
+    {
+      "id": "apollo",
+      "nombre": "Apollo Global Management",
+      "ticker": "APO",
+      "cik": "0001858681",
+      "tipo": "financiador",
+      "pais": "US",
+      "cotiza": true
+    },
+    {
+      "id": "softbank",
+      "nombre": "SoftBank Group",
+      "ticker": null,
+      "cik": null,
+      "tipo": "financiador",
+      "pais": "JP",
+      "cotiza": false
+    },
+    {
+      "id": "openai",
+      "nombre": "OpenAI",
+      "ticker": null,
+      "cik": null,
+      "tipo": "laboratorio",
+      "pais": "US",
+      "cotiza": false
+    },
+    {
+      "id": "anthropic",
+      "nombre": "Anthropic",
+      "ticker": null,
+      "cik": null,
+      "tipo": "laboratorio",
+      "pais": "US",
+      "cotiza": false
+    },
+    {
+      "id": "xai",
+      "nombre": "xAI",
+      "ticker": null,
+      "cik": null,
+      "tipo": "laboratorio",
+      "pais": "US",
+      "cotiza": false
+    },
+    {
+      "id": "crusoe",
+      "nombre": "Crusoe",
+      "ticker": null,
+      "cik": null,
+      "tipo": "construccion",
+      "pais": "US",
+      "cotiza": false
+    }
+  ]
+}

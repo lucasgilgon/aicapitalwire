@@ -2,6 +2,15 @@
   "_lee_esto": "Interruptores de la oficina editorial. Qué hace cada campo: OFICINA.md, sección «Los interruptores». Lo de pago nace a 0: sin tope mensual no se gasta nada.",
   "pausa": false,
   "modelo": "claude-opus-5-5",
+  "modelos": {
+    "_lee_esto": "Modelo por paso. Investigación y Redacción usan «modelo» (el mejor); los pasos que deciden, comprueban o resumen pueden ir con uno más barato. Un paso que no aparece aquí usa «modelo».",
+    "planificacion": "claude-sonnet-5-5",
+    "analisis": "claude-sonnet-5-5",
+    "verificacion": "claude-sonnet-5-5",
+    "correccion": "claude-sonnet-5-5",
+    "distribucion": "claude-sonnet-5-5",
+    "mantenimiento": "claude-sonnet-5-5"
+  },
   "revisor": "lucasgilgon",
   "gasto": {
     "tope_mensual_usd": 20,
@@ -10,7 +19,9 @@
   "departamentos": {
     "radar": true,
     "planificacion": true,
+    "mesa": true,
     "investigacion": true,
+    "analisis": true,
     "redaccion": true,
     "verificacion": true,
     "seo": true,
@@ -33,8 +44,17 @@
     "desde": 7,
     "hasta": 23
   },
+  "planificacion": {
+    "_lee_esto": "La planificación puntúa la mejor historia del día de 1 a 5 en encaje, novedad, valor para el lector, calidad de la evidencia y potencial de seguimiento (25 como mucho). Por debajo de «umbral» no se escribe: «sin historia» es una respuesta válida. Tus encargos no pasan por el umbral. «insignia_semanal»: una investigación insignia a la semana como mucho (quién financia y construye la infraestructura de IA), si hay evidencia y presupuesto.",
+    "umbral": 13,
+    "insignia_semanal": true
+  },
+  "mesa": {
+    "_lee_esto": "La Mesa de evidencias abre el documento primario antes de encargar la pieza y busca en él la afirmación del titular. Sin ese documento la historia espera («pendiente»). «agencias_en_ultima_hora»: true deja que en última hora valga la nota de una agencia (Reuters, AP, EFE, Europa Press, AFP) mientras no sale el documento del emisor; el PR lo dice.",
+    "agencias_en_ultima_hora": false
+  },
   "redaccion": {
-    "dias": [1, 2, 3, 4, 5],
+    "dias": [0, 1, 2, 3, 4, 5, 6],
     "max_prs_abiertos": 3,
     "rondas_de_correccion": 2,
     "comprobar_enlaces": true
@@ -143,6 +163,22 @@
   "distribucion": {
     "utm_campaign": "oficina",
     "indexnow": true,
-    "indexnow_clave": "3cec4450d5cebe086468d5013c260393"
+    "indexnow_clave": "3cec4450d5cebe086468d5013c260393",
+    "redes": {
+      "_lee_esto": "Bluesky y Telegram: con «envio» en «manual» (lo normal) la oficina deja el post y el mensaje en el issue «Para redes» y no envía nada hasta que pones en ese issue la etiqueta oficina:enviar; envía lo que diga el issue entonces, una vez. Con «automatico» los publica sola al fusionar, cuando la página ya responde. Cada edición puede tener su cuenta (o la misma para las dos). Bluesky: «handle» sin @ y, en GitHub, un secreto con una contraseña de aplicación (Ajustes → Privacidad y seguridad → Contraseñas de aplicación), nunca la de la cuenta. Telegram: un bot de @BotFather como administrador del canal, su token en el secreto TELEGRAM_BOT_TOKEN y el canal como @nombre. Vacío = esa red no publica esa edición.",
+      "envio": "manual",
+      "bluesky": {
+        "activo": true,
+        "cuentas": {
+          "en": { "handle": "", "secreto": "BLUESKY_APP_PASSWORD" },
+          "es": { "handle": "", "secreto": "BLUESKY_APP_PASSWORD_ES" }
+        }
+      },
+      "telegram": {
+        "activo": true,
+        "secreto": "TELEGRAM_BOT_TOKEN",
+        "canales": { "en": "", "es": "" }
+      }
+    }
   }
 }

@@ -1,0 +1,974 @@
+{
+ "_lee_esto": "Primeros proyectos del tracker (19-dic-2026). Cada dato con el documento del emisor y el pasaje que lo dice; scripts/oficina/infra-semilla.mjs abre cada documento y solo deja entrar lo que encuentra. Lo que ningún documento dice se queda en desconocido.",
+ "proyectos": [
+  {
+   "id": "stargate-abilene",
+   "nombre": "Stargate I, Abilene (Texas)",
+   "datos": [
+    {
+     "campo": "operador",
+     "valor": "oracle",
+     "nota": "opera la nube de Oracle (OCI) para OpenAI; Crusoe es dueña de los edificios",
+     "nota_en": "runs Oracle Cloud Infrastructure for OpenAI; Crusoe owns the buildings",
+     "fuente": {
+      "url": "https://openai.com/index/five-new-stargate-sites/",
+      "emisor": "OpenAI",
+      "fecha": "2025-09-23",
+      "pasaje": "The new Stargate sites being developed by Oracle will join the flagship Stargate campus in Abilene, Texas, which is already up and running on Oracle Cloud Infrastructure (OCI) and continues to progress rapidly."
+     }
+    },
+    {
+     "campo": "ubicacion",
+     "valor": "Lancium Clean Campus, a las afueras de Abilene, Texas",
+     "valor_en": "Lancium Clean Campus, outside Abilene, Texas",
+     "pais": "US",
+     "fuente": {
+      "url": "https://www.crusoe.ai/resources/newsroom/crusoe-200mw-ai-data-center",
+      "emisor": "Crusoe",
+      "fecha": "2024-07-18",
+      "pasaje": "Crusoe Technologies LLC (“Crusoe”) announced today that it is building a 200 MW data center at the Lancium Clean Campus outside Abilene, Texas."
+     }
+    },
+    {
+     "campo": "potencia_mw",
+     "valor": 1200,
+     "nota": "ocho edificios, fases 1 y 2",
+     "nota_en": "eight buildings, phases 1 and 2",
+     "fuente": {
+      "url": "https://www.crusoe.ai/resources/newsroom/crusoe-expands-ai-data-center-campus-in-abilene-to-1-2-gigawatts",
+      "emisor": "Crusoe",
+      "fecha": "2025-03-18",
+      "pasaje": "The second phase of construction, expected to be completed in mid-2026, includes six additional buildings, bringing the total facility to eight buildings, approximately 4 million square feet, and a total power capacity of 1.2 gigawatts (GW)."
+     }
+    },
+    {
+     "campo": "inversion",
+     "valor": 15000000000.0,
+     "moneda": "USD",
+     "tipo": "financiacion",
+     "nota": "joint venture que financia el campus, no gasto ejecutado",
+     "nota_en": "the joint venture funding the campus, not spend",
+     "fuente": {
+      "url": "https://www.crusoe.ai/resources/newsroom/crusoe-blue-owl-capital-and-primary-digital-infrastructure-enter-joint-venture",
+      "emisor": "Crusoe, Blue Owl Capital and Primary Digital Infrastructure",
+      "fecha": "2025-05-21",
+      "pasaje": "announced today the second phase of a $15 billion joint-venture to fund the 1.2 gigawatt AI data center in Abilene, Texas."
+     }
+    },
+    {
+     "campo": "financiacion",
+     "valor": "Joint venture: Crusoe con fondos de Blue Owl (Real Assets) y Primary Digital Infrastructure patrocinan los seis edificios de la fase 2",
+     "valor_en": "Joint venture: Crusoe with Blue Owl Real Assets funds and Primary Digital Infrastructure sponsor the six phase-2 buildings",
+     "fuente": {
+      "url": "https://www.crusoe.ai/resources/newsroom/crusoe-blue-owl-capital-and-primary-digital-infrastructure-enter-joint-venture",
+      "emisor": "Crusoe, Blue Owl Capital and Primary Digital Infrastructure",
+      "fecha": "2025-05-21",
+      "pasaje": "Under the terms of the joint venture, Crusoe in combination with funds managed by Blue Owl’s Real Assets platform along with Primary Digital Infrastructure will jointly sponsor the construction of six new buildings, which will bring the center to eight buildings upon completion."
+     }
+    },
+    {
+     "campo": "estado",
+     "valor": "operativo",
+     "nota": "la primera fase",
+     "nota_en": "the first phase",
+     "fuente": {
+      "url": "https://www.crusoe.ai/resources/newsroom/crusoe-announces-flagship-abilene-data-center-is-live",
+      "emisor": "Crusoe",
+      "fecha": "2025-09-30",
+      "pasaje": "today announced that the first phase of Stargate’s flagship data center campus in Abilene, Texas, is now up and running on Oracle Cloud Infrastructure (OCI) and continues to progress rapidly."
+     }
+    },
+    {
+     "campo": "estado",
+     "valor": "operativo",
+     "nota": "Oracle da el campus por terminado",
+     "nota_en": "Oracle reports the campus completed",
+     "fuente": {
+      "url": "https://www.oracle.com/news/announcement/q2fy27-earnings-release-2026-12-14/",
+      "emisor": "Oracle",
+      "fecha": "2026-12-14",
+      "pasaje": "Oracle is also today announcing the completion of its gigawatt-scale AI datacenter campus in Abilene, Texas, a major milestone in its cloud infrastructure growth plan. Early delivery of cloud capacity to customers, including Abilene, contributed to this quarter’s rapid cloud revenue growth."
+     }
+    },
+    {
+     "campo": "fecha_anuncio",
+     "valor": "2024-07-18",
+     "nota": "primer anuncio de Crusoe (200 MW)",
+     "nota_en": "Crusoe's first announcement (200 MW)",
+     "fuente": {
+      "url": "https://www.crusoe.ai/resources/newsroom/crusoe-200mw-ai-data-center",
+      "emisor": "Crusoe",
+      "fecha": "2024-07-18",
+      "pasaje": "SAN FRANCISCO, CA / Abilene, TX / July 18, 2024 / -- Crusoe Technologies LLC (“Crusoe”) announced today that it is building a 200 MW data center at the Lancium Clean Campus outside Abilene, Texas."
+     }
+    },
+    {
+     "campo": "operacion_prevista",
+     "valor": "2026",
+     "nota": "mediados de 2026, la fase 2 con energía",
+     "nota_en": "mid-2026, phase 2 energized",
+     "fuente": {
+      "url": "https://www.crusoe.ai/resources/newsroom/crusoe-blue-owl-capital-and-primary-digital-infrastructure-enter-joint-venture",
+      "emisor": "Crusoe, Blue Owl Capital and Primary Digital Infrastructure",
+      "fecha": "2025-05-21",
+      "pasaje": "Construction of the second phase, consisting of the six additional buildings and a total of 1.2 gigawatts, began in March 2025 and is expected to be energized in mid-2026"
+     }
+    },
+    {
+     "campo": "operacion_prevista",
+     "valor": "2026",
+     "nota": "finales de 2026, fase 2 terminada",
+     "nota_en": "end of 2026, phase 2 completed",
+     "fuente": {
+      "url": "https://www.crusoe.ai/resources/newsroom/crusoe-announces-new-900-mw-ai-factory-campus-in-abilene-texas-to-support-microsoft-ai-infrastructure",
+      "emisor": "Crusoe",
+      "fecha": "2026-03-27",
+      "pasaje": "The second phase, which added six additional buildings to bring total campus capacity to 1.2 GW, is expected to reach completion by the end of 2026."
+     }
+    }
+   ],
+   "relacionadas": [
+    {
+     "entidad": "crusoe",
+     "nombre": "Crusoe",
+     "rol": "construye",
+     "estado": "inferencia",
+     "fecha": "2024-07-18",
+     "nota": "promotora y dueña según su comunicado",
+     "nota_en": "developer and owner, per its release",
+     "fuente": {
+      "url": "https://www.crusoe.ai/resources/newsroom/crusoe-200mw-ai-data-center",
+      "emisor": "Crusoe",
+      "fecha": "2024-07-18",
+      "pasaje": "With its deep commitment to scaling AI infrastructure in a climate-aligned way, Crusoe will own and develop the data center."
+     }
+    },
+    {
+     "entidad": "blue-owl",
+     "nombre": "Blue Owl Capital",
+     "rol": "financia",
+     "estado": "contrato_firmado",
+     "fecha": "2025-05-21",
+     "fuente": {
+      "url": "https://www.crusoe.ai/resources/newsroom/crusoe-blue-owl-capital-and-primary-digital-infrastructure-enter-joint-venture",
+      "emisor": "Crusoe, Blue Owl Capital and Primary Digital Infrastructure",
+      "fecha": "2025-05-21",
+      "pasaje": "Under the terms of the joint venture, Crusoe in combination with funds managed by Blue Owl’s Real Assets platform along with Primary Digital Infrastructure will jointly sponsor the construction of six new buildings, which will bring the center to eight buildings upon completion."
+     }
+    },
+    {
+     "entidad": null,
+     "nombre": "Primary Digital Infrastructure",
+     "rol": "financia",
+     "estado": "contrato_firmado",
+     "fecha": "2025-05-21",
+     "fuente": {
+      "url": "https://www.crusoe.ai/resources/newsroom/crusoe-blue-owl-capital-and-primary-digital-infrastructure-enter-joint-venture",
+      "emisor": "Crusoe, Blue Owl Capital and Primary Digital Infrastructure",
+      "fecha": "2025-05-21",
+      "pasaje": "Under the terms of the joint venture, Crusoe in combination with funds managed by Blue Owl’s Real Assets platform along with Primary Digital Infrastructure will jointly sponsor the construction of six new buildings, which will bring the center to eight buildings upon completion."
+     }
+    },
+    {
+     "entidad": null,
+     "nombre": "Lancium",
+     "rol": "suministra_energia",
+     "estado": "inferencia",
+     "fecha": "2025-03-18",
+     "nota": "conexión a la red de 1,2 GW y plan energético",
+     "nota_en": "1.2 GW grid interconnection and power plan",
+     "fuente": {
+      "url": "https://www.crusoe.ai/resources/newsroom/crusoe-expands-ai-data-center-campus-in-abilene-to-1-2-gigawatts",
+      "emisor": "Crusoe",
+      "fecha": "2025-03-18",
+      "pasaje": "In addition to the 1.2 GW grid interconnection, Lancium’s power plan for the site includes large-scale behind-the-meter battery storage and solar resources, which serve to ensure grid reliability, and economic and carbon optimization."
+     }
+    },
+    {
+     "entidad": "openai",
+     "nombre": "OpenAI",
+     "rol": "cliente",
+     "estado": "inferencia",
+     "fecha": "2026-04-29",
+     "fuente": {
+      "url": "https://openai.com/index/building-the-compute-infrastructure-for-the-intelligence-age/",
+      "emisor": "OpenAI",
+      "fecha": "2026-04-29",
+      "pasaje": "Our latest and smartest model yet, GPT‑5.5, was trained at our flagship Stargate site in Abilene, Texas. The site operates on Oracle Cloud Infrastructure and runs NVIDIA GB200 systems."
+     }
+    },
+    {
+     "entidad": "nvidia",
+     "nombre": "NVIDIA",
+     "rol": "suministra_chips",
+     "estado": "inferencia",
+     "fecha": "2025-09-30",
+     "nota": "racks GB200 desde junio de 2025",
+     "nota_en": "GB200 racks from June 2025",
+     "fuente": {
+      "url": "https://www.crusoe.ai/resources/newsroom/crusoe-announces-flagship-abilene-data-center-is-live",
+      "emisor": "Crusoe",
+      "fecha": "2025-09-30",
+      "pasaje": "Oracle began delivering the first NVIDIA GB200 racks in June 2025, and the campus has already begun running early training and inference workloads to advance next-generation AI research."
+     }
+    }
+   ]
+  },
+  {
+   "id": "meta-hyperion-louisiana",
+   "nombre": "Meta Hyperion, Richland Parish (Louisiana)",
+   "datos": [
+    {
+     "campo": "operador",
+     "valor": "meta",
+     "nota": "gestiona obra y propiedad; el campus es de una joint venture con Blue Owl",
+     "nota_en": "manages construction and property; a joint venture with Blue Owl owns the campus",
+     "fuente": {
+      "url": "https://about.fb.com/news/2025/10/meta-blue-owl-capital-develop-hyperion-data-center/",
+      "emisor": "Meta Platforms",
+      "fecha": "2025-10-21",
+      "pasaje": "On October 21, 2025, Meta and funds managed by Blue Owl Capital entered into a joint venture agreement which will develop and own the Hyperion data center campus. Meta will provide construction management and property management services for the project."
+     }
+    },
+    {
+     "campo": "ubicacion",
+     "valor": "Richland Parish, Luisiana",
+     "valor_en": "Richland Parish, Louisiana",
+     "pais": "US",
+     "fuente": {
+      "url": "https://about.fb.com/news/2025/10/meta-blue-owl-capital-develop-hyperion-data-center/",
+      "emisor": "Meta Platforms",
+      "fecha": "2025-10-21",
+      "pasaje": "Meta announces joint venture with funds managed by Blue Owl Capital to finance the development and conduct the operations of the Hyperion data center campus in Richland Parish, Louisiana"
+     }
+    },
+    {
+     "campo": "potencia_mw",
+     "valor": 5000,
+     "nota": "capacidad de cómputo tras la ampliación",
+     "nota_en": "compute capacity after the expansion",
+     "fuente": {
+      "url": "https://about.fb.com/news/2026/07/teachers-local-businesses-win-as-meta-expands-louisiana-data-center/",
+      "emisor": "Meta Platforms",
+      "fecha": "2026-07-13",
+      "pasaje": "Meta is expanding its Richland Parish, Louisiana data center to 5GW of compute capacity"
+     }
+    },
+    {
+     "campo": "inversion",
+     "valor": 10000000000.0,
+     "moneda": "USD",
+     "tipo": "anuncio",
+     "fuente": {
+      "url": "https://gov.louisiana.gov/news/4697",
+      "emisor": "Office of the Governor of Louisiana",
+      "fecha": "2024-12-04",
+      "pasaje": "Today, Governor Landry joined Secretary of LED Susan Bourgeois in announcing Facebook and Instagram parent company, Meta, will build a massive $10 billion artificial intelligence data center in northeast Louisiana"
+     }
+    },
+    {
+     "campo": "inversion",
+     "valor": 50000000000.0,
+     "moneda": "USD",
+     "tipo": "anuncio",
+     "minimo": true,
+     "nota": "en la región, con la ampliación",
+     "nota_en": "in the region, with the expansion",
+     "fuente": {
+      "url": "https://about.fb.com/news/2026/07/teachers-local-businesses-win-as-meta-expands-louisiana-data-center/",
+      "emisor": "Meta Platforms",
+      "fecha": "2026-07-13",
+      "pasaje": "The data center expansion is an investment of more than $50 billion in the Richland Parish region"
+     }
+    },
+    {
+     "campo": "financiacion",
+     "valor": "Joint venture: fondos de Blue Owl (80 %) y Meta (20 %) financian a prorrata unos 27.000 M$ de costes de desarrollo; Meta arrienda todo el campus",
+     "valor_en": "Joint venture: Blue Owl funds (80%) and Meta (20%) fund pro rata about $27bn of development costs; Meta leases the whole campus",
+     "fuente": {
+      "url": "https://about.fb.com/news/2025/10/meta-blue-owl-capital-develop-hyperion-data-center/",
+      "emisor": "Meta Platforms",
+      "fecha": "2025-10-21",
+      "pasaje": "Funds managed by Blue Owl Capital will own an 80% interest in the joint venture, while Meta will retain the remaining 20% ownership. The parties have committed to fund their respective pro rata share of the approximately $27 billion in total development costs"
+     }
+    },
+    {
+     "campo": "estado",
+     "valor": "en_construccion",
+     "fuente": {
+      "url": "https://about.fb.com/news/2025/12/metas-richland-parish-data-center-supports-louisiana-economy-875-million-in-contracts/",
+      "emisor": "Meta Platforms",
+      "fecha": "2025-12-19",
+      "pasaje": "As we continue building Hyperion over the next several years, local workers can learn about skilled trade opportunities at RichlandParishDataCenter.com"
+     }
+    },
+    {
+     "campo": "fecha_anuncio",
+     "valor": "2024-12-04",
+     "fuente": {
+      "url": "https://gov.louisiana.gov/news/4697",
+      "emisor": "Office of the Governor of Louisiana",
+      "fecha": "2024-12-04",
+      "pasaje": "Today, Governor Landry joined Secretary of LED Susan Bourgeois in announcing Facebook and Instagram parent company, Meta, will build a massive $10 billion artificial intelligence data center in northeast Louisiana"
+     }
+    }
+   ],
+   "relacionadas": [
+    {
+     "entidad": "blue-owl",
+     "nombre": "Blue Owl Capital",
+     "rol": "financia",
+     "estado": "contrato_firmado",
+     "fecha": "2025-10-21",
+     "nota": "80 % de la joint venture",
+     "nota_en": "80% of the joint venture",
+     "fuente": {
+      "url": "https://about.fb.com/news/2025/10/meta-blue-owl-capital-develop-hyperion-data-center/",
+      "emisor": "Meta Platforms",
+      "fecha": "2025-10-21",
+      "pasaje": "On October 21, 2025, Meta and funds managed by Blue Owl Capital entered into a joint venture agreement which will develop and own the Hyperion data center campus."
+     }
+    },
+    {
+     "entidad": "meta",
+     "nombre": "Meta",
+     "rol": "arrienda",
+     "estado": "contrato_firmado",
+     "fecha": "2025-10-21",
+     "nota": "arrendamientos operativos de todo el campus",
+     "nota_en": "operating leases on the whole campus",
+     "fuente": {
+      "url": "https://about.fb.com/news/2025/10/meta-blue-owl-capital-develop-hyperion-data-center/",
+      "emisor": "Meta Platforms",
+      "fecha": "2025-10-21",
+      "pasaje": "Meta entered into operating lease agreements with the joint venture for use of all of the facilities of the campus once construction is complete."
+     }
+    },
+    {
+     "entidad": "entergy",
+     "nombre": "Entergy Louisiana",
+     "rol": "suministra_energia",
+     "estado": "contrato_firmado",
+     "fecha": "2026-07-13",
+     "fuente": {
+      "url": "https://www.opportunitylouisiana.gov/news/meta-commits-more-than-50-billion-for-north-louisiana-project-becoming-one-of-the-largest-data-centers-in-history",
+      "emisor": "Louisiana Economic Development",
+      "fecha": "2026-07-13",
+      "pasaje": "The companies’ recent agreement will fund seven new natural gas-fueled generating plants, three grid-scale batteries, potential nuclear development, including a project to increase the output of Entergy Louisiana’s Waterford 3 nuclear facility and other purchased power"
+     }
+    },
+    {
+     "entidad": null,
+     "nombre": "Turner Construction",
+     "rol": "construye",
+     "estado": "inferencia",
+     "fecha": "2025-12-19",
+     "fuente": {
+      "url": "https://about.fb.com/news/2025/12/metas-richland-parish-data-center-supports-louisiana-economy-875-million-in-contracts/",
+      "emisor": "Meta Platforms",
+      "fecha": "2025-12-19",
+      "pasaje": "The buildout of the Richland Parish Data Center is led by three general contractors — Turner Construction Company, DPR Construction, and Mortensen Construction — which have been instrumental in hiring skilled trade workers across our four million square-foot campus"
+     }
+    },
+    {
+     "entidad": null,
+     "nombre": "DPR Construction",
+     "rol": "construye",
+     "estado": "inferencia",
+     "fecha": "2025-12-19",
+     "fuente": {
+      "url": "https://about.fb.com/news/2025/12/metas-richland-parish-data-center-supports-louisiana-economy-875-million-in-contracts/",
+      "emisor": "Meta Platforms",
+      "fecha": "2025-12-19",
+      "pasaje": "The buildout of the Richland Parish Data Center is led by three general contractors — Turner Construction Company, DPR Construction, and Mortensen Construction — which have been instrumental in hiring skilled trade workers across our four million square-foot campus"
+     }
+    },
+    {
+     "entidad": null,
+     "nombre": "Mortenson",
+     "rol": "construye",
+     "estado": "inferencia",
+     "fecha": "2025-12-19",
+     "nota": "«Mortensen Construction» en el documento",
+     "nota_en": "«Mortensen Construction» in the document",
+     "fuente": {
+      "url": "https://about.fb.com/news/2025/12/metas-richland-parish-data-center-supports-louisiana-economy-875-million-in-contracts/",
+      "emisor": "Meta Platforms",
+      "fecha": "2025-12-19",
+      "pasaje": "The buildout of the Richland Parish Data Center is led by three general contractors — Turner Construction Company, DPR Construction, and Mortensen Construction — which have been instrumental in hiring skilled trade workers across our four million square-foot campus"
+     }
+    }
+   ]
+  },
+  {
+   "id": "microsoft-fairwater-wisconsin",
+   "nombre": "Microsoft Fairwater, Mount Pleasant (Wisconsin)",
+   "datos": [
+    {
+     "campo": "operador",
+     "valor": "microsoft",
+     "fuente": {
+      "url": "https://blogs.microsoft.com/blog/2025/09/18/inside-the-worlds-most-powerful-ai-datacenter/",
+      "emisor": "Microsoft",
+      "fecha": "2025-09-18",
+      "pasaje": "Today in Wisconsin we introduced Fairwater, our newest US AI datacenter, the largest and most sophisticated AI factory we’ve built yet."
+     }
+    },
+    {
+     "campo": "ubicacion",
+     "valor": "Mount Pleasant, Wisconsin",
+     "pais": "US",
+     "fuente": {
+      "url": "https://blogs.microsoft.com/on-the-issues/2025/09/18/made-in-wisconsin-the-worlds-most-powerful-ai-datacenter/",
+      "emisor": "Microsoft",
+      "fecha": "2025-09-18",
+      "pasaje": "We’re in the final phases of building Fairwater, the world’s most powerful AI datacenter in Mount Pleasant, Wisconsin"
+     }
+    },
+    {
+     "campo": "inversion",
+     "valor": 3300000000.0,
+     "moneda": "USD",
+     "tipo": "compromiso",
+     "nota": "hasta finales de 2026",
+     "nota_en": "through the end of 2026",
+     "fuente": {
+      "url": "https://news.microsoft.com/source/2024/05/08/microsoft-announces-3-3-billion-investment-in-wisconsin-to-spur-artificial-intelligence-innovation-and-economic-growth/",
+      "emisor": "Microsoft",
+      "fecha": "2024-05-08",
+      "pasaje": "First, Microsoft will invest $3.3B between now and the end of 2026 to expand its national cloud and AI infrastructure capacity through the development of a state-of-the-art datacenter campus in Mount Pleasant, Wisconsin."
+     }
+    },
+    {
+     "campo": "inversion",
+     "valor": 7000000000.0,
+     "moneda": "USD",
+     "tipo": "compromiso",
+     "minimo": true,
+     "nota": "total en Wisconsin, con un segundo centro",
+     "nota_en": "total in Wisconsin, including a second datacenter",
+     "fuente": {
+      "url": "https://blogs.microsoft.com/on-the-issues/2025/09/18/made-in-wisconsin-the-worlds-most-powerful-ai-datacenter/",
+      "emisor": "Microsoft",
+      "fecha": "2025-09-18",
+      "pasaje": "Today, we’re committing an additional $4 billion to be spent in the next three years to build our second datacenter of similar size and scale — bringing our total investment in Wisconsin to more than $7 billion."
+     }
+    },
+    {
+     "campo": "estado",
+     "valor": "en_construccion",
+     "nota": "fases finales",
+     "nota_en": "final phases",
+     "fuente": {
+      "url": "https://blogs.microsoft.com/on-the-issues/2025/09/18/made-in-wisconsin-the-worlds-most-powerful-ai-datacenter/",
+      "emisor": "Microsoft",
+      "fecha": "2025-09-18",
+      "pasaje": "We’re in the final phases of building Fairwater, the world’s most powerful AI datacenter in Mount Pleasant, Wisconsin"
+     }
+    },
+    {
+     "campo": "estado",
+     "valor": "operativo",
+     "nota": "la primera nave; la segunda, al lado, en obras",
+     "nota_en": "first facility; the adjacent second one under construction",
+     "fuente": {
+      "url": "https://news.microsoft.com/source/2026/06/23/microsoft-completes-construction-on-first-datacenter-facility-in-mount-pleasant-wisconsin/",
+      "emisor": "Microsoft",
+      "fecha": "2026-06-23",
+      "pasaje": "The facility is now fully operational, marking a major milestone in the company’s ongoing investment in Southeast Wisconsin."
+     }
+    },
+    {
+     "campo": "fecha_anuncio",
+     "valor": "2024-05-08",
+     "fuente": {
+      "url": "https://news.microsoft.com/source/2024/05/08/microsoft-announces-3-3-billion-investment-in-wisconsin-to-spur-artificial-intelligence-innovation-and-economic-growth/",
+      "emisor": "Microsoft",
+      "fecha": "2024-05-08",
+      "pasaje": "Mount Pleasant, WI – May 8, 2024 – Microsoft today announced a broad investment package designed to strengthen the role of Southeast Wisconsin as a hub for AI-powered economic activity, innovation, and job creation."
+     }
+    },
+    {
+     "campo": "operacion_prevista",
+     "valor": "2026",
+     "nota": "principios de 2026, la primera nave",
+     "nota_en": "early 2026, first facility",
+     "fuente": {
+      "url": "https://blogs.microsoft.com/on-the-issues/2025/09/18/made-in-wisconsin-the-worlds-most-powerful-ai-datacenter/",
+      "emisor": "Microsoft",
+      "fecha": "2025-09-18",
+      "pasaje": "We are on track to complete construction and bring this AI datacenter online in early 2026, fulfilling our initial $3.3 billion investment pledge."
+     }
+    },
+    {
+     "campo": "operacion_prevista",
+     "valor": "2028",
+     "nota": "la segunda nave",
+     "nota_en": "second facility",
+     "fuente": {
+      "url": "https://news.microsoft.com/source/2026/06/23/microsoft-completes-construction-on-first-datacenter-facility-in-mount-pleasant-wisconsin/",
+      "emisor": "Microsoft",
+      "fecha": "2026-06-23",
+      "pasaje": "This facility is scheduled to be completed in 2028."
+     }
+    }
+   ],
+   "relacionadas": [
+    {
+     "entidad": "nvidia",
+     "nombre": "NVIDIA",
+     "rol": "suministra_chips",
+     "estado": "inferencia",
+     "fecha": "2025-09-18",
+     "nota": "servidores GB200",
+     "nota_en": "GB200 servers",
+     "fuente": {
+      "url": "https://blogs.microsoft.com/blog/2025/09/18/inside-the-worlds-most-powerful-ai-datacenter/",
+      "emisor": "Microsoft",
+      "fecha": "2025-09-18",
+      "pasaje": "This datacenter runs a single, massive cluster of interconnected NVIDIA GB200 servers and millions of compute cores and exabytes of storage, all engineered for the most demanding AI workloads."
+     }
+    },
+    {
+     "entidad": null,
+     "nombre": "We Energies",
+     "rol": "suministra_energia",
+     "estado": "inferencia",
+     "fecha": "2025-09-18",
+     "fuente": {
+      "url": "https://blogs.microsoft.com/on-the-issues/2025/09/18/made-in-wisconsin-the-worlds-most-powerful-ai-datacenter/",
+      "emisor": "Microsoft",
+      "fecha": "2025-09-18",
+      "pasaje": "And our partnership with WE Energies ensures we will continually explore and add energy transmission, generation, and usage — under transparent tariffs that support grid reliability."
+     }
+    }
+   ]
+  },
+  {
+   "id": "xai-colossus-memphis",
+   "nombre": "xAI Colossus, Paul Lowry Road (Tennessee)",
+   "datos": [
+    {
+     "campo": "operador",
+     "valor": "xai",
+     "fuente": {
+      "url": "https://www.mlgw.com/images/content/files/pdf/new/5-5-25%20xAI%20Update.pdf",
+      "emisor": "Memphis Light, Gas and Water (MLGW)",
+      "fecha": "2025-05-05",
+      "pasaje": "xAI is located on Paul Lowery Rd in the former Electrolux manufacturing facility at Frank C. Pidgeon Industrial Park."
+     }
+    },
+    {
+     "campo": "ubicacion",
+     "valor": "Paul Lowry Rd, Frank C. Pidgeon Industrial Park, Tennessee",
+     "nota": "antigua fábrica de Electrolux",
+     "nota_en": "former Electrolux plant",
+     "pais": "US",
+     "fuente": {
+      "url": "https://www.mlgw.com/images/content/files/pdf/new/5-5-25%20xAI%20Update.pdf",
+      "emisor": "Memphis Light, Gas and Water (MLGW)",
+      "fecha": "2025-05-05",
+      "pasaje": "xAI is located on Paul Lowery Rd in the former Electrolux manufacturing facility at Frank C. Pidgeon Industrial Park. The facility was constructed using a 2010, $97 million State of TN grant"
+     }
+    },
+    {
+     "campo": "potencia_mw",
+     "valor": 8,
+     "nota": "de la red, disponibles al llegar",
+     "nota_en": "from the grid, available on arrival",
+     "fuente": {
+      "url": "https://memphistn.gov/wp-content/uploads/2025/01/xAI-water-and-electric-7-9-24-final.pdf",
+      "emisor": "Memphis Light, Gas and Water (MLGW)",
+      "fecha": "2024-07-09",
+      "pasaje": "Facility will use existing 8MW of electric power currently available.",
+      "referencia": "MLGW Committee, July 9, 2024"
+     }
+    },
+    {
+     "campo": "potencia_mw",
+     "valor": 150,
+     "nota": "de la red; 300 MW pedidos en total",
+     "nota_en": "from the grid; 300 MW requested in total",
+     "fuente": {
+      "url": "https://www.mlgw.com/images/content/files/pdf/new/5-5-25%20xAI%20Update.pdf",
+      "emisor": "Memphis Light, Gas and Water (MLGW)",
+      "fecha": "2025-05-05",
+      "pasaje": "xAI is receiving 150MW of power at the Paul Lowry site. xAI requested an additional 150MW at this location, for a total of 300MW."
+     }
+    },
+    {
+     "campo": "financiacion",
+     "valor": "xAI paga las mejoras de transmisión y la subestación de su conexión a la red",
+     "valor_en": "xAI pays for the transmission upgrades and the substation of its grid connection",
+     "nota": "solo la conexión eléctrica",
+     "nota_en": "grid connection only",
+     "fuente": {
+      "url": "https://www.mlgw.com/images/content/files/pdf/new/5-5-25%20xAI%20Update.pdf",
+      "emisor": "Memphis Light, Gas and Water (MLGW)",
+      "fecha": "2025-05-05",
+      "pasaje": "MLGW and TVA have completed system impact studies for the 1st 150MW request, transmission system upgrades have been completed (at xAI expense), a substation to provide this power was constructed (at xAI expense), and the TVA board of Directors approved the provision of 150MW as requested."
+     }
+    },
+    {
+     "campo": "estado",
+     "valor": "operativo",
+     "nota": "con energía: recibe 150 MW de la red",
+     "nota_en": "energized: receives 150 MW from the grid",
+     "fuente": {
+      "url": "https://www.mlgw.com/images/content/files/pdf/new/5-5-25%20xAI%20Update.pdf",
+      "emisor": "Memphis Light, Gas and Water (MLGW)",
+      "fecha": "2025-05-05",
+      "pasaje": "xAI is currently energized to receive 150MW of power at the Paul Lowry Rd site."
+     }
+    }
+   ],
+   "relacionadas": [
+    {
+     "entidad": null,
+     "nombre": "Memphis Light, Gas and Water (MLGW)",
+     "rol": "suministra_energia",
+     "estado": "contrato_firmado",
+     "fecha": "2025-05-05",
+     "nota": "acuerdo firmado de recorte en picos de demanda",
+     "nota_en": "signed agreement to curtail at peak demand",
+     "fuente": {
+      "url": "https://www.mlgw.com/images/content/files/pdf/new/5-5-25%20xAI%20Update.pdf",
+      "emisor": "Memphis Light, Gas and Water (MLGW)",
+      "fecha": "2025-05-05",
+      "pasaje": "TVA/xAI/MLGW have a signed agreement requiring xAI to curtail their consumption of electricity from the grid when demand is high."
+     }
+    },
+    {
+     "entidad": null,
+     "nombre": "Tennessee Valley Authority (TVA)",
+     "rol": "suministra_energia",
+     "estado": "contrato_firmado",
+     "fecha": "2025-05-05",
+     "fuente": {
+      "url": "https://www.mlgw.com/images/content/files/pdf/new/5-5-25%20xAI%20Update.pdf",
+      "emisor": "Memphis Light, Gas and Water (MLGW)",
+      "fecha": "2025-05-05",
+      "pasaje": "TVA/xAI/MLGW have a signed agreement requiring xAI to curtail their consumption of electricity from the grid when demand is high."
+     }
+    }
+   ]
+  },
+  {
+   "id": "xai-macrohardrr-southaven",
+   "nombre": "xAI MACROHARDRR, Southaven (Mississippi)",
+   "datos": [
+    {
+     "campo": "operador",
+     "valor": "xai",
+     "fuente": {
+      "url": "https://governorreeves.ms.gov/tech-leader-xai-investing-more-than-20-billion-in-southaven/",
+      "emisor": "Office of the Governor of Mississippi",
+      "fecha": "2026-01-08",
+      "pasaje": "xAI, the American artificial intelligence company founded by Elon Musk, is locating a data center in Southaven."
+     }
+    },
+    {
+     "campo": "ubicacion",
+     "valor": "Southaven, condado de DeSoto, Misisipi",
+     "valor_en": "Southaven, DeSoto County, Mississippi",
+     "pais": "US",
+     "fuente": {
+      "url": "https://governorreeves.ms.gov/tech-leader-xai-investing-more-than-20-billion-in-southaven/",
+      "emisor": "Office of the Governor of Mississippi",
+      "fecha": "2026-01-08",
+      "pasaje": "xAI, the American artificial intelligence company founded by Elon Musk, is locating a data center in Southaven. The project will represent a corporate investment exceeding $20 billion and will create hundreds of permanent jobs throughout DeSoto County."
+     }
+    },
+    {
+     "campo": "inversion",
+     "valor": 20000000000.0,
+     "moneda": "USD",
+     "tipo": "anuncio",
+     "minimo": true,
+     "fuente": {
+      "url": "https://governorreeves.ms.gov/tech-leader-xai-investing-more-than-20-billion-in-southaven/",
+      "emisor": "Office of the Governor of Mississippi",
+      "fecha": "2026-01-08",
+      "pasaje": "The project will represent a corporate investment exceeding $20 billion"
+     }
+    },
+    {
+     "campo": "estado",
+     "valor": "en_construccion",
+     "nota": "reacondiciona un edificio comprado",
+     "nota_en": "retrofitting a purchased building",
+     "fuente": {
+      "url": "https://governorreeves.ms.gov/tech-leader-xai-investing-more-than-20-billion-in-southaven/",
+      "emisor": "Office of the Governor of Mississippi",
+      "fecha": "2026-01-08",
+      "pasaje": "xAI has purchased and is retrofitting a building to house the new data center operations."
+     }
+    },
+    {
+     "campo": "fecha_anuncio",
+     "valor": "2026-01-08",
+     "fuente": {
+      "url": "https://governorreeves.ms.gov/tech-leader-xai-investing-more-than-20-billion-in-southaven/",
+      "emisor": "Office of the Governor of Mississippi",
+      "fecha": "2026-01-08",
+      "pasaje": "JACKSON, Miss. – xAI, the American artificial intelligence company founded by Elon Musk, is locating a data center in Southaven."
+     }
+    },
+    {
+     "campo": "operacion_prevista",
+     "valor": "2026-02",
+     "nota": "inicio de operaciones",
+     "nota_en": "start of operations",
+     "fuente": {
+      "url": "https://governorreeves.ms.gov/tech-leader-xai-investing-more-than-20-billion-in-southaven/",
+      "emisor": "Office of the Governor of Mississippi",
+      "fecha": "2026-01-08",
+      "pasaje": "The company expects to begin data center operations in Southaven in February 2026."
+     }
+    }
+   ],
+   "relacionadas": []
+  },
+  {
+   "id": "aws-rainier-indiana",
+   "nombre": "AWS Project Rainier, St. Joseph County (Indiana)",
+   "datos": [
+    {
+     "campo": "operador",
+     "valor": "amazon",
+     "fuente": {
+      "url": "https://www.aboutamazon.com/news/aws/aws-project-rainier-ai-trainium-chips-compute-cluster",
+      "emisor": "Amazon",
+      "fecha": "2025-10-29",
+      "pasaje": "AWS deployed this massive AI infrastructure project less than one year after it was first announced, with partner Anthropic already running workloads."
+     }
+    },
+    {
+     "campo": "ubicacion",
+     "valor": "Condado de St. Joseph, Indiana",
+     "valor_en": "St. Joseph County, Indiana",
+     "pais": "US",
+     "fuente": {
+      "url": "https://www.aboutamazon.com/news/aws/aws-indiana-investment-11-billion",
+      "emisor": "Amazon",
+      "fecha": "2024-04-25",
+      "pasaje": "with the support of Governor Eric Holcomb and the Indiana Economic Development Corporation (IEDC), AWS will build new data centers in St. Joseph County."
+     }
+    },
+    {
+     "campo": "inversion",
+     "valor": 11000000000.0,
+     "moneda": "USD",
+     "tipo": "anuncio",
+     "nota": "estimación de AWS",
+     "nota_en": "AWS's estimate",
+     "fuente": {
+      "url": "https://www.aboutamazon.com/news/aws/aws-indiana-investment-11-billion",
+      "emisor": "Amazon",
+      "fecha": "2024-04-25",
+      "pasaje": "Today, Amazon Web Services (AWS) announced plans to invest an estimated $11 billion in Indiana, creating at least 1,000 new jobs and marking the largest capital investment in the state’s history."
+     }
+    },
+    {
+     "campo": "estado",
+     "valor": "operativo",
+     "nota": "Project Rainier en conjunto, según AWS",
+     "nota_en": "Project Rainier as a whole, per AWS",
+     "fuente": {
+      "url": "https://www.aboutamazon.com/news/aws/aws-project-rainier-ai-trainium-chips-compute-cluster",
+      "emisor": "Amazon",
+      "fecha": "2025-10-29",
+      "pasaje": "Project Rainier, one of the world's largest AI compute clusters, is now fully operational, less than one year after it was first announced."
+     }
+    },
+    {
+     "campo": "fecha_anuncio",
+     "valor": "2024-04-25",
+     "fuente": {
+      "url": "https://www.iedc.in.gov/events/news/details/2024/04/25/gov.-holcomb-announces-amazon-web-services-plans-to-invest-11b-to-create-a-new-data-center-campus-in-northern-indiana",
+      "emisor": "Indiana Economic Development Corporation",
+      "fecha": "2024-04-25",
+      "pasaje": "Governor Eric J. Holcomb today announced that Amazon Web Services (AWS), an Amazon.com. Inc. company (NASDAQ: AMZN), plans to invest $11 billion to build a data center campus in north central Indiana and create at least 1,000 new jobs."
+     }
+    }
+   ],
+   "relacionadas": [
+    {
+     "entidad": "anthropic",
+     "nombre": "Anthropic",
+     "rol": "cliente",
+     "estado": "inferencia",
+     "fecha": "2025-10-29",
+     "fuente": {
+      "url": "https://www.aboutamazon.com/news/aws/aws-project-rainier-ai-trainium-chips-compute-cluster",
+      "emisor": "Amazon",
+      "fecha": "2025-10-29",
+      "pasaje": "AWS collaborated with AI safety and research leader, Anthropic, on Project Rainier, which features nearly half a million Trainium2 chips and provides more than five times the compute power Anthropic used to train its previous AI models."
+     }
+    }
+   ]
+  },
+  {
+   "id": "meta-el-paso",
+   "nombre": "Meta El Paso (Texas)",
+   "datos": [
+    {
+     "campo": "operador",
+     "valor": "meta",
+     "nota": "gestiona el campus y será su único ocupante; el campus es de una sociedad con BlackRock",
+     "nota_en": "manages the campus and will be its sole occupant; a venture with BlackRock owns it",
+     "fuente": {
+      "url": "https://about.fb.com/news/2026/07/meta-announces-new-venture-with-blackrock-to-develop-data-center-in-el-paso/",
+      "emisor": "Meta Platforms",
+      "fecha": "2026-07-28",
+      "pasaje": "Meta will provide construction management, administrative, and property management services for the campus, and will be the initial sole occupant of the campus upon completion."
+     }
+    },
+    {
+     "campo": "ubicacion",
+     "valor": "El Paso, Texas",
+     "pais": "US",
+     "fuente": {
+      "url": "https://about.fb.com/news/2026/07/meta-announces-new-venture-with-blackrock-to-develop-data-center-in-el-paso/",
+      "emisor": "Meta Platforms",
+      "fecha": "2026-07-28",
+      "pasaje": "Meta and BlackRock today announced a venture to develop and own a data center campus in El Paso, Texas."
+     }
+    },
+    {
+     "campo": "potencia_mw",
+     "valor": 1000,
+     "nota": "capacidad de cómputo",
+     "nota_en": "compute capacity",
+     "fuente": {
+      "url": "https://about.fb.com/news/2026/07/meta-announces-new-venture-with-blackrock-to-develop-data-center-in-el-paso/",
+      "emisor": "Meta Platforms",
+      "fecha": "2026-07-28",
+      "pasaje": "The state-of-the-art data center campus, currently under construction in El Paso, Texas, will have 1 gigawatt of compute capacity"
+     }
+    },
+    {
+     "campo": "inversion",
+     "valor": 1500000000.0,
+     "moneda": "USD",
+     "tipo": "anuncio",
+     "minimo": true,
+     "nota": "la fase inicial",
+     "nota_en": "initial phase",
+     "fuente": {
+      "url": "https://about.fb.com/news/2025/10/metas-new-ai-optimized-data-center-el-paso/",
+      "emisor": "Meta Platforms",
+      "fecha": "2025-10-15",
+      "pasaje": "Once the initial phase is completed, the first facilities will represent an investment of more than $1.5 billion and will support approximately 100 operational jobs."
+     }
+    },
+    {
+     "campo": "inversion",
+     "valor": 10000000000.0,
+     "moneda": "USD",
+     "tipo": "anuncio",
+     "minimo": true,
+     "nota": "inversión de Meta",
+     "nota_en": "Meta's investment",
+     "fuente": {
+      "url": "https://about.fb.com/news/2025/10/metas-new-ai-optimized-data-center-el-paso/",
+      "emisor": "Meta Platforms (actualización del 2026-03-26 en la misma página)",
+      "fecha": "2026-03-26",
+      "pasaje": "First, we are increasing our initial $1.5 billion investment to more than $10 billion",
+      "referencia": "Update on March 26, 2026"
+     }
+    },
+    {
+     "campo": "financiacion",
+     "valor": "Sociedad: fondos de BlackRock (80 %) y Meta (20 %) financian a prorrata unos 14.000 M$ de costes de desarrollo; parte de BlackRock, con 12.500 M$ de deuda; cierre previsto «en los próximos días»",
+     "valor_en": "Venture: BlackRock funds (80%) and Meta (20%) fund pro rata about $14bn of development costs; part of BlackRock’s share from $12.5bn of debt; closing expected «in the coming days»",
+     "fuente": {
+      "url": "https://about.fb.com/news/2026/07/meta-announces-new-venture-with-blackrock-to-develop-data-center-in-el-paso/",
+      "emisor": "Meta Platforms",
+      "fecha": "2026-07-28",
+      "pasaje": "Funds managed by BlackRock will own an 80% interest in the venture, while Meta will retain the remaining 20% ownership. The parties have committed to fund their respective pro rata share of the approximately $14 billion in total development costs"
+     }
+    },
+    {
+     "campo": "estado",
+     "valor": "en_construccion",
+     "fuente": {
+      "url": "https://about.fb.com/news/2026/07/meta-announces-new-venture-with-blackrock-to-develop-data-center-in-el-paso/",
+      "emisor": "Meta Platforms",
+      "fecha": "2026-07-28",
+      "pasaje": "The state-of-the-art data center campus, currently under construction in El Paso, Texas, will have 1 gigawatt of compute capacity and will play an essential role in bringing Meta’s AI technologies to life"
+     }
+    },
+    {
+     "campo": "fecha_anuncio",
+     "valor": "2025-10-15",
+     "fuente": {
+      "url": "https://about.fb.com/news/2025/10/metas-new-ai-optimized-data-center-el-paso/",
+      "emisor": "Meta Platforms",
+      "fecha": "2025-10-15",
+      "pasaje": "We’re breaking ground on a new, cutting-edge AI-focused data center that can scale to a 1GW data center site. Located in El Paso, Texas, this will be our 29th data center"
+     }
+    },
+    {
+     "campo": "operacion_prevista",
+     "valor": "2028",
+     "nota": "empieza a entrar capacidad",
+     "nota_en": "capacity starts coming online",
+     "fuente": {
+      "url": "https://about.fb.com/news/2026/07/meta-announces-new-venture-with-blackrock-to-develop-data-center-in-el-paso/",
+      "emisor": "Meta Platforms",
+      "fecha": "2026-07-28",
+      "pasaje": "The transaction is expected to close in the coming days and the venture expects to begin bringing this capacity online in 2028."
+     }
+    }
+   ],
+   "relacionadas": [
+    {
+     "entidad": null,
+     "nombre": "BlackRock",
+     "rol": "financia",
+     "estado": "acuerdo_preliminar",
+     "fecha": "2026-07-28",
+     "nota": "80 %; el cierre no está confirmado en el documento",
+     "nota_en": "80%; closing not confirmed in the document",
+     "fuente": {
+      "url": "https://about.fb.com/news/2026/07/meta-announces-new-venture-with-blackrock-to-develop-data-center-in-el-paso/",
+      "emisor": "Meta Platforms",
+      "fecha": "2026-07-28",
+      "pasaje": "Funds managed by BlackRock will own an 80% interest in the venture, while Meta will retain the remaining 20% ownership."
+     }
+    },
+    {
+     "entidad": "meta",
+     "nombre": "Meta",
+     "rol": "arrienda",
+     "estado": "acuerdo_preliminar",
+     "fecha": "2026-07-28",
+     "nota": "firmará arrendamientos de todo el campus",
+     "nota_en": "will sign leases on the whole campus",
+     "fuente": {
+      "url": "https://about.fb.com/news/2026/07/meta-announces-new-venture-with-blackrock-to-develop-data-center-in-el-paso/",
+      "emisor": "Meta Platforms",
+      "fecha": "2026-07-28",
+      "pasaje": "Meta will enter into lease agreements with the venture for use of the entire data center campus."
+     }
+    },
+    {
+     "entidad": null,
+     "nombre": "El Paso Electric",
+     "rol": "suministra_energia",
+     "estado": "contrato_firmado",
+     "fecha": "2025-10-15",
+     "nota": "Meta pagó la conexión a la red",
+     "nota_en": "Meta paid for the grid connection",
+     "fuente": {
+      "url": "https://about.fb.com/news/2025/10/metas-new-ai-optimized-data-center-el-paso/",
+      "emisor": "Meta Platforms",
+      "fecha": "2025-10-15",
+      "pasaje": "And through our agreement with El Paso Electric, we’ve paid for new grid infrastructure required to connect the data center, including new transmission lines and substations."
+     }
+    }
+   ]
+  }
+ ]
+}

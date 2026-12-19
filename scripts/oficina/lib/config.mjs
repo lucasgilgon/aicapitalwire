@@ -14,7 +14,9 @@ export const CONFIG_PATH = process.env.OFICINA_CONFIG || join(ROOT, 'oficina/con
 export const DEPARTMENTS = [
   'radar',
   'planificacion',
+  'mesa',
   'investigacion',
+  'analisis',
   'redaccion',
   'verificacion',
   'seo',
@@ -29,7 +31,9 @@ export const DEPARTMENTS = [
 export const DEPARTMENT_NAMES = {
   radar: 'Radar',
   planificacion: 'Planificación',
+  mesa: 'Mesa de evidencias',
   investigacion: 'Investigación',
+  analisis: 'Análisis',
   redaccion: 'Redacción',
   verificacion: 'Verificación',
   seo: 'SEO',
@@ -53,15 +57,35 @@ export function validateConfig(c) {
   need(typeof c.pausa === 'boolean', '«pausa» tiene que ser true o false');
   need(typeof c.modelo === 'string' && c.modelo.startsWith('claude-'), '«modelo» tiene que ser un modelo de Claude');
   need(typeof c.revisor === 'string' && c.revisor.length > 0, '«revisor» es tu usuario de GitHub');
+  if (c.planificacion !== undefined) {
+    need(c.planificacion && Number.isInteger(c.planificacion.umbral) && c.planificacion.umbral >= 0 && c.planificacion.umbral <= 25,
+      '«planificacion.umbral» es un entero de 0 a 25 (0 = sin umbral)');
+    need(c.planificacion.insignia_semanal === undefined || typeof c.planificacion.insignia_semanal === 'boolean', '«planificacion.insignia_semanal» es true o false');
+  }
+  if (c.modelos !== undefined) {
+    need(c.modelos && typeof c.modelos === 'object', '«modelos» es un objeto: paso → modelo');
+    for (const [paso, m] of Object.entries(c.modelos)) {
+      if (paso.startsWith('_')) continue;
+      need(MODEL_STEPS.includes(paso), `«modelos.${paso}» no es un paso que use Claude (${MODEL_STEPS.join(', ')})`);
+      need(typeof m === 'string' && m.startsWith('claude-'), `«modelos.${paso}» tiene que ser un modelo de Claude`);
+    }
+  }
 
   need(c.gasto && isNumber(c.gasto.tope_mensual_usd) && c.gasto.tope_mensual_usd >= 0,
     '«gasto.tope_mensual_usd» tiene que ser un número (0 = no gastar nada)');
   need(isNumber(c.gasto.tope_por_articulo_usd) && c.gasto.tope_por_articulo_usd > 0,
     '«gasto.tope_por_articulo_usd» tiene que ser un número mayor que 0');
 
+  c.mesa ??= {};
+  c.mesa.agencias_en_ultima_hora ??= false;
+  need(typeof c.mesa.agencias_en_ultima_hora === 'boolean', '«mesa.agencias_en_ultima_hora» tiene que ser true o false');
+
   need(c.departamentos && typeof c.departamentos === 'object', 'falta «departamentos»');
   // Added after the first configs were written: missing means off.
   c.departamentos.vigia ??= false;
+  // Added in December 2026: an older config gets them on.
+  c.departamentos.mesa ??= true;
+  c.departamentos.analisis ??= true;
   for (const d of DEPARTMENTS) {
     need(typeof c.departamentos[d] === 'boolean', `«departamentos.${d}» tiene que ser true o false`);
   }
@@ -85,6 +109,27 @@ export function validateConfig(c) {
   need(Number.isInteger(c.autopublicacion.racha_minima) && c.autopublicacion.racha_minima >= 5,
     '«autopublicacion.racha_minima» mínimo 5');
   need(typeof c.distribucion?.utm_campaign === 'string', '«distribucion.utm_campaign» tiene que ser texto');
+
+  // The networks Distribución posts to by itself. Missing means off.
+  const redes = (c.distribucion.redes ??= {});
+  redes.bluesky = { activo: false, cuentas: {}, ...redes.bluesky };
+  redes.telegram = { activo: false, secreto: 'TELEGRAM_BOT_TOKEN', canales: {}, ...redes.telegram };
+  redes.envio ??= 'manual';
+  need(['manual', 'automatico'].includes(redes.envio), '«distribucion.redes.envio» es "manual" (envías tú con la etiqueta oficina:enviar) o "automatico"');
+  const secretName = /^[A-Z][A-Z0-9_]*$/;
+  for (const [ed, cuenta] of Object.entries(redes.bluesky.cuentas)) {
+    need(['en', 'es'].includes(ed), `«distribucion.redes.bluesky.cuentas»: las claves son en y es, no «${ed}»`);
+    need(typeof cuenta?.handle === 'string' && !cuenta.handle.startsWith('@'),
+      `«distribucion.redes.bluesky.cuentas.${ed}.handle» es la cuenta sin @ (p. ej. aicapitalwire.bsky.social), o "" si no hay`);
+    need(typeof cuenta.secreto === 'string' && secretName.test(cuenta.secreto),
+      `«distribucion.redes.bluesky.cuentas.${ed}.secreto» es el nombre del secreto de GitHub con la contraseña de aplicación`);
+  }
+  need(typeof redes.telegram.secreto === 'string' && secretName.test(redes.telegram.secreto), '«distribucion.redes.telegram.secreto» es el nombre de un secreto de GitHub');
+  for (const [ed, canal] of Object.entries(redes.telegram.canales)) {
+    need(['en', 'es'].includes(ed), `«distribucion.redes.telegram.canales»: las claves son en y es, no «${ed}»`);
+    need(typeof canal === 'string' && (canal === '' || /^@[A-Za-z0-9_]{5,}$/.test(canal) || /^-100\d+$/.test(canal)),
+      `«distribucion.redes.telegram.canales.${ed}» es el @nombre del canal (o su id -100…), o "" si no hay`);
+  }
 
   // The Spanish edition, the breaking-news watch and the social radar. Each
   // block may be missing (older configs): the defaults below then apply.
@@ -129,6 +174,15 @@ export async function loadConfig(path = CONFIG_PATH) {
     throw new ConfigError(`oficina/config.json no se puede leer: ${err.message}`);
   }
   return validateConfig(raw);
+}
+
+/** The steps that call Claude, each of which may have its own model in «modelos». */
+export const MODEL_STEPS = ['planificacion', 'investigacion', 'ficha', 'analisis', 'redaccion', 'correccion', 'verificacion', 'distribucion', 'mantenimiento'];
+
+/** The model a step uses: its own in «modelos», or the general «modelo». */
+export function modeloDe(config, paso) {
+  const m = config.modelos?.[paso];
+  return typeof m === 'string' && m.startsWith('claude-') ? m : config.modelo;
 }
 
 /** Whether a department may work today. The pause stops everything. */

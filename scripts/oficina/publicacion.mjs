@@ -16,6 +16,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ROOT } from './lib/config.mjs';
@@ -35,6 +36,10 @@ export const filesFor = (slug, edicion = 'en') => ({
   article: `${contentDir(edicion)}/${slug}.md`,
   cover: `public/images/${slug}.webp`,
   expediente: `oficina/expedientes/${slug}.json`,
+  // Only when the piece has an official-data chart.
+  grafico: `content/graficos/${slug}.json`,
+  // Only when the analysis desk prepared a table, bars, relations map or timeline.
+  visual: `content/visuales/${slug}.json`,
 });
 
 /** The pull request's title: what Lucas sees in the notification. */
@@ -44,12 +49,32 @@ export function pullTitle({ titulo, bloqueado, urgente, edicion }) {
   return titulo;
 }
 
-export function expediente({ slug, plan, ficha, verificacion, rondas, coste, modelo, ejecucion, notas, now }) {
+export function expediente({
+  slug,
+  plan,
+  ficha,
+  verificacion,
+  rondas,
+  coste,
+  modelo,
+  modelos = null,
+  ejecucion,
+  notas,
+  now,
+  grafico = null,
+  mesa = null,
+  aprobacion = null,
+  puerta = null,
+  analisis = null,
+  historia = null,
+}) {
+  // Version 2 adds the evidence desk, the approval and the gate; readers of version 1 files keep working.
   return {
-    version: 1,
+    version: 2,
     slug,
     creado: now.toISOString(),
     modelo,
+    ...(modelos ? { modelos } : {}),
     ejecucion,
     coste_usd: Math.round(coste * 100) / 100,
     plan: { ...plan, candidato: plan.candidato ?? null },
@@ -58,18 +83,49 @@ export function expediente({ slug, plan, ficha, verificacion, rondas, coste, mod
       graves: verificacion.graves,
       problemas: verificacion.problemas,
       verificador: verificacion.verificador,
+      // The originals behind the headline, the lede and the conclusions, reopened by Verification.
+      informe: verificacion.informe ?? [],
       rondas_de_correccion: rondas,
     },
+    grafico: grafico ? { serie: grafico.serie, fuente: grafico.fuente, consultado: grafico.consultado, ultimo: grafico.puntos.at(-1) } : null,
+    mesa: mesa ? { estado: mesa.estado, motivo: mesa.motivo, falta: mesa.falta ?? '', agencia: Boolean(mesa.agencia), evidencias: mesa.evidencias } : null,
+    aprobacion,
+    puerta,
+    analisis,
+    historia: historia ? { id: historia.id, fases: historia.fases } : null,
     notas_de_investigacion: clip(notas ?? '', 30000),
   };
 }
 
-export async function writeArticleFiles({ slug, markdown, expedienteJson, edicion = 'en' }) {
+const INTERPRETACION = /\b(?:Our read|Our view|In our view|We think|We read|Nuestra lectura|A nuestro juicio|Creemos que|En nuestra opinión)\b/i;
+
+/** The sentences of the draft that it signposts as interpretation, so Lucas can read them apart from the facts. */
+export function interpretaciones(cuerpo, max = 4) {
+  const out = [];
+  for (const para of String(cuerpo ?? '').split(/\n{2,}/)) {
+    const text = para.replace(/<[^>]+>/g, ' ').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_#>]/g, '').replace(/\s+/g, ' ').trim();
+    for (const sentence of text.split(/(?<=[.!?])\s+/)) {
+      if (INTERPRETACION.test(sentence)) out.push(sentence.slice(0, 280));
+      if (out.length >= max) return out;
+    }
+  }
+  return out;
+}
+
+export async function writeArticleFiles({ slug, markdown, expedienteJson, edicion = 'en', grafico = null, visual = null }) {
   const f = filesFor(slug, edicion);
   await mkdir(join(ROOT, 'oficina/expedientes'), { recursive: true });
   await mkdir(join(ROOT, contentDir(edicion)), { recursive: true });
   await writeFile(join(ROOT, f.article), markdown, 'utf8');
   await writeFile(join(ROOT, f.expediente), `${JSON.stringify(expedienteJson, null, 2)}\n`, 'utf8');
+  if (grafico) {
+    await mkdir(join(ROOT, 'content/graficos'), { recursive: true });
+    await writeFile(join(ROOT, f.grafico), `${JSON.stringify(grafico, null, 2)}\n`, 'utf8');
+  }
+  if (visual) {
+    await mkdir(join(ROOT, 'content/visuales'), { recursive: true });
+    await writeFile(join(ROOT, f.visual), `${JSON.stringify(visual, null, 2)}\n`, 'utf8');
+  }
   return f;
 }
 
@@ -86,7 +142,54 @@ export function buildSite() {
 
 const icon = (gravedad) => (gravedad === 'grave' ? '⛔' : '⚠️');
 
-export function prBody({ borrador, plan, ficha, verificacion, coste, slug, bloqueado, build, ejecucionUrl, automated }) {
+/**
+ * The short summary on top of the pull request: why publish, what ACW found,
+ * what is interpretation, which documents carry the headline, and what the
+ * merge changes. `modifica` is a list of { ruta, que, dif } (dif: a fenced
+ * diff against the base branch, or '' for a new file).
+ */
+export function enBreve({ borrador, plan, mesa, puerta, slug, modifica = [], analisis = null }) {
+  const out = ['### En breve', ''];
+  out.push(`- **Por qué publicarla:** ${plan.motivo_es}`);
+  out.push(`- **Qué ha encontrado ACW:** ${borrador.resumen_para_revisor}`);
+  const interp = interpretaciones(borrador.cuerpo);
+  out.push(
+    interp.length
+      ? `- **Interpretación, no hecho** (señalada así en el texto): ${interp.map((x) => `«${x}»`).join(' · ')}`
+      : '- **Interpretación, no hecho:** el texto no señala ninguna lectura propia.',
+  );
+  if (analisis?.hipotesis?.length) out.push(`- **Hipótesis sin documentar** (fuera del texto o como tales): ${analisis.hipotesis.slice(0, 3).join(' · ')}`);
+  const conf = (mesa?.evidencias ?? []).filter((e) => e.estado === 'confirmada');
+  if (mesa?.estado === 'no_aplica') out.push(`- **Fuentes del titular:** ${mesa.motivo}`);
+  else if (conf.length) {
+    out.push('- **Fuentes que sostienen el titular** (abiertas por la Mesa de evidencias antes de encargarla):');
+    for (const e of conf.slice(0, 4)) {
+      out.push(`  - [${e.emisor}](${e.url})${e.fecha ? `, ${e.fecha}` : ''}, ${e.referencia}${e.agencia ? ' (agencia, a falta del documento del emisor)' : ''}: «${e.pasaje.slice(0, 220)}»`);
+    }
+  }
+  out.push(`- **Control de publicación:** ${puerta ? `${puerta.listo ? '✅' : '⛔'} ${puerta.motivo}` : 'sin datos'}`);
+  out.push(`- **Qué cambia al fusionar:** ${[`el artículo nuevo \`${slug}\``, ...modifica.map((m) => `${m.que} (\`${m.ruta}\`)`)].join(', ')}.`);
+  out.push('');
+  for (const m of modifica.filter((x) => x.dif)) out.push(`<details><summary>Cambio en ${m.ruta}</summary>`, '', m.dif, '', '</details>', '');
+  return out;
+}
+
+export function prBody({
+  borrador,
+  plan,
+  ficha,
+  verificacion,
+  coste,
+  slug,
+  bloqueado,
+  build,
+  ejecucionUrl,
+  automated,
+  mesa = null,
+  puerta = null,
+  modifica = [],
+  analisis = null,
+}) {
   const primarias = ficha.hechos.filter((h) => h.primaria).length;
   const fuentes = [...new Map(ficha.hechos.map((h) => [h.fuente_url, h.fuente_nombre])).entries()];
   const problemas = verificacion.problemas;
@@ -96,7 +199,7 @@ export function prBody({ borrador, plan, ficha, verificacion, coste, slug, bloqu
       ? '> 🔴 **Última hora.** Una pieza corta sobre algo que acaba de pasar: cuanto antes la fusiones, más vale. Si llega tarde o no te convence, ciérrala.\n'
       : '',
     bloqueado
-      ? '> ⛔ **Bloqueado.** Verificación ha encontrado problemas graves que la ronda de corrección no ha resuelto. El artículo lleva `draft: true`: aunque lo fusiones, no se publica. Si lo arreglas tú, cambia `draft: true` por `draft: false` antes de fusionar, o cierra el PR.'
+      ? `> ⛔ **Bloqueado.** ${puerta?.motivo ?? 'Verificación ha encontrado problemas graves que la ronda de corrección no ha resuelto.'} El artículo lleva \`draft: true\`: aunque lo fusiones, no se publica. Si lo arreglas tú, cambia \`draft: true\` por \`draft: false\` antes de fusionar, o cierra el PR.`
       : automated
         ? '> 🤖 **Nota de datos autopublicada** (interruptor `autopublicacion.notas_de_datos`). La oficina la ha fusionado sola; si algo está mal, revierte el commit.'
         : '> ✅ **Listo para revisar.** Fusionar (Squash and merge) = publicar. Cerrar = descartar.',
@@ -105,8 +208,7 @@ export function prBody({ borrador, plan, ficha, verificacion, coste, slug, bloqu
     '',
     `_${borrador.descripcion}_`,
     '',
-    borrador.resumen_para_revisor,
-    '',
+    ...enBreve({ borrador, plan, mesa, puerta, slug, modifica, analisis }),
     '| | |',
     '| --- | --- |',
     `| Tipo | ${plan.tipo} · ${plan.categoria} · edición ${plan.edicion === 'es' ? 'española (/es/)' : 'inglesa'} |`,
@@ -114,6 +216,9 @@ export function prBody({ borrador, plan, ficha, verificacion, coste, slug, bloqu
       ? `| Lo disparó | [${plan.candidato.titulo.replace(/\|/g, '/')}](${plan.candidato.post_url ?? plan.candidato.url}) (${plan.candidato.fuente})${plan.candidato.motivo ? ` — ${plan.candidato.motivo.replace(/\|/g, '/')}` : ''} |`
       : `| Lo disparó | ${plan.clave === 'manual' ? 'Tema pedido a mano' : 'Idea propia de Planificación'} |`,
     `| Por qué hoy | ${plan.motivo_es.replace(/\|/g, '/')} |`,
+    plan.puntuacion
+      ? `| Puntuación | ${plan.puntuacion.total}/25 (encaje ${plan.puntuacion.encaje}, novedad ${plan.puntuacion.novedad}, valor ${plan.puntuacion.valor}, evidencia ${plan.puntuacion.evidencia}, seguimiento ${plan.puntuacion.seguimiento})${plan.encargo === 'lucas' ? ' · encargo tuyo' : ''}${plan.insignia ? ' · pieza insignia de la semana' : ''} |`
+      : '',
     `| Ficha | ${ficha.hechos.length} hechos (${primarias} de fuente primaria), ${ficha.calculos.length} cálculos${ficha.descartados ? `, ${ficha.descartados} descartados por no tener fuente comprobable` : ''} |`,
     `| Verificación | ${verificacion.graves.length ? `⛔ ${verificacion.graves.length} graves` : '✅ sin graves'}, ${problemas.length - verificacion.graves.length} avisos |`,
     `| Build | ${build.ok ? '✅ compila' : '⛔ no compila'} |`,
@@ -135,6 +240,25 @@ export function prBody({ borrador, plan, ficha, verificacion, coste, slug, bloqu
     lines.push('### Lo que ha encontrado Verificación', '');
     for (const p of problemas) lines.push(`- ${icon(p.gravedad)} **${p.regla}**: ${p.detalle}`);
     lines.push('');
+  }
+  if (verificacion.informe?.length) {
+    lines.push('### Lo que sostiene el titular, la entradilla y las conclusiones', '', '_Verificación ha vuelto a abrir los originales de cada hecho y ha buscado en ellos el pasaje citado._', '');
+    for (const k of verificacion.informe) {
+      const parte = { titular: 'Titular', entradilla: 'Entradilla', conclusion: 'Conclusión' }[k.parte];
+      lines.push(`- **${parte}** (${k.tipo === 'interpretacion' ? 'interpretación' : 'hecho'}, certeza ${k.certeza}): «${k.texto}»${k.calculo ? ` · cálculo: ${k.calculo}` : ''}${k.unidades ? ` · ${k.unidades}` : ''}${k.fecha ? ` · ${k.fecha}` : ''}${k.alcance ? ` · alcance: ${k.alcance}` : ''}`);
+      for (const e of k.evidencias.slice(0, 4)) {
+        const st = { confirmada: '✅', registro: '🗣️', no_encontrada: '⛔', no_abre: '⚠️' }[e.estado] ?? '';
+        lines.push(`  - ${st} [${e.hecho}](${e.url})${e.referencia ? `, ${e.referencia}` : ''}: «${String(e.pasaje).slice(0, 200)}»`);
+      }
+    }
+    lines.push('');
+  }
+  if (analisis?.importes?.length || analisis?.relaciones?.length) {
+    lines.push('<details><summary>Análisis: importes y relaciones</summary>', '');
+    for (const i of analisis.importes) lines.push(`- ${i.hecho}: ${i.texto} — ${i.tipo}${i.periodo ? `, ${i.periodo}` : ''}${i.alcance ? `, ${i.alcance}` : ''}${i.comparable ? '' : ' (no comparable)'}`);
+    for (const a of analisis.avisos ?? []) lines.push(`- ⚠️ ${a}`);
+    for (const r of analisis.relaciones) lines.push(`- ${r.de} → ${r.a}: ${r.tipo}, ${r.estado.replace('_', ' ')}${r.fecha ? `, ${r.fecha}` : ''} (${r.hechos.join(', ')})`);
+    lines.push('', '</details>', '');
   }
   if (!build.ok) lines.push('### Error de build', '', '```', build.log.slice(-3000), '```', '');
   if (ficha.lagunas.length) {
@@ -159,18 +283,29 @@ export function prBody({ borrador, plan, ficha, verificacion, coste, slug, bloqu
  * Commits the article to its own branch and opens the pull request. If the
  * repository does not let Actions open pull requests, opens an issue with the
  * link to open it by hand instead — the branch is pushed either way.
+ *
+ * Idempotent: one story, one pull request. A retry that finds the story's
+ * pull request open keeps it as it is (Lucas may have edited it) and returns
+ * it; a branch left by an attempt that never got its pull request is replaced.
  */
-export async function openPull({ gh, config, slug, files, borrador, body, bloqueado, nota, edicion = 'en', urgente = false }) {
+export async function openPull({ gh, config, slug, files, borrador, body, bloqueado, nota, edicion = 'en', urgente = false, gitFn = git }) {
   const branch = `oficina/${slug}`;
+  const existing = await gh.pullForBranch(branch);
+  if (existing) return { pull: existing, issue: null, branch, reutilizado: true };
+  const issueTitle = `Artículo listo: ${borrador.titulo}`;
+  const openIssue = (await gh.issuesWithLabel(LABEL)).find((i) => i.title === issueTitle);
+  if (openIssue) return { pull: null, issue: openIssue, branch, reutilizado: true };
+
   // Actions checks out the branch the workflow ran on; locally, whatever is checked out.
-  const current = git(['rev-parse', '--abbrev-ref', 'HEAD']);
+  const current = gitFn(['rev-parse', '--abbrev-ref', 'HEAD']);
   const base = current !== 'HEAD' ? current : process.env.GITHUB_REF_NAME || 'main';
-  configureBotIdentity();
-  git(['checkout', '-b', branch]);
-  git(['add', files.article, files.cover, files.expediente]);
-  git(['commit', '-m', `${bloqueado ? '[bloqueado] ' : ''}Oficina: ${borrador.titulo}`]);
-  git(['push', '-u', 'origin', branch]);
-  git(['checkout', base]);
+  configureBotIdentity(gitFn);
+  gitFn(['checkout', '-B', branch]);
+  gitFn(['add', ...Object.values(files).filter((f) => existsSync(join(ROOT, f)))]);
+  gitFn(['commit', '-m', `${bloqueado ? '[bloqueado] ' : ''}Oficina: ${borrador.titulo}`]);
+  const left = gitFn(['ls-remote', '--heads', 'origin', branch]).split(/\s+/)[0] ?? '';
+  gitFn(['push', '-u', ...(left ? [`--force-with-lease=refs/heads/${branch}:${left}`] : []), 'origin', branch]);
+  gitFn(['checkout', base]);
 
   await gh.ensureLabel(LABEL, 'a6ff00', 'Propuesto por la oficina editorial');
   const labels = [LABEL];
@@ -196,13 +331,18 @@ export async function openPull({ gh, config, slug, files, borrador, body, bloque
   try {
     pull = await gh.createPull({ title, head: branch, base, body, draft: bloqueado, maintainer_can_modify: true });
   } catch (err) {
+    // Two attempts raced: the other one opened it.
+    if (err.status === 422 && /already exists/i.test(JSON.stringify(err.body ?? err.message))) {
+      const other = await gh.pullForBranch(branch);
+      if (other) return { pull: other, issue: null, branch, reutilizado: true };
+    }
     // Draft PRs are not available on private repos of a free account.
     if (err.status === 422 && bloqueado) {
       pull = await gh.createPull({ title, head: branch, base, body });
     } else if (err.status === 403) {
       const compare = `${gh.webUrl}/compare/${base}...${encodeURIComponent(branch)}?expand=1`;
       const issue = await gh.createIssue({
-        title: `Artículo listo: ${borrador.titulo}`,
+        title: issueTitle,
         body:
           `GitHub no deja a la oficina abrir pull requests (Settings → Actions → General → Workflow permissions → «Allow GitHub Actions to create and approve pull requests»).\n\n` +
           `La rama está subida. Ábrelo tú aquí: ${compare}\n\n---\n\n${body}`,
@@ -232,12 +372,14 @@ export async function openPull({ gh, config, slug, files, borrador, body, bloque
 }
 
 /** The dry-run equivalent: the same files and the PR body, in a folder the workflow uploads. */
-export async function writeDryRun({ slug, markdown, expedienteJson, body, coverPath }) {
+export async function writeDryRun({ slug, markdown, expedienteJson, body, coverPath, grafico = null, visual = null }) {
   const dir = join(ROOT, 'oficina-salida', slug);
   await mkdir(dir, { recursive: true });
   await writeFile(join(dir, `${slug}.md`), markdown, 'utf8');
   await writeFile(join(dir, 'expediente.json'), `${JSON.stringify(expedienteJson, null, 2)}\n`, 'utf8');
   await writeFile(join(dir, 'PR.md'), body, 'utf8');
+  if (grafico) await writeFile(join(dir, 'grafico.json'), `${JSON.stringify(grafico, null, 2)}\n`, 'utf8');
+  if (visual) await writeFile(join(dir, 'visual.json'), `${JSON.stringify(visual, null, 2)}\n`, 'utf8');
   if (coverPath) execFileSync('cp', [join(ROOT, 'public', coverPath), join(dir, 'portada.webp')]);
   return dir;
 }

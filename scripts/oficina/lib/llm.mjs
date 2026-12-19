@@ -17,7 +17,14 @@ import Anthropic from '@anthropic-ai/sdk';
 import { BudgetError, costOf, estimate, inputCost, outputTokensFor } from './gasto.mjs';
 
 export class RefusalError extends Error {}
-export class TruncatedError extends Error {}
+export class TruncatedError extends Error {
+  /** @param {number} [usd] what the cut-off answer cost: a retry must fit in what is left */
+  constructor(message, usd = 0) {
+    super(message);
+    this.name = 'TruncatedError';
+    this.usd = usd;
+  }
+}
 
 const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 const MAX_RESUMES = 6;
@@ -127,13 +134,18 @@ export async function ask({
       );
     }
     maxTokens = Math.min(maxTokens, affordable);
-    budget.check(maxUsd, label);
-  } else {
-    budget.check(
-      estimate({ model, inputChars: system.length + userContent.length, expectedOutputTokens, maxSearches }),
-      label,
-    );
   }
+  // Held until the call has charged what it really cost, so nothing else running
+  // at the same time can count on the same money.
+  const hold = maxUsd ?? estimate({ model, inputChars: system.length + userContent.length, expectedOutputTokens, maxSearches });
+  const soltar = budget.reservar(hold, label);
+  try {
+    return await llamar();
+  } finally {
+    soltar();
+  }
+
+  async function llamar() {
 
   const anthropic = getClient();
   const messages = [{ role: 'user', content: userContent }];
@@ -154,9 +166,19 @@ export async function ask({
   let container;
 
   for (let turn = 0; turn <= MAX_RESUMES; turn++) {
-    message = await anthropic.beta.messages
-      .stream({ ...params, ...(container ? { container } : {}), messages })
-      .finalMessage();
+    try {
+      message = await anthropic.beta.messages
+        .stream({ ...params, ...(container ? { container } : {}), messages })
+        .finalMessage();
+    } catch (err) {
+      // Failed before returning its usage (network, overload): the provider may
+      // still bill what it did, so the share is charged as an estimate.
+      if (!(err instanceof BudgetError)) {
+        const est = Math.max(0, hold - usd);
+        if (est > 0) budget.charge(est, { estimado: true });
+      }
+      throw err;
+    }
 
     const charge = costOf(message.usage ?? {}, model, message.model);
     usd += charge;
@@ -178,14 +200,14 @@ export async function ask({
   }
 
   if (message.stop_reason === 'pause_turn') {
-    throw new TruncatedError(`${label}: Claude seguía a medias tras ${MAX_RESUMES} reanudaciones.`);
+    throw new TruncatedError(`${label}: Claude seguía a medias tras ${MAX_RESUMES} reanudaciones.`, usd);
   }
   if (message.stop_reason === 'refusal') {
     const why = message.stop_details?.explanation ?? message.stop_details?.category ?? 'sin motivo';
     throw new RefusalError(`${label}: Claude no lo ha hecho (${why}).`);
   }
   if (message.stop_reason === 'max_tokens') {
-    throw new TruncatedError(`${label}: la respuesta se cortó por longitud.`);
+    throw new TruncatedError(`${label}: la respuesta se cortó por longitud.`, usd);
   }
 
   const text = textOf(message.content);
@@ -194,11 +216,12 @@ export async function ask({
     try {
       json = JSON.parse(text);
     } catch {
-      throw new TruncatedError(`${label}: la respuesta no es el JSON pedido.`);
+      throw new TruncatedError(`${label}: la respuesta no es el JSON pedido.`, usd);
     }
   }
 
   return { text, json, urls: seen, usd, model: message.model, usage: message.usage };
+  }
 }
 
 /**
@@ -211,4 +234,5 @@ export function obj(properties) {
 export const str = (description) => ({ type: 'string', ...(description ? { description } : {}) });
 export const bool = (description) => ({ type: 'boolean', ...(description ? { description } : {}) });
 export const arr = (items, description) => ({ type: 'array', items, ...(description ? { description } : {}) });
+export const int = (description) => ({ type: 'integer', ...(description ? { description } : {}) });
 export const oneOf = (values, description) => ({ type: 'string', enum: values, ...(description ? { description } : {}) });

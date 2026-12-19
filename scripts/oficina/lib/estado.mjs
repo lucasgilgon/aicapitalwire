@@ -42,11 +42,38 @@ export function decodeState(body) {
   return { ...emptyState(), ...state };
 }
 
-/** Keeps the log and the seen-list bounded so the issue body never hits GitHub's limit. */
-export function trim(state) {
+/**
+ * The most the encoded memory may take in the issue body. GitHub refuses a
+ * body over 65,536 characters, and the board drawn above the memory needs
+ * its share.
+ */
+export const MAX_STATE_CHARS = 48000;
+
+/**
+ * Keeps the log, the seen-list and the stories bounded so the issue body never
+ * hits GitHub's limit: first by count, then by size, dropping the oldest
+ * entries of whichever takes the most room (down to a floor for each).
+ */
+export function trim(state, maxChars = MAX_STATE_CHARS) {
   state.eventos = state.eventos.slice(-MAX_EVENTS);
-  const seen = Object.entries(state.vistos).sort((a, b) => a[1].localeCompare(b[1]));
-  state.vistos = Object.fromEntries(seen.slice(-MAX_SEEN));
+  let seen = Object.entries(state.vistos).sort((a, b) => a[1].localeCompare(b[1])).slice(-MAX_SEEN);
+  state.vistos = Object.fromEntries(seen);
+  const floors = { eventos: 10, vistos: 50, historias: 5 };
+  for (;;) {
+    if (encodeState(state).length <= maxChars) break;
+    const sizes = {
+      eventos: state.eventos.length > floors.eventos ? JSON.stringify(state.eventos).length : -1,
+      vistos: seen.length > floors.vistos ? JSON.stringify(state.vistos).length : -1,
+      historias: (state.historias?.length ?? 0) > floors.historias ? JSON.stringify(state.historias).length : -1,
+    };
+    const [biggest, bytes] = Object.entries(sizes).sort((a, b) => b[1] - a[1])[0];
+    if (bytes < 0) break;
+    if (biggest === 'eventos') state.eventos = state.eventos.slice(Math.ceil(state.eventos.length / 10));
+    else if (biggest === 'vistos') {
+      seen = seen.slice(Math.ceil(seen.length / 10));
+      state.vistos = Object.fromEntries(seen);
+    } else state.historias = state.historias.slice(1);
+  }
   return state;
 }
 
@@ -63,11 +90,16 @@ export function markSeen(state, keys) {
 
 export const wasSeen = (state, key) => Boolean(state.vistos[key]);
 
-export function addSpend(state, usd, date = new Date()) {
+/**
+ * Adds a charge to the month. `usd` is the total; `estimado` is the part of it
+ * that the provider did not report and was estimated (read by roiblaze-leads).
+ */
+export function addSpend(state, usd, date = new Date(), { estimado = false } = {}) {
   const k = monthKey(date);
   const month = (state.gasto[k] ??= { usd: 0, llamadas: 0 });
   month.usd = Math.round((month.usd + usd) * 10000) / 10000;
   month.llamadas += 1;
+  if (estimado) month.estimado = Math.round(((month.estimado ?? 0) + usd) * 10000) / 10000;
 }
 
 export const spentThisMonth = (state, date = new Date()) => state.gasto[monthKey(date)]?.usd ?? 0;

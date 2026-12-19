@@ -2,7 +2,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
-import { embedCharts, embedTradingView } from '@/lib/embeds';
+import { embedCharts, embedGraficos, embedTradingView, embedVisuales } from '@/lib/embeds';
+import { getGraficosFor } from '@/lib/graficos';
+import { getVisualesFor } from '@/lib/visuales';
+import { embedInfra } from '@/lib/embed-infra';
+import { getProyectosFor } from '@/lib/infra';
 import TradingViewEmbeds from '@/components/TradingViewEmbeds';
 import { getTrackers, latestChange, observationFormatter } from '@/lib/trackers';
 import {
@@ -250,7 +254,16 @@ const DATED_AFTER_DAYS = 90;
 async function ArticleView({ article }: { article: Article }) {
   const category = categoryMap[article.category];
   const trackers = new Map((await getTrackers()).map((t) => [t.slug, t]));
-  const html = embedTradingView(embedCharts(renderBody(article.body), trackers, 'en', article.pubDate));
+  const graficos = await getGraficosFor(article.body);
+  const visuales = await getVisualesFor(article.body);
+  const infra = await getProyectosFor(article.body);
+  const html = embedTradingView(
+    embedInfra(
+      embedVisuales(embedGraficos(embedCharts(renderBody(article.body), trackers, 'en', article.pubDate), graficos), visuales),
+      infra.proyectos,
+      infra.entidades,
+    ),
+  );
   const faq = extractFaq(html);
   const headings = extractHeadings(html);
   const showContents = headings.length >= 4 && article.readingMinutes >= 6;

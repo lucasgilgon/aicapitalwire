@@ -1,4 +1,5 @@
 import { articles, brief, capex, official, gpr, history1y, marketSnapshot, news, staticFiles } from '@/lib/terminal/build';
+import { infraJson } from '@/lib/infra';
 
 /**
  * /terminal/data/*.json — the files ACW://TERMINAL loads at boot, built from
@@ -20,6 +21,8 @@ const builders: Record<string, () => Promise<unknown>> = {
   'capex.json': capex,
   'cofer.json': async () => staticFiles.cofer,
   'official.json': official,
+  // The AI-infrastructure tracker: the same file the /ai-infrastructure/ page reads.
+  'infra.json': infraJson,
 };
 
 export function generateStaticParams() {

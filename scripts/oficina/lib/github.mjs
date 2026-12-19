@@ -82,6 +82,12 @@ export function github(env = process.env) {
     pullCommits: (number) => request('GET', `${r}/pulls/${number}/commits?per_page=100`),
 
     createPull: (pull) => request('POST', `${r}/pulls`, pull),
+    /** The open pull request whose head is this branch of the repo, or null. */
+    async pullForBranch(branch) {
+      const pulls = await request('GET', `${r}/pulls?state=open&head=${encodeURIComponent(`${owner}:${branch}`)}&per_page=10`);
+      return pulls[0] ?? null;
+    },
+    updatePull: (number, patch) => request('PATCH', `${r}/pulls/${number}`, patch),
     addLabels: (number, labels) => request('POST', `${r}/issues/${number}/labels`, { labels }),
     requestReviewers: (number, reviewers) =>
       request('POST', `${r}/pulls/${number}/requested_reviewers`, { reviewers }),
@@ -90,8 +96,19 @@ export function github(env = process.env) {
       request('PUT', `${r}/pulls/${number}/merge`, { merge_method: 'squash', commit_title: title }),
 
     createIssue: (issue) => request('POST', `${r}/issues`, issue),
+    getIssue: (number) => request('GET', `${r}/issues/${number}`),
+    async removeLabel(number, label) {
+      try {
+        await request('DELETE', `${r}/issues/${number}/labels/${encodeURIComponent(label)}`);
+      } catch (err) {
+        if (err.status !== 404) throw err;
+      }
+    },
     updateIssue: (number, patch) => request('PATCH', `${r}/issues/${number}`, patch),
     comment: (number, body) => request('POST', `${r}/issues/${number}/comments`, { body }),
+    issueComments: (number) => request('GET', `${r}/issues/${number}/comments?per_page=100`),
+    updateComment: (id, body) => request('PATCH', `${r}/issues/comments/${id}`, { body }),
+    deleteComment: (id) => request('DELETE', `${r}/issues/comments/${id}`),
     async issuesWithLabel(label, state = 'open') {
       const items = await request('GET', `${r}/issues?state=${state}&labels=${encodeURIComponent(label)}&per_page=100`);
       return items.filter((i) => !i.pull_request);
@@ -107,10 +124,10 @@ export function git(args, options = {}) {
   return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...options }).trim();
 }
 
-export function configureBotIdentity() {
+export function configureBotIdentity(gitFn = git) {
   // The same identity the tracker workflow commits with.
-  git(['config', 'user.name', 'aicapitalwire-bot']);
-  git(['config', 'user.email', 'giladvisory@proton.me']);
+  gitFn(['config', 'user.name', 'aicapitalwire-bot']);
+  gitFn(['config', 'user.email', 'giladvisory@proton.me']);
 }
 
 /** True when a commit was made by Actions rather than a person. */

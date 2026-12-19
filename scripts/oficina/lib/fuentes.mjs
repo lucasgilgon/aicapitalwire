@@ -97,6 +97,15 @@ export async function secFilings({ tickers, forms, since }) {
         .map((s) => s.trim())
         .filter(Boolean);
       const described = items.map((it) => `${it} ${ITEMS_8K[it] ?? ''}`.trim()).join('; ');
+      // The previous filing of the same form (an 8-K with the same lead item), so Research can compare the two versions.
+      let anterior = null;
+      for (let j = i + 1; j < r.form.length; j++) {
+        if (r.form[j] !== r.form[i]) continue;
+        if (r.form[i] === '8-K' && items[0] && !(r.items[j] || '').includes(items[0])) continue;
+        const f = `https://www.sec.gov/Archives/edgar/data/${Number(cik)}/${r.accessionNumber[j].replace(/-/g, '')}`;
+        anterior = { url: `${f}/${r.primaryDocument[j]}`, indice: `${f}/`, fecha: r.filingDate[j] };
+        break;
+      }
       out.push({
         clave: `sec:${accession}`,
         fuente: 'SEC EDGAR',
@@ -104,6 +113,9 @@ export async function secFilings({ tickers, forms, since }) {
         url: `${folder}/${r.primaryDocument[i]}`,
         indice: `${folder}/`,
         fecha: r.filingDate[i],
+        form: r.form[i],
+        cik,
+        ...(anterior ? { anterior } : {}),
         resumen: r.primaryDocDescription[i] || r.form[i],
         tickers: [t.ticker],
         categoria: t.tema ?? 'finance-markets',

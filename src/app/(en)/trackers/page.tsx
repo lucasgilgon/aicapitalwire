@@ -1,9 +1,13 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { getTrackers } from '@/lib/trackers';
 import { site } from '@/lib/site';
 import { pageMetadata } from '@/lib/seo';
+import { formatDate } from '@/lib/format';
 import TrackerSummary from '@/components/TrackerSummary';
 import JsonLd from '@/components/JsonLd';
+import { getInfra } from '@/lib/infra';
+import { INFRA_PATH } from '@/components/infra/InfraPagina';
 
 const title = 'Trackers';
 /** Short enough for a search snippet; the page itself carries the longer standfirst. */
@@ -21,6 +25,9 @@ export const metadata: Metadata = pageMetadata({ title, description, path: '/tra
 
 export default async function TrackersPage() {
   const trackers = await getTrackers();
+  // The AI-infrastructure tracker is listed once it holds verified projects (never the development fixture).
+  const infra = await getInfra();
+  const conInfra = infra.proyectos.length > 0 && !infra.sintetico;
 
   return (
     <div className="mx-auto w-full max-w-page px-5 py-10">
@@ -35,6 +42,27 @@ export default async function TrackersPage() {
           than its schedule allows is marked stale.
         </p>
       </header>
+
+      {conInfra && (
+        <section className="border-b border-rule py-7">
+          <p className="eyebrow">Living investigation</p>
+          <Link href={INFRA_PATH.en} className="t-h5 headline-link mt-2 block">
+            Who finances and builds AI infrastructure
+          </Link>
+          <p className="mt-2 max-w-2xl leading-relaxed text-ink-soft">
+            {infra.proyectos.length}{' '}data-centre projects: operator, location, power, money, financing, status and the
+            companies around them. Every value links to the issuer&rsquo;s document; every change keeps what it replaced.
+          </p>
+          <p className="meta mt-2">
+            {infra.actualizado && (
+              <>
+                Updated <time dateTime={infra.actualizado}>{formatDate(infra.actualizado)}</time> ·{' '}
+              </>
+            )}
+            Sources: issuers&rsquo; own documents
+          </p>
+        </section>
+      )}
 
       {trackers.length === 0 ? (
         <p className="mt-10 text-ink-mute">No trackers published yet.</p>
