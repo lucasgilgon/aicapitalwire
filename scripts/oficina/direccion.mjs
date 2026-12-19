@@ -15,14 +15,16 @@
  *   node scripts/oficina/direccion.mjs           weekly report
  */
 
+import { existsSync } from 'node:fs';
 import { appendFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { DEPARTMENT_NAMES, DEPARTMENTS, isOn, loadConfig } from './lib/config.mjs';
-import { ESTADOS, guardia } from './lib/historias.mjs';
+import { ESTADOS, guardia, sincronizarHistorias } from './lib/historias.mjs';
 import { ESTADOS_FUENTE } from './lib/dedupe.mjs';
 import { openState, record, spentThisMonth } from './lib/estado.mjs';
 import { github } from './lib/github.mjs';
-import { loadAllArticles, SITE_URL } from './lib/contenido.mjs';
+import { ARTICLES_DIR, ARTICULOS_DIR, articleUrl, loadAllArticles, SITE_URL } from './lib/contenido.mjs';
 import { LABEL, LABEL_AUTO, LABEL_BLOCKED, LABEL_ES, LABEL_URGENT, cleanStreak } from './publicacion.mjs';
 import { xAllowance } from './lib/social.mjs';
 import { estadoRedes } from './lib/redes.mjs';
@@ -106,7 +108,7 @@ export function atencionLines(state) {
     out.push('', '## Historias', '', '| Historia | Estado | Siguiente paso |', '| --- | --- | --- |');
     for (const x of hs) {
       const titulo = x.titulo.replace(/\|/g, '/').slice(0, 90);
-      out.push(`| ${x.url ? `[${titulo}](${x.url})` : titulo}${x.edicion === 'es' ? ' · 🇪🇸' : ''} | ${ESTADOS[x.estado] ?? x.estado}${x.motivo ? `: ${x.motivo.replace(/\|/g, '/').slice(0, 120)}` : ''} | ${(x.siguiente || '—').replace(/\|/g, '/')} |`);
+      out.push(`| ${(x.articulo || x.url) ? `[${titulo}](${x.articulo || x.url})` : titulo}${x.edicion === 'es' ? ' · 🇪🇸' : ''} | ${ESTADOS[x.estado] ?? x.estado}${x.motivo ? `: ${x.motivo.replace(/\|/g, '/').slice(0, 120)}` : ''} | ${(x.siguiente || '—').replace(/\|/g, '/')} |`);
     }
   }
   out.push('');
@@ -118,7 +120,15 @@ export function renderDashboard(state, config, { pendientes = null, ejecucionUrl
   const cap = config.gasto.tope_mensual_usd;
   // Whoever redraws the board with the open PRs in hand also refreshes what needs Lucas
   // (the state is saved right after, with the board).
-  if (pendientes !== null) state.guardia = guardia(state, { pendientes, spent, cap, now });
+  if (pendientes !== null) {
+    // What Lucas did with what was waiting: published (the article is on main) or closed.
+    sincronizarHistorias(state, {
+      pendientes,
+      publicado: (slug, edicion) => existsSync(join(edicion === 'es' ? ARTICULOS_DIR : ARTICLES_DIR, `${slug}.md`)),
+      url: articleUrl,
+    });
+    state.guardia = guardia(state, { pendientes, spent, cap, now });
+  }
   const calls = state.gasto[now.toISOString().slice(0, 7)]?.llamadas ?? 0;
   const estimado = state.gasto[now.toISOString().slice(0, 7)]?.estimado ?? 0;
   const keyMissing = state.ultima?.sin_clave === true;

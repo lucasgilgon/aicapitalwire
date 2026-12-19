@@ -37,6 +37,7 @@ export const ESTADOS = {
   en_curso: 'En curso',
   bloqueada: 'Bloqueada',
   lista: 'PR listo para revisar',
+  publicada: 'Publicada',
   en_seco: 'Prueba en seco',
   seguimiento: 'Seguimiento con fecha',
   descartada: 'Descartada',
@@ -64,6 +65,29 @@ export function fase(h, nombre, { estado = 'ok', nota = '', usd, now = new Date(
   h.fases[nombre] = { estado, t: now.toISOString(), nota: String(nota).slice(0, 200), ...(usd ? { usd: Math.round(usd * 1000) / 1000 } : {}) };
   h.t = now.toISOString();
   return h.fases[nombre];
+}
+
+/**
+ * Brings the stories that were waiting for Lucas up to date with what he did.
+ * One whose article is now in the repo was published (merging is publishing);
+ * one with nothing of it left waiting (no open PR or issue) was closed unpublished.
+ * `publicado(slug, edicion)` says whether the article is on main; `url` gives its address.
+ */
+export function sincronizarHistorias(state, { pendientes = null, publicado = () => false, url = () => '' } = {}) {
+  for (const h of state.historias ?? []) {
+    // Only what reached Lucas (a dry run ends as en_seco), even if the same story was tried dry before.
+    if (!['lista', 'bloqueada'].includes(h.estado) || !h.slug) continue;
+    if (publicado(h.slug, h.edicion)) {
+      // Published is real, whatever an earlier dry run of the same story marked.
+      delete h.seco;
+      estadoHistoria(h, 'publicada', { siguiente: '', motivo: '', articulo: url(h.slug, h.edicion) });
+      continue;
+    }
+    if (!Array.isArray(pendientes)) continue;
+    // Its PR (branch oficina/<slug>), the issue GitHub left instead (its link names the branch), or the number on record.
+    const espera = pendientes.some((p) => p.number === h.pr || p.head?.ref === `oficina/${h.slug}` || String(p.body ?? '').includes(h.slug));
+    if (!espera) estadoHistoria(h, 'descartada', { siguiente: '', motivo: 'Cerraste su PR sin publicarlo.' });
+  }
 }
 
 /** Sets the story's main state with its next action and the exact reason. */

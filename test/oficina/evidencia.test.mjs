@@ -424,3 +424,37 @@ test('a ready article GitHub left as an issue waits for Lucas like a PR, with th
   assert.equal(g[0].enlace, issue.html_url);
   assert.match(g[1].que, /Revisar y fusionar o cerrar #6/);
 });
+
+test('a story waiting for Lucas becomes published once its article is on main, or discarded once nothing of it waits', async () => {
+  const { sincronizarHistorias } = await import('../../scripts/oficina/lib/historias.mjs');
+  const mk = (id, slug, pr, estado = 'lista') => {
+    const h = historia(state, { id, titulo: id, edicion: 'es' }, NOW);
+    estadoHistoria(h, estado, { siguiente: 'Revisar y fusionar', pr, slug, url: `https://github.com/o/r/issues/${pr}` });
+    return h;
+  };
+  const state = { historias: [], eventos: [] };
+  const publicada = mk('pensiones', 'pensiones-2027', 5); // GitHub left it as issue #5; Lucas opened #6 and merged it
+  publicada.seco = true; // the same story was tried in a dry run earlier that day
+  const abierta = mk('chips', 'chips-taiwan', 7);
+  const cerrada = mk('ia', 'ia-europa', 8, 'bloqueada');
+  const porIssue = mk('ree', 'ree-tarifas', 9); // waits as an issue whose link names its branch
+  const seco = mk('prueba', 'prueba', 10, 'en_seco');
+  sincronizarHistorias(state, {
+    pendientes: [{ number: 7, head: { ref: 'oficina/chips-taiwan' } }, { number: 11, body: 'compare/main...oficina%2Free-tarifas?expand=1' }],
+    publicado: (slug) => slug === 'pensiones-2027',
+    url: (slug, ed) => `https://aicapitalwire.com/${ed}/${slug}/`,
+  });
+  assert.equal(publicada.estado, 'publicada');
+  assert.equal(publicada.siguiente, '');
+  assert.equal(publicada.articulo, 'https://aicapitalwire.com/es/pensiones-2027/');
+  assert.equal(publicada.seco, undefined);
+  assert.equal(abierta.estado, 'lista');
+  assert.equal(porIssue.estado, 'lista');
+  assert.equal(cerrada.estado, 'descartada');
+  assert.match(cerrada.motivo, /sin publicarlo/);
+  assert.equal(seco.estado, 'en_seco');
+  // Without the list of what waits (a local run), only the published ones change.
+  const otra = mk('otra', 'otra', 12);
+  sincronizarHistorias(state, { pendientes: null, publicado: () => false });
+  assert.equal(otra.estado, 'lista');
+});

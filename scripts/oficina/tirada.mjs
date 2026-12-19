@@ -283,6 +283,8 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
       punto.intentos = (punto.intentos ?? 0) + 1;
       await recovery.guardar(punto).catch(() => {});
       h = historia(state, { id: plan.clave, titulo: plan.titulo_provisional, edicion: plan.edicion, tipo: plan.tipo, encargo: plan.encargo, ejecucion }, now);
+      // Recovery points are only for real runs.
+      delete h.seco;
       estadoHistoria(h, 'en_curso', { siguiente: `Retomar en ${punto.siguiente}`, motivo: '' });
       record(state, {
         dep: 'planificacion',
@@ -335,7 +337,9 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
         throw new Stop('planificacion', 'nada', `«${plan.titulo_provisional}» ya tiene su PR abierto (#${abierta.pr}); no se abre otro.`);
       }
       h = historia(state, { id: plan.clave, titulo: plan.titulo_provisional, edicion: plan.edicion, tipo: plan.tipo, encargo: plan.encargo, ejecucion }, now);
+      // A real run on a story tried earlier in a dry run is no longer a test.
       if (dry) h.seco = true;
+      else delete h.seco;
       estadoHistoria(h, 'en_curso', { siguiente: 'Mesa de evidencias', motivo: '' });
       fase(h, 'radar', { nota: urgente ? 'Señalada por la Vigía.' : `${found.candidatos.length} candidatos nuevos.`, now });
       fase(h, 'planificacion', {
