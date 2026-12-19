@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Listado from '@/components/es/Listado';
+import TerminalBand from '@/components/TerminalBand';
 import TerminalCard from '@/components/TerminalCard';
 import { getArticulos } from '@/lib/articles';
 import { edicion, horaMadrid, fechaCorta, secciones } from '@/lib/es';
@@ -26,7 +27,8 @@ export default async function PortadaEs() {
 
   if (!articulos.length) {
     return (
-      <div className="mx-auto w-full max-w-3xl px-5 py-16">
+      <>
+      <div className="mx-auto w-full max-w-3xl px-5 pt-16 pb-10">
         <p className="eyebrow">{edicion.label}</p>
         <h1 className="t-h2 mt-3 text-balance">IA, política y dinero, contados desde la fuente</h1>
         <p className="mt-5 font-display text-xl leading-relaxed text-ink-soft">{edicion.description}</p>
@@ -34,10 +36,11 @@ export default async function PortadaEs() {
           Todavía no hay artículos publicados en esta edición. Mientras tanto, la edición en inglés
           está <Link href="/" hrefLang="en" className="text-accent underline underline-offset-2">aquí</Link>.
         </p>
-        <div className="mt-10 max-w-md">
-          <TerminalCard lang="es" />
-        </div>
       </div>
+      <div className="mx-auto w-full max-w-6xl px-5">
+        <TerminalBand lang="es" />
+      </div>
+      </>
     );
   }
 
@@ -62,8 +65,10 @@ export default async function PortadaEs() {
         </div>
 
         <aside className="mt-12 lg:col-span-4 lg:mt-0">
-          <TerminalCard lang="es" />
-          <h2 className="section-head eyebrow mt-10">Al momento</h2>
+          <div className="mb-10 hidden lg:block">
+            <TerminalCard lang="es" />
+          </div>
+          <h2 className="section-head eyebrow lg:mt-0">Al momento</h2>
           <ul className="mt-4 divide-y divide-rule border-t border-rule">
             {ultimaHora.map((a) => (
               <li key={a.slug} className="py-4">
@@ -81,6 +86,8 @@ export default async function PortadaEs() {
           </ul>
         </aside>
       </section>
+
+      <TerminalBand lang="es" />
 
       <section className="border-t-2 border-rule-strong py-10">
         <h2 className="eyebrow">Secciones</h2>

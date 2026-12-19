@@ -349,36 +349,142 @@ export async function official() {
   };
 }
 
-/* --- Front-page card -------------------------------------------------------- */
+/* --- Front page ------------------------------------------------------------ */
 
+/** The instruments the front page charts, in tab order. */
 const CARD_SYMBOLS = ['^GSPC', '^IXIC', 'NVDA', 'BZ=F', 'GC=F', 'BTC-USD'];
 
+const GPR_LABELS: Record<string, string> = {
+  '^VIX': 'VIX',
+  'BZ=F': 'Brent',
+  ITA_REL: 'Defense vs S&P',
+  'GC=F': 'Gold',
+  'DX-Y.NYB': 'Dollar',
+};
+
+/** The official figures the front page shows, most wanted first; FRED rows appear once its key is set. */
+const OFFICIAL_KEYS = ['DFF', 'ECB_DFR', 'DGS10', 'CPIAUCSL', 'EA_HICP', 'ECB_EURUSD'];
+
+/** Calendar quarter of a period end, e.g. 2026-09-30 -> 2026 Q3. */
+const calQ = (end: string) => `${end.slice(0, 4)} Q${Math.ceil(Number(end.slice(5, 7)) / 3)}`;
+
+/** Sum of MSFT, GOOGL and META capex in the latest calendar quarter all three have filed, and a year earlier. */
+function capexHeadline(c: Awaited<ReturnType<typeof capex>>) {
+  const by: Record<string, Record<string, number>> = {};
+  for (const [t, qs] of Object.entries(c.companies)) {
+    for (const r of qs) (by[calQ(r.q)] ??= {})[t] = r.capexB;
+  }
+  const n = c.aggregate.length;
+  const full = Object.keys(by)
+    .filter((q) => Object.keys(by[q]).length === n)
+    .sort();
+  const last = full[full.length - 1];
+  if (!last) return null;
+  const sum = (q: string) => Object.values(by[q] ?? {}).reduce((a, b) => a + b, 0);
+  const yearAgo = `${Number(last.slice(0, 4)) - 1}${last.slice(4)}`;
+  const prev = full.includes(yearAgo) ? sum(yearAgo) : null;
+  return {
+    quarter: last,
+    totalB: round2(sum(last)),
+    yoyPct: prev ? round2((sum(last) / prev - 1) * 100) : null,
+    companies: c.aggregate,
+    series: full.slice(-8).map((q) => ({ q, totalB: round2(sum(q)) })),
+    source: c.source,
+  };
+}
+
+/** Settles a slow official source without holding up the market data. */
+const settle = async <T,>(p: Promise<T>): Promise<T | null> => {
+  try {
+    return await p;
+  } catch {
+    return null;
+  }
+};
+
 /**
- * The few numbers the front page shows to send readers to the terminal: the
- * GPR gauge, a handful of benchmarks and the day's biggest movers. The same
- * data as the terminal, never a different number.
+ * Everything the front page shows to send readers into the terminal: the GPR
+ * gauge with its factors, six charted benchmarks, the desks as heat maps, and
+ * the latest official figures. The same data as the terminal, never a
+ * different number.
  */
 export async function terminalSummary() {
-  const m = await market();
-  const g = gaugeFrom((await gpr()).series);
+  const [m, g0, off, cx] = await Promise.all([
+    market(),
+    gpr(),
+    settle(Promise.all([macroBoard(), insiderTrades()])),
+    settle(capex()),
+  ]);
+  const g = gaugeFrom(g0.series);
+  // Last week's reading: every series one weekly close shorter.
+  const lastWeek = gaugeFrom(Object.fromEntries(Object.entries(g0.series).map(([k, v]) => [k, v.slice(0, -1)])));
+
+  const short = (s: string) => instruments.find((i) => i.symbol === s)?.label ?? label(s);
+  const tile = (d: Daily) => ({ symbol: d.symbol, label: short(d.symbol), price: d.price, chgPct: d.chgPct });
   const movers = universe
     .map((s) => m[s])
     .filter((d): d is Daily => !!d && isNum(d.chgPct))
     .sort((a, b) => b.chgPct! - a.chgPct!);
   const pick = (d: Daily) => ({
-    symbol: d.symbol,
-    // The tape's short names: "Nasdaq", "Brent", not the full instrument names.
-    label: instruments.find((i) => i.symbol === d.symbol)?.label ?? label(d.symbol),
-    price: d.price,
-    chgPct: d.chgPct,
+    ...tile(d),
     points: isPoints(d.symbol),
     sparkline: d.closes.slice(-22).map(round2),
   });
+  const desk = (k: keyof typeof groups) =>
+    groups[k].map((s) => m[s]).filter((d): d is Daily => !!d).map(tile);
+
+  const brent = m['BZ=F'];
+  const nv = m.NVDA;
+  const ita = m.ITA;
+
   return {
     generatedUTC: utcStamp(),
-    gpr: g.gauge === null ? null : { value: Math.round(g.gauge), band: band(g.gauge) },
+    gpr:
+      g.gauge === null
+        ? null
+        : {
+            value: Math.round(g.gauge),
+            band: band(g.gauge),
+            lastWeek: lastWeek.gauge === null ? null : Math.round(lastWeek.gauge),
+            factors: Object.entries(GPR_WEIGHTS)
+              .filter(([k]) => isNum(g.comps[k]))
+              .map(([k, w]) => ({ key: k, label: GPR_LABELS[k] ?? k, weight: w, rank: Math.round(g.comps[k]) })),
+          },
     quotes: CARD_SYMBOLS.map((s) => m[s]).filter((d): d is Daily => !!d).map(pick),
+    charts: CARD_SYMBOLS.map((s) => m[s])
+      .filter((d): d is Daily => !!d)
+      .map((d) => ({
+        ...tile(d),
+        name: label(d.symbol),
+        points: isPoints(d.symbol),
+        w52High: d.w52High,
+        w52Low: d.w52Low,
+        closes: d.closes.map(round2),
+        times: d.times,
+      })),
     gainers: movers.slice(0, 2).map(pick),
     losers: movers.slice(-2).reverse().map(pick),
+    breadth: { up: movers.filter((d) => d.chgPct! > 0).length, total: movers.length },
+    desks: { semis: desk('AI_SEMIS'), defense: desk('DEFENSE') },
+    facts: {
+      brentRank: brent ? Math.round(rankLast(weekly(brent.closes), brent.price)) : null,
+      nvdaFromHigh: nv?.w52High ? round2((nv.price / nv.w52High - 1) * 100) : null,
+      ita13w: ita && ita.closes.length > 66 ? round2((ita.price / ita.closes[ita.closes.length - 66] - 1) * 100) : null,
+    },
+    official: OFFICIAL_KEYS.map((k) => (off?.[0] ?? []).find((r) => r.key === k))
+      .filter((r): r is NonNullable<typeof r> => !!r)
+      .slice(0, 4)
+      .map((r) => ({
+      key: r.key,
+      label: r.label,
+      unit: r.unit,
+      value: r.value,
+      change: r.change,
+      date: r.date,
+      source: r.source,
+      url: r.url,
+    })),
+    insiders: (off?.[1]?.trades ?? []).slice(0, 3),
+    capex: cx ? capexHeadline(cx) : null,
   };
 }

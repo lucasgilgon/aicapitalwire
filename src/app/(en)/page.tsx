@@ -4,6 +4,7 @@ import { getArticles, getArticulos } from "@/lib/articles";
 import { edicion } from "@/lib/es";
 import { categories, site } from "@/lib/site";
 import ArticleListing from "@/components/ArticleListing";
+import TerminalBand from "@/components/TerminalBand";
 import TerminalCard from "@/components/TerminalCard";
 
 /** The two front pages are the two editions of one publication; once the Spanish one has content, each points at the other. */
@@ -52,10 +53,12 @@ export default async function HomePage() {
         </div>
 
         <aside className="mt-12 lg:col-span-4 lg:mt-0">
-          <TerminalCard />
+          <div className="mb-10 hidden lg:block">
+            <TerminalCard />
+          </div>
           {rail.length > 0 && (
             <>
-              <h2 className="section-head eyebrow mt-10">Also this month</h2>
+              <h2 className="section-head eyebrow">Also this month</h2>
               <ul className="mt-4 divide-y divide-rule border-t border-rule">
                 {rail.map((article) => (
                   <li key={article.slug} className="py-4">
@@ -67,6 +70,8 @@ export default async function HomePage() {
           )}
         </aside>
       </section>
+
+      <TerminalBand />
 
       {guides.length > 0 && (
         <section className="border-t-2 border-rule-strong py-10">

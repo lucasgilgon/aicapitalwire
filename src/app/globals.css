@@ -624,3 +624,575 @@
     animation: none;
   }
 }
+
+/* --- Front-page terminal band --------------------------------------------- */
+
+/* Full-bleed dark band from inside the page column, without horizontal scroll. */
+.tband {
+  margin-block: 0.5rem 2.5rem;
+  background: #0e1116;
+  box-shadow: 0 0 0 100vmax #0e1116;
+  clip-path: inset(0 -100vmax);
+  border-top: 3px solid var(--color-lime);
+  color: #d6d6d6;
+  font-variant-numeric: tabular-nums;
+}
+
+.tband-in {
+  padding-block: 2rem 1.5rem;
+}
+
+.tband .up {
+  color: #00c176;
+}
+
+.tband .down {
+  color: #ff4d4d;
+}
+
+.tband-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+
+.tband-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #f28c00;
+}
+
+.tband-title {
+  margin-top: 0.5rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.625rem, 3vw, 2.375rem);
+  font-weight: 700;
+  line-height: 1.1;
+  color: #fff;
+}
+
+.tband-sub {
+  margin-top: 0.5rem;
+  max-width: 44rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: #9aa0a8;
+}
+
+.tband-cta,
+.tband-strip-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.8125rem 1.25rem;
+  background: var(--color-lime);
+  color: #0e1116;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+
+.tband-cta:hover,
+.tband-strip:hover .tband-strip-go {
+  background: #fff;
+}
+
+.tband-grid {
+  display: grid;
+  gap: 1px;
+  margin-top: 1.75rem;
+  background: #232830;
+  border: 1px solid #232830;
+}
+
+.tband-row {
+  display: grid;
+  gap: 1px;
+  margin-top: 1px;
+  background: #232830;
+  border: 1px solid #232830;
+  border-top: 0;
+}
+
+@media (min-width: 720px) {
+  .tband-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .tband-grid {
+    grid-template-columns: 17rem 1fr 17rem;
+  }
+  .tband-row {
+    grid-template-columns: 1.3fr 1fr 1fr 0.8fr;
+  }
+}
+
+.tband-panel {
+  min-width: 0;
+  padding: 1.125rem;
+  background: #0e1116;
+}
+
+.tband-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #8a8f97;
+}
+
+.tband-foot {
+  margin-top: 0.875rem;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: #6f757d;
+}
+
+/* GPR */
+.tband-gauge-wrap {
+  position: relative;
+  margin: 0.75rem auto 0;
+  max-width: 13rem;
+}
+
+.tband-gauge {
+  display: block;
+  width: 100%;
+}
+
+.tband-gauge-read {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.tband-gauge-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 2.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.tband-gauge-band {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.tband-lastweek {
+  margin-top: 0.5rem;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: #9aa0a8;
+}
+
+.tband-factors {
+  margin-top: 1rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.tband-factors li {
+  display: grid;
+  grid-template-columns: 1fr 3.5rem 1.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.tband-factor-name small {
+  color: #6f757d;
+  font-size: 0.6875rem;
+}
+
+.tband-factor-bar {
+  height: 0.375rem;
+  background: #232830;
+}
+
+.tband-factor-bar span {
+  display: block;
+  height: 100%;
+}
+
+.tband-factor-val {
+  text-align: right;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #fff;
+}
+
+/* Chart */
+.tband-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: #232830;
+  border: 1px solid #232830;
+}
+
+@media (min-width: 560px) {
+  .tband-tabs {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+
+.tband-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.125rem;
+  padding: 0.5rem 0.625rem;
+  background: #12161c;
+  color: #d6d6d6;
+  text-align: left;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+
+.tband-tab:hover {
+  background: #181d24;
+}
+
+.tband-tab.on {
+  background: #1a2029;
+  border-bottom-color: var(--color-lime);
+}
+
+.tband-tab-name {
+  font-weight: 700;
+  font-size: 0.8125rem;
+  color: #fff;
+}
+
+.tband-tab-chg {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+}
+
+.tband-chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.tband-chart-name {
+  font-size: 0.8125rem;
+  color: #9aa0a8;
+}
+
+.tband-chart-price {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.tband-chart-price span {
+  font-size: 1rem;
+}
+
+.tband-ranges {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+}
+
+.tband-ranges button {
+  padding: 0.3125rem 0.5rem;
+  border: 1px solid #2a2f37;
+  color: #9aa0a8;
+  cursor: pointer;
+}
+
+.tband-ranges button.on {
+  border-color: var(--color-lime);
+  color: var(--color-lime);
+}
+
+.tband-range-chg {
+  margin-left: 0.375rem;
+  font-weight: 700;
+}
+
+.tband-plot {
+  position: relative;
+  height: 15rem;
+  margin-top: 0.75rem;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.tband-plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tband-skel {
+  background: linear-gradient(90deg, #12161c, #1a2029, #12161c);
+}
+
+.tband-axis {
+  position: absolute;
+  right: 0;
+  padding: 0.125rem 0.375rem;
+  background: rgba(14, 17, 22, 0.8);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.6875rem;
+  color: #8a8f97;
+}
+
+.tband-axis-hi {
+  top: 0;
+}
+
+.tband-axis-lo {
+  bottom: 0;
+}
+
+.tband-dot {
+  position: absolute;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 3px #0e1116;
+  pointer-events: none;
+}
+
+.tband-tip {
+  position: absolute;
+  top: 0.25rem;
+  transform: translateX(-50%);
+  padding: 0.25rem 0.5rem;
+  background: #fff;
+  color: #0e1116;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tband-52 {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.6875rem;
+  color: #8a8f97;
+}
+
+.tband-52-bar {
+  position: relative;
+  flex: 1;
+  height: 0.25rem;
+  background: linear-gradient(90deg, #ff4d4d55, #f2b30055, #00c17655);
+}
+
+.tband-52-bar span {
+  position: absolute;
+  top: 50%;
+  width: 0.625rem;
+  height: 0.625rem;
+  background: #fff;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Desks */
+.tband-desk + .tband-desk {
+  margin-top: 1.125rem;
+}
+
+.tband-heat {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  margin-top: 0.5rem;
+}
+
+@media (min-width: 1024px) {
+  .tband-heat {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.tband-heat li {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.375rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.tband-heat b {
+  font-size: 0.75rem;
+  color: #fff;
+}
+
+.tband-heat span {
+  font-size: 0.6875rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* Bottom row */
+.tband-pulse {
+  margin-top: 0.75rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.tband-pulse li {
+  position: relative;
+  padding-left: 0.875rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: #d6d6d6;
+}
+
+.tband-pulse li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.5rem;
+  width: 0.3125rem;
+  height: 0.3125rem;
+  background: var(--color-lime);
+}
+
+.tband-list {
+  margin-top: 0.5rem;
+}
+
+.tband-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #1c2128;
+  font-size: 0.8125rem;
+}
+
+.tband-list a {
+  color: #e6e6e6;
+  text-decoration: none;
+}
+
+.tband-list a:hover {
+  color: var(--color-lime);
+  text-decoration: underline;
+}
+
+.tband-list b {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #fff;
+}
+
+.tband-list small {
+  grid-column: 1 / -1;
+  font-size: 0.6875rem;
+  color: #6f757d;
+}
+
+.tband-capex {
+  margin-top: 0.625rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.tband-capex small {
+  display: block;
+  font-size: 0.75rem;
+  color: #8a8f97;
+}
+
+.tband-capex-yoy {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.tband-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 3.5rem;
+  margin-top: 0.75rem;
+}
+
+.tband-bars span {
+  flex: 1;
+  background: #2f3a24;
+}
+
+.tband-bars span:last-child {
+  background: var(--color-lime);
+}
+
+/* Footer strip */
+.tband-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  text-decoration: none;
+}
+
+.tband-strip-feat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.tband-strip-feat span {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid #2a2f37;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.6875rem;
+  color: #9aa0a8;
+}
+
+.tband-stamp {
+  margin-top: 0.75rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.6875rem;
+  color: #6f757d;
+}
+
+@media (max-width: 559px) {
+  .tband-cta {
+    width: 100%;
+    justify-content: center;
+  }
+  .tband-strip-go {
+    width: 100%;
+    justify-content: center;
+  }
+}
