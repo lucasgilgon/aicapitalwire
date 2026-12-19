@@ -9,6 +9,8 @@ import { author, categories, homeTrackers, site } from '@/lib/site';
 import { plural } from '@/lib/format';
 import ArticleListing, { ArticleRow } from '@/components/ArticleListing';
 import TrackerSummary from '@/components/TrackerSummary';
+import TerminalBand from '@/components/TerminalBand';
+import TerminalCard from '@/components/TerminalCard';
 
 const LATEST = 6;
 const GUIDES = 6;
@@ -98,15 +100,21 @@ export default async function HomePage() {
             <div className="lg:col-span-8 lg:border-r lg:border-rule lg:pr-10">
               <ArticleListing article={lead} size="lead" showAuthor />
             </div>
-            {secondary.length > 0 && (
-              <ul className="divide-y divide-rule border-t border-rule lg:col-span-4 lg:border-t-0">
-                {secondary.map((article) => (
-                  <li key={article.slug} className="py-6 first:pt-6 lg:first:pt-0">
-                    <ArticleListing article={article} size="feature" showAuthor />
-                  </li>
-                ))}
-              </ul>
-            )}
+            <div className="lg:col-span-4">
+              {secondary.length > 0 && (
+                <ul className="divide-y divide-rule border-t border-rule lg:border-t-0">
+                  {secondary.map((article) => (
+                    <li key={article.slug} className="py-6 first:pt-6 lg:first:pt-0">
+                      <ArticleListing article={article} size="feature" showAuthor />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {/* Desktop only: below lg the band further down carries the same figures. */}
+              <div className="mt-8 hidden lg:block">
+                <TerminalCard />
+              </div>
+            </div>
           </div>
         </section>
       )}
@@ -132,6 +140,9 @@ export default async function HomePage() {
           </ul>
         </section>
       )}
+
+      {/* Markets, live from ACW://TERMINAL ------------------------------- */}
+      <TerminalBand />
 
       {/* 4. Latest analysis, by date ------------------------------------- */}
       {latest.length > 0 && (
