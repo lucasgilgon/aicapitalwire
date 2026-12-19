@@ -16,12 +16,33 @@ export function headingId(text) {
     .replace(/^-+|-+$/g, '');
 }
 
-/** A URL slug of at most `max` characters, cut at a word boundary. */
-export function slugify(text, max = 80) {
-  const full = headingId(text.replace(/[’']/g, ''));
-  if (full.length <= max) return full;
-  const cut = full.slice(0, max);
-  return cut.slice(0, cut.lastIndexOf('-') > 20 ? cut.lastIndexOf('-') : max).replace(/-+$/, '');
+// Words that carry no meaning in a URL, in either edition. "vs" stays: "nvidia-vs-amd" says something.
+const VACIAS = new Set(
+  (
+    'a an the and or but nor of in on at to for from by with as is are was were be been being it its this that these those ' +
+    'what why how which who whom whose into onto over after before about amid than then so if not no your our their his her ' +
+    'they we you will would can could may might should must has have had do does did up out off per via says said ' +
+    'el la los las lo un una unos unas y e o u ni de del al en con por para sin sobre entre tras desde hasta hacia segun ' +
+    'que como cuando donde porque pero sino se su sus le les es son fue era ser esta estan este estos estas ese esa esos esas ' +
+    'mas muy ya ha han hay'
+  ).split(' '),
+);
+
+/**
+ * A short URL slug: at most `max` meaningful words (3 to 6 is the aim), no
+ * articles or prepositions, no loose one- or two-digit numbers ("3-5" from
+ * "3,5 %"). Years and longer numbers stay ("2027", "sp-500"), and so does a
+ * word with digits ("h200"). Empty when nothing meaningful is left.
+ */
+export function shortSlug(text, max = 6) {
+  const limpio = String(text ?? '')
+    .replace(/[’']s\b/gi, '') // Trump's -> trump
+    .replace(/[’']/g, '')
+    .replace(/(\w)&(\w)/g, '$1$2'); // S&P -> sp
+  const palabras = headingId(limpio)
+    .split('-')
+    .filter((w) => w && !VACIAS.has(w) && !/^\d{1,2}$/.test(w));
+  return [...new Set(palabras)].slice(0, max).join('-');
 }
 
 export function htmlToText(html) {

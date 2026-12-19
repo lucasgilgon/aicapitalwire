@@ -21,6 +21,7 @@ export const draftSchema = (edicion = 'en') =>
     ? obj({
         titulo: str('Titular en español, con mayúscula solo al principio y en los nombres propios, menos de 100 caracteres, concreto: nombra la medida, la empresa o la cifra'),
         descripcion: str('Entradilla para buscadores, 120–160 caracteres, una frase'),
+        slug: str('La dirección web: de 3 a 6 palabras clave en español, en minúsculas, sin tildes y separadas por guiones, lo que buscaría un lector; sin artículos ni preposiciones y sin cifras sueltas (sí el año). Ejemplo: pensiones-2027-subida-ipc'),
         tags: arr(str(), 'De 4 a 7 etiquetas en español; reutiliza la grafía de las que ya existen si alguna encaja'),
         cuerpo: str('El cuerpo del artículo en Markdown con los bloques HTML de la casa'),
         resumen_para_revisor: REVIEWER,
@@ -28,6 +29,7 @@ export const draftSchema = (edicion = 'en') =>
     : obj({
         titulo: str('Title Case, under 100 characters, specific: names the company, policy or figure'),
         descripcion: str('Meta description, 120–160 characters, one sentence'),
+        slug: str('The URL: 3 to 6 keywords, lowercase, hyphen-separated, what a reader would search; no articles or prepositions and no loose numbers (a year is fine). Example: nvidia-h200-china-export-tariff'),
         tags: arr(str(), '4 to 7 tags; reuse the spelling of existing tags where one fits'),
         cuerpo: str('The article body in Markdown with the house HTML blocks'),
         resumen_para_revisor: REVIEWER,
@@ -175,5 +177,5 @@ export function clean(b) {
     .replace(/\n{3,}/g, '\n\n')
     .trim();
   const tags = [...new Map(b.tags.map((t) => [t.trim().toLowerCase(), t.trim()])).values()].filter(Boolean).slice(0, 8);
-  return { ...b, titulo: b.titulo.trim(), descripcion: b.descripcion.trim(), tags, cuerpo: `${cuerpo}\n` };
+  return { ...b, titulo: b.titulo.trim(), descripcion: b.descripcion.trim(), slug: (b.slug ?? '').trim(), tags, cuerpo: `${cuerpo}\n` };
 }

@@ -322,3 +322,23 @@ test('the shipped config validates, and older configs get safe defaults', async 
   bad.radar.x.cuentas.push({ cuenta: '@con arroba' });
   assert.throws(() => validateConfig(bad), /sin @/);
 });
+
+test('new articles get a short keyword address, never the whole headline', async () => {
+  const { shortSlug } = await import('../../scripts/oficina/lib/texto.mjs');
+  const { draftSchema } = await import('../../scripts/oficina/redaccion.mjs');
+  // The writer's proposal, cleaned: no loose "3-5" from "3,5 %".
+  assert.equal(uniqueSlug('El Real Decreto-ley 46/2026 sube las pensiones un 3,5 % en 2027', [], [], 'Pensiones-2027-subida-3-5'), 'pensiones-2027-subida');
+  // Without a usable proposal, the same rules on the title: at most six words, no articles.
+  assert.equal(
+    uniqueSlug('El Real Decreto-ley 46/2026 sube las pensiones un 3,5 % en 2027 y queda pendiente', [], [], ''),
+    'real-decreto-ley-2026-sube-pensiones',
+  );
+  assert.equal(uniqueSlug('Nvidia vs AMD', [], [], 'nvidia'), 'nvidia-vs-amd'); // one word is not an address
+  assert.equal(uniqueSlug('Whatever', [{ slug: 'pensiones-2027-subida' }], [], 'pensiones-2027-subida'), 'pensiones-2027-subida-2');
+  assert.equal(shortSlug('Trump’s H200 Export Tariff Hits NVDA and AMD in 2026'), 'trump-h200-export-tariff-hits-nvda');
+  assert.equal(shortSlug('S&P 500 Falls 3% as Fed Holds'), 'sp-500-falls-fed-holds');
+  assert.equal(shortSlug('España y Marruecos: la UE pide calma'), 'espana-marruecos-ue-pide-calma');
+  assert.equal(shortSlug('Dow Enters Correction as Iran’s Hormuz Blockade Hits a Breaking Point: What the April 6 Trump Deadline Means'), 'dow-enters-correction-iran-hormuz-blockade');
+  // The writer is asked for it in both editions.
+  for (const ed of ['es', 'en']) assert.ok(draftSchema(ed).required.includes('slug'), ed);
+});

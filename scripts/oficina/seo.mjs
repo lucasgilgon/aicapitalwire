@@ -19,14 +19,21 @@ import matter from 'gray-matter';
 import { Marked } from 'marked';
 import { ROOT } from './lib/config.mjs';
 import { RESERVADOS_ES, tagIndex } from './lib/contenido.mjs';
-import { headingId, longDate, slugify } from './lib/texto.mjs';
+import { headingId, longDate, shortSlug } from './lib/texto.mjs';
 
 export const DATA_DESK = 'AI Capital Wire Data Desk';
 export const EDITOR = 'Lucas Gil Gonzalez';
 
-export function uniqueSlug(title, articles, reserved = []) {
+/**
+ * The article's address: the writer's 3–6 keywords ("pensiones-2027-subida")
+ * if they survive the rules, otherwise the same rules applied to the title.
+ * Never the whole headline: a URL that long is cut in search results and
+ * reads worse when shared. Unique across both editions.
+ */
+export function uniqueSlug(title, articles, reserved = [], propuesta = '') {
   const taken = new Set([...articles.map((a) => a.slug), ...reserved]);
-  const base = slugify(title, 80) || 'article';
+  const deLaPropuesta = shortSlug(propuesta);
+  const base = (deLaPropuesta.split('-').length >= 2 ? deLaPropuesta : shortSlug(title)) || 'article';
   if (!taken.has(base)) return base;
   for (let i = 2; ; i++) if (!taken.has(`${base}-${i}`)) return `${base}-${i}`;
 }
@@ -237,7 +244,7 @@ export function placeVisual(body, slug, visual) {
 export async function seo({ borrador, plan, articles, now, automated = false, ejecucion, grafico = false, visual = false }) {
   const es = plan.edicion === 'es';
   // Unique across both editions: the cover lives in one folder for both.
-  const slug = uniqueSlug(borrador.titulo, articles, es ? RESERVADOS_ES : []);
+  const slug = uniqueSlug(borrador.titulo, articles, es ? RESERVADOS_ES : [], borrador.slug);
   const image = await renderCover({
     slug,
     title: borrador.titulo,
