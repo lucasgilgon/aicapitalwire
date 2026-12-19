@@ -144,6 +144,25 @@ export function estado(env, now = new Date()) {
 const FLUJOS = [...new Set(AGENDA.map((a) => a.flujo))];
 let cache = null;
 
+/** A branch that never exists: a dispatch to it cannot start anything. */
+export const RAMA_DE_PRUEBA = 'acw-reloj-comprobacion-no-existe';
+
+/**
+ * Whether the key may launch orders, without launching one: it asks for a
+ * dispatch on a branch that does not exist. With the permission GitHub
+ * answers 422 (no such branch); without it, 403 or 404.
+ */
+export async function puedeLanzar(env, fetchImpl = fetch) {
+  const r = await fetchImpl(`${API}/repos/${REPO}/actions/workflows/${AGENDA[0].flujo}/dispatches`, {
+    method: 'POST',
+    headers: cabeceras(env.GH_TOKEN),
+    body: JSON.stringify({ ref: RAMA_DE_PRUEBA }),
+  });
+  if (r.status === 422) return { si: true };
+  if (r.status === 204) return { si: true, aviso: 'GitHub aceptó una rama que no existe: no debería pasar.' };
+  return { si: false, status: r.status };
+}
+
 /** Pregunta a GitHub si la clave ve los workflows de la agenda. Como mucho una vez cada 30 s. */
 export async function comprobar(env, { fetchImpl = fetch, now = Date.now() } = {}) {
   if (cache && now - cache.t < 30e3) return cache.texto;
@@ -163,12 +182,15 @@ export async function comprobar(env, { fetchImpl = fetch, now = Date.now() } = {
         const activos = new Set(workflows.filter((w) => w.state === 'active').map((w) => w.path.split('/').pop()));
         const faltan = FLUJOS.filter((f) => !activos.has(f));
         const caduca = caducidad(r);
+        const lanzar = await puedeLanzar(env, fetchImpl).catch((err) => ({ si: false, status: err?.message ?? 'red' }));
         texto = [
           faltan.length
             ? `La clave funciona, pero no veo activos: ${faltan.join(', ')}.`
             : `La clave funciona: veo las ${FLUJOS.length} órdenes de la agenda activas.`,
-          caduca ? `Caduca: ${caduca}. Antes de esa fecha, crea otra y cámbiala en GH_TOKEN.` : '',
-          'El permiso de lanzar solo se comprueba de verdad en la próxima orden: mira las Actions del repositorio.',
+          lanzar.si
+            ? `Puede lanzar órdenes: comprobado sin lanzar ninguna.${lanzar.aviso ? ` ${lanzar.aviso}` : ''}`
+            : `NO puede lanzar órdenes (GitHub ${lanzar.status}): dale a la clave el permiso «Actions: Read and write».`,
+          caduca ? `Caduca: ${caduca}. Antes de esa fecha, crea otra y cámbiala en GH_TOKEN.` : 'No caduca.',
         ]
           .filter(Boolean)
           .join('\n');

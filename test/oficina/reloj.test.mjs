@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { AGENDA, CRON, REPO, comprobar, estado, lanzar, proximas, tocaAhora, alSonar } from '../../reloj/worker.mjs';
+import { AGENDA, CRON, RAMA_DE_PRUEBA, REPO, comprobar, estado, lanzar, proximas, tocaAhora, alSonar } from '../../reloj/worker.mjs';
 import { esProgramada, reciente, VENTANAS } from '../../scripts/oficina/lib/reloj.mjs';
 
 const nombres = (t) => tocaAhora(new Date(t)).map((a) => a.nombre);
@@ -125,10 +125,22 @@ test('comprobar explains a rejected key and confirms a working one', async () =>
   assert.equal(f.llamadas.length, 1);
 
   const workflows = [...new Set(AGENDA.map((a) => a.flujo))].map((x) => ({ path: `.github/workflows/${x}`, state: 'active' }));
-  f = falso([{ status: 200, body: JSON.stringify({ workflows }), headers: { 'github-authentication-token-expiration': '2027-12-19 10:00:00 UTC' } }]);
+  f = falso([
+    { status: 200, body: JSON.stringify({ workflows }), headers: { 'github-authentication-token-expiration': '2027-12-19 10:00:00 UTC' } },
+    { status: 422, body: '{"message":"No ref found for: acw-reloj-comprobacion-no-existe"}' },
+  ]);
   const ok = await comprobar({ GH_TOKEN: 'x' }, { fetchImpl: f.fetchImpl, now: 1e12 + 60e3 });
   assert.match(ok, /La clave funciona: veo las 5 órdenes/);
+  assert.match(ok, /Puede lanzar órdenes/);
   assert.match(ok, /Caduca: 2027-12-19/);
+  // The permission probe asks for a branch that does not exist, so it can never start a run.
+  assert.equal(f.llamadas[1].init.method, 'POST');
+  assert.deepEqual(JSON.parse(f.llamadas[1].init.body), { ref: RAMA_DE_PRUEBA });
+
+  f = falso([{ status: 200, body: JSON.stringify({ workflows }) }, { status: 403 }]);
+  const sin = await comprobar({ GH_TOKEN: 'x' }, { fetchImpl: f.fetchImpl, now: 1e12 + 120e3 });
+  assert.match(sin, /NO puede lanzar órdenes \(GitHub 403\)/);
+  assert.match(sin, /No caduca\./);
 });
 
 test('a scheduled run skips work the other clock already did', () => {

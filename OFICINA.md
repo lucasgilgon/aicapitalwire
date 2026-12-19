@@ -205,7 +205,7 @@ El Worker necesita **una clave de GitHub** (una vez al año):
 1. GitHub → foto de perfil → **Settings** → **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
 2. Nombre `acw-reloj`; caducidad, la más larga que deje. **Repository access** → *Only select repositories* → `aicapitalwire`. **Permissions** → **Actions: Read and write** (nada más). Genera y copia la clave.
 3. Cloudflare → **Workers y Pages** → `acw-reloj` → **Ajustes** → **Variables y secretos** → **Añadir** → tipo **Secreto**, nombre `GH_TOKEN`, pega la clave → **Desplegar**. No la pegues en ningún otro sitio.
-4. Abre `https://acw-reloj.lucasgilgon.workers.dev/comprobar`: debe decir «La clave funciona» y cuándo caduca. La página principal (`/`) dice si la clave está puesta y las próximas órdenes; nunca enseña la clave.
+4. Abre `https://acw-reloj.lucasgilgon.workers.dev/comprobar`: debe decir «La clave funciona», «Puede lanzar órdenes» (lo prueba pidiendo una orden en una rama que no existe, así que no lanza nada) y si caduca. La página principal (`/`) dice si la clave está puesta y las próximas órdenes; nunca enseña la clave.
 
 Las órdenes que lanza el reloj aparecen en Actions como lanzadas a mano por ti («workflow_dispatch»). Si una no sale, el registro del Worker (Cloudflare → `acw-reloj` → Registros) dice por qué: «falta GH_TOKEN», «GitHub 401» (clave caducada: haz otra) o «GitHub 422» (un workflow cambió sus opciones; lo vigila `test/oficina/reloj.test.mjs`). Para cambiar la agenda, edita `AGENDA` y despliega desde `reloj/` con `npx wrangler deploy` (si cambian los minutos, también `wrangler.jsonc`).
 
