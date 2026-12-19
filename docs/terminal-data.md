@@ -15,6 +15,7 @@ carries its own date and a link to where it was published.
 | `/terminal/data/news.json` | Headlines per ticker | Yahoo Finance News | 15 min |
 | `/terminal/data/capex.json` | Hyperscaler capex by calendar quarter; Amazon and Nvidia by fiscal year | SEC EDGAR XBRL (10-Q/10-K) | 6 h |
 | `/terminal/data/official.json` | Rates, curve, inflation, jobs, dollar, credit, oil, inventories; ECB rates; euro area HICP; CFTC positioning; Form 4 insider trades | FRED (Fed, Treasury, BLS, BEA, EIA), ECB, Eurostat, CFTC, SEC EDGAR | 6 h |
+| `/terminal/data/infra.json` | AI data-centre projects: operator, location, power, money, status, dates, related companies; each value with its document and history | `content/infra/proyectos.json`, written by the office in reviewable PRs from issuers' documents (same file as `/ai-infrastructure/`) | on merge |
 | `/api/feed/`, `/terminal/data/articles.json` | Our latest articles | `content/articles` | 5 min |
 | `cofer.json`, IMF WEO (in the snapshot) | Reserve currency shares, IMF forecasts | IMF (files in `src/data/terminal/`) | by hand, quarterly |
 

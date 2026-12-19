@@ -27,6 +27,7 @@ export const FASES = [
   'contraste',
   'verificacion',
   'visual',
+  'tracker',
   'seo',
   'publicacion',
 ];

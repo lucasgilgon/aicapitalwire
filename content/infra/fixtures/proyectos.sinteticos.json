@@ -1,0 +1,307 @@
+{
+  "version": 1,
+  "actualizado": "2026-12-19",
+  "_lee_esto": "DATOS SINTÉTICOS de desarrollo. No son proyectos ni cifras reales: los nombres, las cantidades y las URL (example.com) son inventados. Solo se leen con ACW_INFRA_SINTETICO=1 fuera de producción; un build de producción no los lee nunca y la página dice en cada ficha que son sintéticos.",
+  "proyectos": [
+    {
+      "id": "sintetico-alfa",
+      "nombre": "Campus Sintético Alfa",
+      "sintetico": true,
+      "operador": {
+        "valor": "coreweave",
+        "fuente": {
+          "url": "https://example.com/sintetico/alfa-nota",
+          "emisor": "Emisor ficticio A",
+          "fecha": "2026-03-02",
+          "pasaje": "Datos sintéticos: el operador ficticio gestionará el campus Alfa de prueba.",
+          "consultado": "2026-12-19"
+        }
+      },
+      "ubicacion": {
+        "valor": "Condado ficticio, Texas",
+        "pais": "US",
+        "fuente": {
+          "url": "https://example.com/sintetico/alfa-nota",
+          "emisor": "Emisor ficticio A",
+          "fecha": "2026-03-02",
+          "pasaje": "Datos sintéticos: el campus de prueba está en un condado ficticio de Texas.",
+          "consultado": "2026-12-19"
+        }
+      },
+      "potencia_mw": {
+        "valor": 1200,
+        "fuente": {
+          "url": "https://example.com/sintetico/alfa-8k",
+          "emisor": "Emisor ficticio A",
+          "fecha": "2026-09-15",
+          "pasaje": "Datos sintéticos: la capacidad de prueba se amplía a 1,2 GW.",
+          "consultado": "2026-12-19",
+          "referencia": "Sección 7.01 (ficticia)"
+        },
+        "historial": [
+          {
+            "valor": 800,
+            "fuente": {
+              "url": "https://example.com/sintetico/alfa-nota",
+              "emisor": "Emisor ficticio A",
+              "fecha": "2026-03-02",
+              "pasaje": "Datos sintéticos: la primera fase de prueba tendrá 800 MW.",
+              "consultado": "2026-12-19"
+            },
+            "hasta": "2026-09-15"
+          }
+        ]
+      },
+      "inversion": {
+        "valor": 15000000000,
+        "moneda": "USD",
+        "tipo": "compromiso",
+        "fuente": {
+          "url": "https://example.com/sintetico/alfa-8k",
+          "emisor": "Emisor ficticio A",
+          "fecha": "2026-09-15",
+          "pasaje": "Datos sintéticos: compromiso de prueba de 15.000 millones de dólares.",
+          "consultado": "2026-12-19"
+        }
+      },
+      "financiacion": {
+        "valor": "Deuda de proyecto con un fondo ficticio",
+        "fuente": {
+          "url": "https://example.com/sintetico/alfa-credito",
+          "emisor": "Fondo ficticio",
+          "fecha": "2026-10-01",
+          "pasaje": "Datos sintéticos: el fondo ficticio aporta deuda de proyecto al campus de prueba.",
+          "consultado": "2026-12-19"
+        }
+      },
+      "estado": {
+        "valor": "en_construccion",
+        "fuente": {
+          "url": "https://example.com/sintetico/alfa-8k",
+          "emisor": "Emisor ficticio A",
+          "fecha": "2026-09-15",
+          "pasaje": "Datos sintéticos: la construcción de prueba empezó en el tercer trimestre.",
+          "consultado": "2026-12-19"
+        }
+      },
+      "fecha_anuncio": {
+        "valor": "2026-03-02",
+        "fuente": {
+          "url": "https://example.com/sintetico/alfa-nota",
+          "emisor": "Emisor ficticio A",
+          "fecha": "2026-03-02",
+          "pasaje": "Datos sintéticos: anuncio de prueba con fecha 2 de marzo de 2026.",
+          "consultado": "2026-12-19"
+        }
+      },
+      "operacion_prevista": {
+        "valor": "2027-12",
+        "fuente": {
+          "url": "https://example.com/sintetico/alfa-8k",
+          "emisor": "Emisor ficticio A",
+          "fecha": "2026-09-15",
+          "pasaje": "Datos sintéticos: la entrada en servicio de prueba pasa a diciembre de 2027.",
+          "consultado": "2026-12-19"
+        },
+        "historial": [
+          {
+            "valor": "2027-06",
+            "fuente": {
+              "url": "https://example.com/sintetico/alfa-nota",
+              "emisor": "Emisor ficticio A",
+              "fecha": "2026-03-02",
+              "pasaje": "Datos sintéticos: entrada en servicio de prueba prevista en junio de 2027.",
+              "consultado": "2026-12-19"
+            },
+            "hasta": "2026-09-15"
+          }
+        ]
+      },
+      "relacionadas": [
+        {
+          "entidad": "nvidia",
+          "nombre": "NVIDIA",
+          "rol": "suministra_chips",
+          "estado": "contrato_firmado",
+          "fecha": "2026-09-15",
+          "fuente": {
+            "url": "https://example.com/sintetico/alfa-8k",
+            "emisor": "Emisor ficticio A",
+            "fecha": "2026-09-15",
+            "pasaje": "Datos sintéticos: contrato de prueba de suministro de aceleradores.",
+            "consultado": "2026-12-19"
+          }
+        },
+        {
+          "entidad": "vistra",
+          "nombre": "Vistra",
+          "rol": "suministra_energia",
+          "estado": "acuerdo_preliminar",
+          "fecha": "2026-10-20",
+          "fuente": {
+            "url": "https://example.com/sintetico/alfa-energia",
+            "emisor": "Emisor ficticio B",
+            "fecha": "2026-10-20",
+            "pasaje": "Datos sintéticos: acuerdo preliminar de prueba de suministro eléctrico.",
+            "consultado": "2026-12-19"
+          }
+        },
+        {
+          "entidad": "blackstone",
+          "nombre": "Blackstone",
+          "rol": "financia",
+          "estado": "inferencia",
+          "fecha": null,
+          "fuente": null
+        }
+      ],
+      "articulos": []
+    },
+    {
+      "id": "sintetico-beta",
+      "nombre": "Nodo Sintético Beta",
+      "sintetico": true,
+      "operador": {
+        "valor": "microsoft",
+        "fuente": {
+          "url": "https://example.com/sintetico/beta-nota",
+          "emisor": "Emisor ficticio C",
+          "fecha": "2026-05-10",
+          "pasaje": "Datos sintéticos: el nodo de prueba Beta lo opera la empresa del ejemplo.",
+          "consultado": "2026-12-19"
+        }
+      },
+      "ubicacion": {
+        "valor": "Región ficticia",
+        "pais": "ES",
+        "fuente": {
+          "url": "https://example.com/sintetico/beta-nota",
+          "emisor": "Emisor ficticio C",
+          "fecha": "2026-05-10",
+          "pasaje": "Datos sintéticos: el nodo de prueba se ubica en una región ficticia de España.",
+          "consultado": "2026-12-19"
+        }
+      },
+      "potencia_mw": {
+        "valor": null,
+        "fuente": null
+      },
+      "inversion": {
+        "valor": 3500000000,
+        "moneda": "EUR",
+        "tipo": "anuncio",
+        "fuente": {
+          "url": "https://example.com/sintetico/beta-nota",
+          "emisor": "Emisor ficticio C",
+          "fecha": "2026-05-10",
+          "pasaje": "Datos sintéticos: anuncio de prueba de 3.500 millones de euros.",
+          "consultado": "2026-12-19"
+        }
+      },
+      "financiacion": {
+        "valor": null,
+        "fuente": null
+      },
+      "estado": {
+        "valor": "anunciado",
+        "fuente": {
+          "url": "https://example.com/sintetico/beta-nota",
+          "emisor": "Emisor ficticio C",
+          "fecha": "2026-05-10",
+          "pasaje": "Datos sintéticos: proyecto de prueba anunciado, sin obras.",
+          "consultado": "2026-12-19"
+        }
+      },
+      "fecha_anuncio": {
+        "valor": "2026-05-10",
+        "fuente": {
+          "url": "https://example.com/sintetico/beta-nota",
+          "emisor": "Emisor ficticio C",
+          "fecha": "2026-05-10",
+          "pasaje": "Datos sintéticos: anuncio de prueba del 10 de mayo de 2026.",
+          "consultado": "2026-12-19"
+        }
+      },
+      "operacion_prevista": {
+        "valor": null,
+        "fuente": null
+      },
+      "relacionadas": [],
+      "articulos": []
+    },
+    {
+      "id": "sintetico-gamma",
+      "nombre": "Planta Sintética Gamma",
+      "sintetico": true,
+      "operador": {
+        "valor": "xai",
+        "fuente": {
+          "url": "https://example.com/sintetico/gamma-permiso",
+          "emisor": "Regulador ficticio",
+          "fecha": "2026-01-20",
+          "pasaje": "Datos sintéticos: el permiso de prueba se concede al operador del ejemplo.",
+          "consultado": "2026-12-19"
+        }
+      },
+      "ubicacion": {
+        "valor": "Ciudad ficticia, Tennessee",
+        "pais": "US",
+        "fuente": {
+          "url": "https://example.com/sintetico/gamma-permiso",
+          "emisor": "Regulador ficticio",
+          "fecha": "2026-01-20",
+          "pasaje": "Datos sintéticos: la planta de prueba está en una ciudad ficticia de Tennessee.",
+          "consultado": "2026-12-19"
+        }
+      },
+      "potencia_mw": {
+        "valor": 300,
+        "nota": "turbinas de gas de prueba",
+        "fuente": {
+          "url": "https://example.com/sintetico/gamma-permiso",
+          "emisor": "Regulador ficticio",
+          "fecha": "2026-01-20",
+          "pasaje": "Datos sintéticos: el permiso de prueba cubre 300 MW de turbinas.",
+          "consultado": "2026-12-19"
+        }
+      },
+      "inversion": {
+        "valor": null,
+        "fuente": null
+      },
+      "financiacion": {
+        "valor": null,
+        "fuente": null
+      },
+      "estado": {
+        "valor": "operativo",
+        "fuente": {
+          "url": "https://example.com/sintetico/gamma-permiso",
+          "emisor": "Regulador ficticio",
+          "fecha": "2026-01-20",
+          "pasaje": "Datos sintéticos: la instalación de prueba ya está en servicio.",
+          "consultado": "2026-12-19"
+        }
+      },
+      "fecha_anuncio": {
+        "valor": null,
+        "fuente": null
+      },
+      "operacion_prevista": {
+        "valor": null,
+        "fuente": null
+      },
+      "relacionadas": [
+        {
+          "entidad": "ge-vernova",
+          "nombre": "GE Vernova",
+          "rol": "suministra_energia",
+          "estado": "inferencia",
+          "fecha": null,
+          "fuente": null
+        }
+      ],
+      "articulos": []
+    }
+  ]
+}

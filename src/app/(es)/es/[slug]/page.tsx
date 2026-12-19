@@ -8,6 +8,8 @@ import Listado from '@/components/es/Listado';
 import { embedCharts, embedGraficos, embedTradingView, embedVisuales } from '@/lib/embeds';
 import { getGraficosFor } from '@/lib/graficos';
 import { getVisualesFor } from '@/lib/visuales';
+import { embedInfra } from '@/lib/embed-infra';
+import { getProyectosFor } from '@/lib/infra';
 import { getTrackers } from '@/lib/trackers';
 import { extractFaq, getArticulo, getArticulos, renderBody, type Articulo } from '@/lib/articles';
 import {
@@ -141,7 +143,8 @@ async function ArticuloEs({ articulo: a }: { articulo: Articulo }) {
   const trackers = new Map((await getTrackers()).map((t) => [t.slug, t]));
   const graficos = await getGraficosFor(a.body);
   const visuales = await getVisualesFor(a.body);
-  const html = embedTradingView(embedVisuales(embedGraficos(embedCharts(renderBody(a.body), trackers, 'es'), graficos, 'es'), visuales, 'es'), 'es');
+  const infra = await getProyectosFor(a.body);
+  const html = embedTradingView(embedInfra(embedVisuales(embedGraficos(embedCharts(renderBody(a.body), trackers, 'es'), graficos, 'es'), visuales, 'es'), infra.proyectos, infra.entidades, 'es'), 'es');
   const faq = extractFaq(html);
 
   const relacionados = (await getArticulos())

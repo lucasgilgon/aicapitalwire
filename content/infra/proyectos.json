@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "actualizado": "",
+  "_lee_esto": "Tracker de infraestructura de IA. Lo escribe la oficina en PRs revisables (scripts/oficina/lib/infra.mjs, donde está el contrato). Cada valor lleva el documento del emisor y el pasaje que lo dice; null es desconocido; un cambio guarda el valor anterior con su fuente. Nunca hay proyectos sintéticos aquí.",
+  "proyectos": []
+}

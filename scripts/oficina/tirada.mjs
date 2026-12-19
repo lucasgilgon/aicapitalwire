@@ -33,6 +33,7 @@ import { puntos, puntoVigente } from './lib/punto.mjs';
 import { bloqueDif } from './lib/diff.mjs';
 import { conDuplicados } from './lib/dedupe.mjs';
 import { cargarEntidades } from './lib/entidades.mjs';
+import { aplicarPropuestas, cargarInfra, confirmarPropuestas, lineasDeCambios, placeInfra, validarInfra } from './lib/infra.mjs';
 import {
   antecedentesDe,
   antecedentesParaPlan,
@@ -247,6 +248,7 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
     let mesa;
     let analisis = null;
     const entidades = await cargarEntidades();
+    const infra = await cargarInfra();
     if (punto) {
       ({ plan, ficha, grafico, mesa } = punto);
       analisis = punto.analisis ?? null;
@@ -399,7 +401,7 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
       if (plan.tipo !== 'nota-de-datos' && isOn(config, 'analisis') && budget.canAfford('analisis', 'redaccion', 'verificacion')) {
         enCurso = 'analisis';
         try {
-          const r = await analizar({ config, budget, plan, ficha, entidades, documental });
+          const r = await analizar({ config, budget, plan, ficha, entidades, documental, proyectos: infra.proyectos });
           analisis = r.analisis;
           if (analisis.cambios_documento.length) {
             ficha.hechos.push(...hechosDocumentales(analisis.cambios_documento));
@@ -412,6 +414,7 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
           fase(h, 'cadena', { nota: `${analisis.relaciones.length} relaciones (${analisis.relaciones.filter((x) => x.estado === 'contrato_firmado').length} contratos firmados).`, now });
           if (analisis.contraste) fase(h, 'contraste', { nota: `Certeza ${analisis.contraste.certeza}. ${analisis.contraste.dato_decisivo}`, now });
           fase(h, 'visual', { estado: analisis.visual ? 'ok' : 'omitido', nota: analisis.visual ? `${analisis.visual.tipo}: «${analisis.visual.titulo}»` : 'Sin visual.', now });
+          if (analisis.infra.length) fase(h, 'tracker', { estado: 'pendiente', nota: `${analisis.infra.length} datos propuestos para el tracker; se reabren sus documentos antes del PR.`, now });
           record(state, { dep: 'analisis', tipo: 'ok', msg: `${analisis.impacto.length} empresas, ${analisis.importes.length} importes, ${analisis.relaciones.length} relaciones${analisis.visual ? `, visual (${analisis.visual.tipo})` : ''}.`, usd: r.usd });
         } catch (err) {
           if (!(err instanceof BudgetError) && !(err instanceof TruncatedError) && !(err instanceof RefusalError)) throw err;
@@ -525,8 +528,37 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
         await writeFile(join(ROOT, ruta), despues, 'utf8');
       }
     }
+    // The tracker: the analysis desk's proposals, reopened in their own documents by code,
+    // go into the same PR as reviewable changes, each keeping the value it replaces.
+    let infraCambio = null;
+    if (analisis?.infra?.length) {
+      const { confirmadas, fuera } = await confirmarPropuestas(analisis.infra, { now });
+      for (const f of fuera) note(`Tracker: ${f.propuesta.campo} de «${f.propuesta.nombre}» se queda fuera: ${f.motivo}.`);
+      const { infra: nuevo, cambios } = aplicarPropuestas(infra, confirmadas, { now, slug: plan.edicion === 'es' ? `es/${s.slug}` : s.slug });
+      const { graves: malos } = validarInfra(nuevo, { entidades });
+      if (malos.length) {
+        note(`Tracker: no se toca (${malos[0]}).`);
+        fase(h, 'tracker', { estado: 'bloqueado', nota: malos[0], now });
+      } else if (cambios.length) {
+        const ruta = 'content/infra/proyectos.json';
+        const antes = await readFile(join(ROOT, ruta), 'utf8').catch(() => null);
+        const despues = `${JSON.stringify(nuevo, null, 2)}\n`;
+        await writeFile(join(ROOT, ruta), despues, 'utf8');
+        infraCambio = { ruta, antes, despues, cambios };
+        // The article shows the project's card from the same file the tracker and Terminal read.
+        s.body = placeInfra(s.body, cambios[0].proyecto);
+        final.cuerpo = s.body;
+        fase(h, 'tracker', { nota: `${cambios.length} cambios confirmados en su documento${fuera.length ? `; ${fuera.length} fuera` : ''}.`, now });
+      } else {
+        fase(h, 'tracker', { estado: 'omitido', nota: fuera.length ? `Ningún dato confirmado: ${fuera[0].motivo}.` : 'Nada nuevo para el tracker.', now });
+      }
+    }
     const restaurar = async () => {
       if (actualizacion) await writeFile(join(ROOT, actualizacion.ruta), actualizacion.antes, 'utf8');
+      if (infraCambio) {
+        if (infraCambio.antes === null) await rm(join(ROOT, infraCambio.ruta), { force: true });
+        else await writeFile(join(ROOT, infraCambio.ruta), infraCambio.antes, 'utf8');
+      }
     };
 
     let puerta = null;
@@ -571,14 +603,26 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
       s.data.draft = true;
       s.data.author = EDITOR;
       delete s.data.automated;
-      // A blocked piece does not touch the published one.
+      // A blocked piece does not touch the published one, nor the tracker.
       await restaurar();
       actualizacion = null;
+      if (infraCambio) {
+        s.body = placeInfra(s.body, null);
+        final.cuerpo = s.body;
+      }
+      infraCambio = null;
     }
     const modifica = [];
     if (actualizacion) modifica.push({ ruta: actualizacion.ruta, que: 'una nota de actualización en el artículo anterior', dif: bloqueDif(actualizacion.antes, actualizacion.despues) });
     if (graficoFile) modifica.push({ ruta: files.grafico, que: 'los datos del gráfico', dif: '' });
     if (visual) modifica.push({ ruta: files.visual, que: `el visual «${visual.titulo}»`, dif: '' });
+    if (infraCambio) {
+      modifica.push({
+        ruta: infraCambio.ruta,
+        que: `el tracker de infraestructura de IA (${infraCambio.cambios.length} cambios)`,
+        dif: [...lineasDeCambios(infraCambio.cambios), '', bloqueDif(infraCambio.antes ?? '', infraCambio.despues, { max: 80 })].join('\n'),
+      });
+    }
     fase(h, 'seo', { estado: build.ok ? 'ok' : 'bloqueado', nota: build.ok ? `${articlePath(s.slug, plan.edicion)} compila.` : 'El build falla con el artículo.', now });
     await write();
     record(state, {
@@ -609,6 +653,7 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
     if (dry || !isOn(config, 'publicacion')) {
       const dir = await writeDryRun({ slug: s.slug, markdown: toMarkdown(s.body, s.data), expedienteJson: exp(), body, coverPath: s.image, grafico: graficoFile, visual });
       if (actualizacion) await writeFile(join(dir, `actualiza-${plan.pisa_a}.md`), actualizacion.despues, 'utf8');
+      if (infraCambio) await writeFile(join(dir, 'infra-proyectos.json'), infraCambio.despues, 'utf8');
       for (const f of Object.values(files)) await rm(join(ROOT, f), { force: true });
       await restaurar();
       estadoHistoria(h, 'en_seco', { siguiente: 'Nada: era una prueba', motivo: puerta.motivo, slug: s.slug, huella: aprobacion.huella });
@@ -638,6 +683,7 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
 
     enCurso = 'publicacion';
     if (actualizacion) files.actualiza = actualizacion.ruta;
+    if (infraCambio) files.infra = infraCambio.ruta;
     const opened = await openPull({
       gh,
       config,

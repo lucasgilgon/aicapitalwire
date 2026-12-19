@@ -395,6 +395,85 @@
   }
 }
 
+/* Infrastructure project card ----------------------------------------- */
+
+/*
+ * `[infra:id]`: one project of the AI-infrastructure tracker inside an
+ * article (src/lib/embed-infra.ts), read from the same file as the tracker
+ * page and ACW Terminal. Two columns of fields on wide screens, one on a phone.
+ */
+.article > figure.infra-embed {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--a-rule);
+  border-radius: 4px;
+}
+
+.article .infra-embed .eyebrow {
+  margin: 0;
+}
+
+.article .infra-embed .infra-title {
+  margin: 0.2rem 0 0.75rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--a-heading);
+}
+
+.article .infra-embed dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem 1.5rem;
+  margin: 0;
+}
+
+.article .infra-embed dt,
+.article .infra-embed .infra-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--a-muted);
+}
+
+.article .infra-embed dd {
+  margin: 0.1rem 0 0;
+  overflow-wrap: anywhere;
+  color: var(--a-heading);
+}
+
+.article .infra-embed .infra-src {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--a-muted);
+}
+
+.article .infra-embed .infra-changed {
+  font-size: 0.75rem;
+  color: var(--a-muted);
+}
+
+.article .infra-embed .infra-label {
+  margin: 1rem 0 0.25rem;
+}
+
+.article .infra-embed .infra-rel {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.article figure.infra-embed[data-sintetico] {
+  outline: 2px dashed var(--a-bad);
+  outline-offset: 0.5rem;
+}
+
+@media (max-width: 40rem) {
+  .article .infra-embed dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Single big number ---------------------------------------------------- */
 
 /*

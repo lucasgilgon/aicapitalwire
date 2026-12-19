@@ -5,6 +5,8 @@ import { notFound } from 'next/navigation';
 import { embedCharts, embedGraficos, embedTradingView, embedVisuales } from '@/lib/embeds';
 import { getGraficosFor } from '@/lib/graficos';
 import { getVisualesFor } from '@/lib/visuales';
+import { embedInfra } from '@/lib/embed-infra';
+import { getProyectosFor } from '@/lib/infra';
 import TradingViewEmbeds from '@/components/TradingViewEmbeds';
 import { getTrackers } from '@/lib/trackers';
 import {
@@ -144,7 +146,8 @@ async function ArticleView({ article }: { article: Article }) {
   const trackers = new Map((await getTrackers()).map((t) => [t.slug, t]));
   const graficos = await getGraficosFor(article.body);
   const visuales = await getVisualesFor(article.body);
-  const html = embedTradingView(embedVisuales(embedGraficos(embedCharts(renderBody(article.body), trackers), graficos), visuales));
+  const infra = await getProyectosFor(article.body);
+  const html = embedTradingView(embedInfra(embedVisuales(embedGraficos(embedCharts(renderBody(article.body), trackers), graficos), visuales), infra.proyectos, infra.entidades));
   const faq = extractFaq(html);
 
   const related = (await getArticles())

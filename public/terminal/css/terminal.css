@@ -749,3 +749,14 @@ tr.stale td, .stale { opacity: .45; }
 .ins-amt { font-variant-numeric: tabular-nums; font-size: 11px; }
 .ins-meta { font-size: 10px; }
 .insiders a { font-size: 10px; margin-left: auto; }
+
+/* AI infrastructure tracker */
+.infra-scroll { overflow-x: auto; }
+.infra-tbl { min-width: 560px; }
+.infra-tbl tbody tr { cursor: default; }
+.infra-tbl td { white-space: nowrap; vertical-align: top; }
+.infra-tbl td.infra-name, .infra-tbl td.infra-where { white-space: normal; min-width: 110px; }
+.infra-tbl td.infra-name a { font-weight: 700; }
+.infra-tbl td a { color: var(--fg); border-bottom: 1px dotted var(--dim); }
+.infra-tbl td a:hover { color: var(--amber); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

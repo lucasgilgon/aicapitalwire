@@ -29,6 +29,7 @@ import { modeloDe } from './lib/config.mjs';
 import { arr, ask, bool, int, obj, oneOf, str } from './lib/llm.mjs';
 import { entidadDe } from './lib/entidades.mjs';
 import { leerImporte, revisarImportes } from './lib/importes.mjs';
+import { revisarPropuestas } from './lib/infra.mjs';
 
 export const RELACIONES = ['opera', 'construye', 'suministra_chips', 'suministra_energia', 'cliente', 'financia', 'arrienda', 'socio'];
 export const ESTADOS_RELACION = ['contrato_firmado', 'acuerdo_preliminar', 'inferencia'];
@@ -43,6 +44,7 @@ Supply chain: each relation between two parties that a fact supports, with the r
 Case against: the strongest evidence in the sheet against the angle, the alternative explanation, the next datum that would decide between them, and concrete changes: a headline that claims no more than the facts, a conclusion, and the certainty (alta, media, baja).
 Visual: one visual only if it shows something the text cannot: a table of comparable amounts, bars of one measure across companies, a map of relations, or a timeline of dated events. Every row cites a fact id and uses the fact's own figure and date. "ninguno" is a good answer.
 Document versions: when the earlier version of the document is given, say which of the listed changes are material for an investor and why, in one line each.
+Infrastructure tracker: when the story is about an AI data centre or campus, propose the tracker fields the facts state (operator, location with its ISO country code, power, investment, financing, status, announcement date, expected operation), each with the fact id and the value exactly as the fact gives it. Use the project id from the tracker list when the project is there; otherwise a short name. Only primary documents count; a field no fact states is left out, never guessed.
 
 Write the notes in Spanish. Names and quoted figures stay as the facts give them.
 `.trim();
@@ -96,10 +98,22 @@ export const ANALISIS_SCHEMA = obj({
   }),
   cambios_documento: arr(obj({ indice: int('Index of the change in the list given'), material: bool(), por_que: str() })),
   hipotesis: arr(str('Readings no fact documents: they stay out of the text or are labelled as ours')),
+  infra: arr(
+    obj({
+      proyecto: str('Tracker project id, or "" for a project not in the list'),
+      nombre: str('Project name, e.g. "Stargate (Abilene)"'),
+      campo: oneOf(['operador', 'ubicacion', 'potencia_mw', 'inversion', 'financiacion', 'estado', 'fecha_anuncio', 'operacion_prevista']),
+      valor: str('Exactly as the fact gives it'),
+      pais: str('ISO country code for ubicacion, or ""'),
+      tipo: oneOf(['', 'anuncio', 'compromiso', 'financiacion', 'gasto_ejecutado'], 'For inversion only'),
+      hecho: str('fact id'),
+    }),
+    'Proposed tracker changes; [] when the story is not about a data-centre project',
+  ),
 });
 
 /** What the call is given: the plan, the sheet, the registry entries that matter and the version changes. */
-function brief({ plan, ficha, entidades, documental }) {
+function brief({ plan, ficha, entidades, documental, proyectos = [] }) {
   const tickers = new Set(plan.tickers ?? []);
   const reg = entidades.filter((e) => tickers.has(e.ticker) || JSON.stringify(ficha).toLowerCase().includes(e.nombre.toLowerCase().split(' ')[0]));
   return [
@@ -111,6 +125,7 @@ function brief({ plan, ficha, entidades, documental }) {
           .map((c, i) => `${i}. BEFORE: ${c.antes ? c.antes.pasaje : '(not in the earlier version)'}\n   NOW: ${c.despues.pasaje}`)
           .join('\n')}\n</document_versions>`
       : '',
+    proyectos.length ? `<tracker_projects>\n${proyectos.slice(0, 60).map((p) => `${p.id} | ${p.nombre}`).join('\n')}\n</tracker_projects>` : '',
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -120,7 +135,7 @@ function brief({ plan, ficha, entidades, documental }) {
  * The code's pass over the answer: ids must exist, figures must be the facts'.
  * Returns the analysis as the rest of the office reads it.
  */
-export function validarAnalisis(json, { ficha, entidades = [], documental = null, edicion = 'en' }) {
+export function validarAnalisis(json, { ficha, entidades = [], documental = null, edicion = 'en', proyectos = [], now = new Date() }) {
   const ids = new Set([...(ficha.hechos ?? []).map((h) => h.id), ...(ficha.calculos ?? []).map((c) => c.id)]);
   const facts = new Map((ficha.hechos ?? []).map((h) => [h.id, h]));
   const known = (list) => (list ?? []).filter((id) => ids.has(id));
@@ -178,22 +193,26 @@ export function validarAnalisis(json, { ficha, entidades = [], documental = null
   const contraste = json.contraste ?? null;
   if (contraste) contraste.evidencia_contraria = (contraste.evidencia_contraria ?? []).map((e) => ({ ...e, hechos: known(e.hechos) }));
 
-  return { impacto, importes, relaciones, contraste, visual, cambios_documento: cambios, hipotesis: json.hipotesis ?? [], avisos };
+  // Tracker proposals: the value must be the fact's, from the issuer's document.
+  const { validas: infra, descartadas } = revisarPropuestas(json.infra ?? [], { ficha, proyectos, now });
+  for (const d of descartadas) avisos.push(`Tracker: ${d.propuesta.campo} de «${d.propuesta.nombre || d.propuesta.proyecto}» no se propone: ${d.motivo}.`);
+
+  return { impacto, importes, relaciones, contraste, visual, cambios_documento: cambios, hipotesis: json.hipotesis ?? [], infra, avisos };
 }
 
-export async function analizar({ config, budget, plan, ficha, entidades = [], documental = null }) {
+export async function analizar({ config, budget, plan, ficha, entidades = [], documental = null, proyectos = [] }) {
   const { json, usd } = await ask({
     label: 'Análisis',
     model: modeloDe(config, 'analisis'),
     budget,
     system: SYSTEM,
-    user: brief({ plan, ficha, entidades, documental }),
+    user: brief({ plan, ficha, entidades, documental, proyectos }),
     effort: 'medium',
     schema: ANALISIS_SCHEMA,
     maxUsd: budget.share('analisis'),
     minOutputTokens: 3000,
   });
-  return { analisis: validarAnalisis(json, { ficha, entidades, documental, edicion: plan.edicion }), usd };
+  return { analisis: validarAnalisis(json, { ficha, entidades, documental, edicion: plan.edicion, proyectos }), usd };
 }
 
 /**

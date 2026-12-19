@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Isotype } from '@/components/Logo';
 import { edicion, secciones } from '@/lib/es';
 import { site, studio } from '@/lib/site';
+import { getInfra } from '@/lib/infra';
 
 /** The Spanish edition's footer. The standing legal pages are the English ones, and say so. */
 const legales = [
@@ -12,7 +13,9 @@ const legales = [
   { href: '/privacy', label: 'Privacidad y cookies' },
 ];
 
-export default function Pie() {
+export default async function Pie() {
+  // El tracker de infraestructura de IA aparece cuando tiene algún proyecto comprobado.
+  const infra = (await getInfra()).proyectos.length > 0;
   return (
     <footer className="mt-20 border-t-2 border-rule-strong bg-paper-2">
       <div className="mx-auto max-w-6xl px-5 py-12">
@@ -35,6 +38,13 @@ export default function Pie() {
                   </Link>
                 </li>
               ))}
+              {infra && (
+                <li>
+                  <Link href="/es/infraestructura-ia" className="hover:text-ink hover:underline">
+                    Infraestructura de la IA
+                  </Link>
+                </li>
+              )}
               <li>
                 <Link href="/es/archivo" className="hover:text-ink hover:underline">
                   Archivo

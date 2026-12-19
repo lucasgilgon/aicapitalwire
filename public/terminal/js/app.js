@@ -1318,10 +1318,90 @@
     });
   }
 
+  /* AI INFRASTRUCTURE TRACKER ------------------------------------------
+   * data/infra.json is the same file the tracker page reads. Each value is
+   * linked to the document that states it; a field no document states reads
+   * UNKNOWN rather than a guess. */
+
+  var INFRA_STATUS = { anunciado: 'ANNOUNCED', en_construccion: 'BUILDING', operativo: 'OPERATING', pausado: 'PAUSED', cancelado: 'CANCELLED' };
+  var INFRA_MONEY = { anuncio: 'ann.', compromiso: 'commit.', financiacion: 'fin.', gasto_ejecutado: 'spent' };
+  var INFRA_MONEY_LONG = { anuncio: 'announced', compromiso: 'committed', financiacion: 'financing', gasto_ejecutado: 'spent' };
+  var INFRA_SYM = { USD: '$', EUR: '€', GBP: '£' };
+
+  function infraCell(text, d, cls) {
+    var td = el('td', cls || null);
+    if (!d || d.valor === null || d.valor === undefined || !d.fuente || !/^https?:\/\//.test(d.fuente.url || '')) {
+      td.appendChild(el('span', 'dim', 'UNKNOWN'));
+      return td;
+    }
+    td.appendChild(extLink(text, d.fuente.url, (d.fuente.emisor || '') + (d.fuente.fecha ? ' · ' + d.fuente.fecha : '') +
+      (d.tipo ? ' · ' + (INFRA_MONEY_LONG[d.tipo] || d.tipo) : '') +
+      (d.historial && d.historial.length ? ' · changed ' + d.historial.length + '×, see the page' : '')));
+    return td;
+  }
+
+  function infraPower(mw) {
+    return mw >= 1000 ? (Math.round(mw / 100) / 10) + ' GW' : Math.round(mw) + ' MW';
+  }
+
+  function infraMoney(d) {
+    var v = Number(d.valor), cur = d.moneda || 'USD';
+    var s = v >= 1e9 ? (Math.round(v / 1e8) / 10) + 'B' : v >= 1e6 ? Math.round(v / 1e6) + 'M' : String(v);
+    return (INFRA_SYM[cur] || cur + ' ') + s + (d.tipo ? ' ' + (INFRA_MONEY[d.tipo] || d.tipo) : '');
+  }
+
+  function renderInfra(j) {
+    var tb = document.querySelector('#tbl-infra tbody');
+    tb.textContent = '';
+    var names = {};
+    (j.entidades || []).forEach(function (e) { names[e.id] = e.ticker ? e.nombre + ' (' + e.ticker + ')' : e.nombre; });
+    var page = (j.pagina && j.pagina.en) || '/ai-infrastructure/';
+    var rows = j.proyectos || [];
+    if (!rows.length) {
+      var tr0 = el('tr');
+      var td0 = el('td', 'dim', 'No verified projects yet: a project appears once its documents have been opened and quoted.');
+      td0.colSpan = 6;
+      tr0.appendChild(td0);
+      tb.appendChild(tr0);
+    }
+    rows.forEach(function (p) {
+      var tr = el('tr');
+      var nm = el('td', 'infra-name');
+      var a = el('a', null, p.nombre);
+      a.href = page + '#infra-' + p.id;
+      a.title = 'Every field, its source, its history and the related companies';
+      nm.appendChild(a);
+      tr.appendChild(nm);
+      tr.appendChild(infraCell(p.operador && p.operador.valor ? (names[p.operador.valor] || p.operador.valor) : '', p.operador));
+      tr.appendChild(infraCell(p.ubicacion && p.ubicacion.valor ? p.ubicacion.valor + (p.ubicacion.pais ? ', ' + p.ubicacion.pais : '') : '', p.ubicacion, 'infra-where'));
+      tr.appendChild(infraCell(p.potencia_mw && p.potencia_mw.valor ? infraPower(p.potencia_mw.valor) : '', p.potencia_mw, 'r'));
+      tr.appendChild(infraCell(p.inversion && p.inversion.valor ? infraMoney(p.inversion) : '', p.inversion, 'r'));
+      tr.appendChild(infraCell(p.estado && p.estado.valor ? (INFRA_STATUS[p.estado.valor] || p.estado.valor) : '', p.estado));
+      tb.appendChild(tr);
+    });
+    if (j.sintetico) {
+      $('infra-tag').textContent = 'SYNTHETIC';
+      $('infra-tag').title = 'Development fixture: not real projects or figures';
+    }
+    var foot = $('infra-foot');
+    foot.textContent = (j.sintetico ? 'SYNTHETIC DEVELOPMENT DATA · ' : '') + rows.length + ' projects · issuers\u2019 documents only · ' +
+      (j.actualizado ? 'updated ' + j.actualizado + ' · ' : '');
+    var rd = el('a', null, 'FULL TRACKER: sources, history, related companies ↗');
+    rd.href = page;
+    foot.appendChild(rd);
+  }
+
+  function loadInfra() {
+    return loadJSON('data/infra.json').then(renderInfra).catch(function () {
+      $('infra-foot').textContent = 'Tracker data unavailable right now';
+    });
+  }
+
   function loadProprietaryWidgets() {
     loadBrief();
     loadGpr();
     loadCapex();
+    loadInfra();
     loadCofer();
     loadWire();
     loadOfficial();

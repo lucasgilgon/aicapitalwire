@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { getArticles, getArticulos, getTags } from '@/lib/articles';
 import { edicion, secciones } from '@/lib/es';
 import { getTrackers } from '@/lib/trackers';
+import { getInfra } from '@/lib/infra';
 import { categories, legalNav, site } from '@/lib/site';
 
 export const dynamic = 'force-static';
@@ -10,6 +11,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const articles = await getArticles();
   const tags = await getTags();
   const trackers = await getTrackers();
+  // The infrastructure tracker is listed once it holds a verified project (never the development fixture).
+  const infra = await getInfra();
+  const infraListed = infra.proyectos.length > 0 && !infra.sintetico;
   const newest = articles[0]?.pubDate ?? new Date().toISOString();
   // The Spanish edition is listed once it has enough in it to be worth a visit (the same rule its pages use for noindex).
   const articulos = await getArticulos();
@@ -27,6 +31,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             lastModified: trackers[0].updated,
             changeFrequency: 'weekly' as const,
             priority: 0.8,
+          },
+        ]
+      : []),
+    ...(infraListed
+      ? [
+          {
+            url: `${site.url}/ai-infrastructure/`,
+            ...(infra.actualizado ? { lastModified: infra.actualizado } : {}),
+            changeFrequency: 'weekly' as const,
+            priority: 0.8,
+          },
+          {
+            url: `${site.url}/es/infraestructura-ia/`,
+            ...(infra.actualizado ? { lastModified: infra.actualizado } : {}),
+            changeFrequency: 'weekly' as const,
+            priority: 0.7,
           },
         ]
       : []),
