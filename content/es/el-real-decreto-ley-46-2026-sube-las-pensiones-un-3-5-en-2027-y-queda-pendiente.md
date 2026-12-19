@@ -1,7 +1,7 @@
 ---
 title: 'El Real Decreto-ley 46/2026 sube las pensiones un 3,5 % en 2027 y queda pendiente de convalidación'
 description: 'El decreto-ley fija una revalorización del 3,5 % desde el 1 de enero de 2027 y actualiza topes de cotización; su convalidación depende de dos votos.'
-pubDate: '2026-12-19T16:26:00.088Z'
+pubDate: '2026-12-19T16:43:05.000Z'
 category: politica
 type: news
 tags:
