@@ -18,7 +18,7 @@ import sharp from 'sharp';
 import matter from 'gray-matter';
 import { Marked } from 'marked';
 import { ROOT } from './lib/config.mjs';
-import { RESERVADOS_ES, tagIndex } from './lib/contenido.mjs';
+import { RESERVADOS_ES, redirecciones, tagIndex } from './lib/contenido.mjs';
 import { headingId, longDate, shortSlug } from './lib/texto.mjs';
 
 export const DATA_DESK = 'AI Capital Wire Data Desk';
@@ -244,7 +244,9 @@ export function placeVisual(body, slug, visual) {
 export async function seo({ borrador, plan, articles, now, automated = false, ejecucion, grafico = false, visual = false }) {
   const es = plan.edicion === 'es';
   // Unique across both editions: the cover lives in one folder for both.
-  const slug = uniqueSlug(borrador.titulo, articles, es ? RESERVADOS_ES : [], borrador.slug);
+  // An old address that now redirects is never reused.
+  const antiguas = redirecciones().map((r) => r.de);
+  const slug = uniqueSlug(borrador.titulo, articles, [...(es ? RESERVADOS_ES : []), ...antiguas], borrador.slug);
   const image = await renderCover({
     slug,
     title: borrador.titulo,

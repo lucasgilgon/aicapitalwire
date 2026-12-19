@@ -1015,7 +1015,7 @@
         (CAPEX.source || 'SEC EDGAR') + ' · purchases of property & equipment · calendar quarters · as of ' +
         (CAPEX.asOf || '—') + ' · '));
       var rd = el('a', null, 'READ: AI inflection year ↗');
-      rd.href = '/2026-the-ai-inflection-year-why-wedbush-nvidia-and-alphabet-are-all-saying-the-same-thing/';
+      rd.href = '/ai-inflection-year-2026/';
       foot.appendChild(rd);
     }
   }

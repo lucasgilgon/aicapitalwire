@@ -11,7 +11,7 @@ tags:
   - IPC
   - Diputación Permanente
   - decreto-ley
-image: /images/el-real-decreto-ley-46-2026-sube-las-pensiones-un-3-5-en-2027-y-queda-pendiente.webp
+image: /images/subida-pensiones-2027.webp
 imageAlt: 'Portada de AI Capital Wire, sección Política, con el titular: El Real Decreto-ley 46/2026 sube las pensiones un 3,5 % en 2027 y queda pendiente de convalidación'
 imageCredit: 'Gráfico: AI Capital Wire'
 author: Lucas Gil Gonzalez
@@ -20,7 +20,7 @@ aiAssisted: true
 oficina:
   tipo: news
   clave: 'boe:BOE-A-2026-26373'
-  expediente: oficina/expedientes/el-real-decreto-ley-46-2026-sube-las-pensiones-un-3-5-en-2027-y-queda-pendiente.json
+  expediente: oficina/expedientes/subida-pensiones-2027.json
   ejecucion: 'https://github.com/lucasgilgon/aicapitalwire/actions/runs/50510773043'
 ---
 
@@ -69,7 +69,7 @@ El decreto añade además un ajuste contable que viene de lejos. Con los presupu
 
 Según el INE, la [inflación de noviembre de 2026](https://www.ine.es/jaxiT3/Tabla.htm?t=76134) fue del 4 %, frente al 4,9 % de octubre y al 3 % de noviembre de 2025. El 4,9 % es el registro más alto de la serie desde diciembre de 2023, y se dio en septiembre; el más bajo fue el 1,5 % de septiembre de 2024.
 
-[grafico:el-real-decreto-ley-46-2026-sube-las-pensiones-un-3-5-en-2027-y-queda-pendiente]
+[grafico:subida-pensiones-2027]
 
 Nuestra lectura: que el dato de noviembre (4 %) esté por encima del 3,5 % no significa por sí solo que la subida se quede corta según la ley. La fórmula usa la media de doce meses, no el último dato. Esa media no consta en la documentación disponible, por lo que no se puede contrastar el 3,5 % con el IPC reciente.
 

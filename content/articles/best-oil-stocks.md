@@ -26,7 +26,7 @@ The **best oil stocks** to buy in 2026 are sitting at a rare entry point: Brent 
 
 Oil prices have collapsed from their **$126 peak** just weeks ago, yet energy stocks remain the **best-performing S&P 500 sector**, with the **XLE ETF** up **26% year-to-date** through March 2026. The disconnect isn’t a mirage—it reflects a structural repricing that most investors haven’t fully priced in yet.
 
-The Hormuz supply crisis has created an **8 million barrel-per-day** deficit that even the IEA’s coordinated **400 million barrel** strategic reserve release cannot fully offset. Goldman Sachs now forecasts **Brent crude will average $85/barrel** in 2026—a context we covered in depth in [**our Iran War oil analysis**](https://aicapitalwire.com/iran-war-drives-oil-to-120-how-to-protect-your-portfolio-in-2026/), with tail risks pushing toward **$111 by Q4 2027**. This isn’t a temporary spike—it’s a structural floor that rewards long-term energy holdings.
+The Hormuz supply crisis has created an **8 million barrel-per-day** deficit that even the IEA’s coordinated **400 million barrel** strategic reserve release cannot fully offset. Goldman Sachs now forecasts **Brent crude will average $85/barrel** in 2026—a context we covered in depth in [**our Iran War oil analysis**](https://aicapitalwire.com/iran-war-oil-120/), with tail risks pushing toward **$111 by Q4 2027**. This isn’t a temporary spike—it’s a structural floor that rewards long-term energy holdings.
 
 For investors asking which oil stocks to buy right now, the answer depends on risk tolerance. Integrated majors like **CVX** and **XOM** offer defensive dividend yields. Refiners like **VLO** and **DINO** capture the hidden profit opportunity that Wall Street analysts rarely mention. This guide breaks down the seven best oil stocks to buy in 2026 and why each fits different portfolio strategies.
 
@@ -177,7 +177,7 @@ Yes, for passive investors. The **0.08% expense ratio** and **+26% YTD performan
 
 All seven stocks are available on major platforms. We recommend **Interactive Brokers** or **eToro** for commission-free trading and real-time dividend tracking. Set up a monthly dividend reinvestment plan (DRIP) on CVX and XOM to compound returns over the next 2–3 years as the supply shock plays out.
 
-For a deeper understanding of how geopolitical shocks reshape capital allocation, read our analysis: [**The $1.5 Trillion Defense Budget: LMT, RTX & GD Analysis**](https://aicapitalwire.com/us-defense-budget-2027-lmt-rtx-gd-stocks/). For income strategies beyond energy, see our [**How to Use Geopolitics as a Market Signal: 2026 Investor Framework**](https://aicapitalwire.com/how-to-use-geopolitics-as-a-market-signal-the-investors-framework-for-2026-and-beyond/).
+For a deeper understanding of how geopolitical shocks reshape capital allocation, read our analysis: [**The $1.5 Trillion Defense Budget: LMT, RTX & GD Analysis**](https://aicapitalwire.com/us-defense-budget-2027-lmt-rtx-gd-stocks/). For income strategies beyond energy, see our [**How to Use Geopolitics as a Market Signal: 2026 Investor Framework**](https://aicapitalwire.com/geopolitics-market-signal/).
 
 ## Sources
 

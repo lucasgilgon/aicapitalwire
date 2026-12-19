@@ -23,7 +23,7 @@ export interface Correction {
 export const corrections: Correction[] = [
   {
     date: '2026-09-07',
-    href: '/iran-war-drives-oil-to-120-how-to-protect-your-portfolio-in-2026/',
+    href: '/iran-war-oil-120/',
     title: 'Iran War Drives Oil to $120 — How to Protect Your Portfolio in 2026',
     what:
       'Published 24 March 2026, this article argued that Brent crude near $120 was “not a ' +

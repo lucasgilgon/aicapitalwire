@@ -52,7 +52,7 @@ The escalation around the Strait of Hormuz produced one of the largest one-month
 
 **Probability and impact scored correctly.** Brent rose **77.6% in a single month**. European gas rose **57.9%**. The dollar caught a **2.7% risk-off bid**, exactly as the safe-haven hierarchy predicts. The yield curve flattened from 0.59 to 0.51 — the bond market pricing damage to growth rather than a sustained inflation problem, which was the correct read and available in real time.
 
-**Duration scored catastrophically.** Brent gave back **44.4%** from the March close and was trading **below its pre-escalation February level** by the end of June. The consensus — [including ours](/iran-war-drives-oil-to-120-how-to-protect-your-portfolio-in-2026/) — treated a logistical interruption as a structural supply loss. Chokepoint disruption removes barrels from transit; it does not destroy reserves, wells or refineries. When transit resumed, the shut-in Gulf production and the stored barrels came back at once.
+**Duration scored catastrophically.** Brent gave back **44.4%** from the March close and was trading **below its pre-escalation February level** by the end of June. The consensus — [including ours](/iran-war-oil-120/) — treated a logistical interruption as a structural supply loss. Chokepoint disruption removes barrels from transit; it does not destroy reserves, wells or refineries. When transit resumed, the shut-in Gulf production and the stored barrels came back at once.
 
 ### The finding worth keeping
 

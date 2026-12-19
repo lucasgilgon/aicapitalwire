@@ -5,6 +5,7 @@
  * so cannot be imported from a plain Node script.
  */
 
+import { readFileSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import matter from 'gray-matter';
@@ -52,6 +53,35 @@ export const articleUrl = (slug, edicion = 'en') => `${SITE_URL}${articlePath(sl
 
 /** Folder of an article file, relative to the repo root. */
 export const contentDir = (edicion = 'en') => (edicion === 'es' ? 'content/es' : 'content/articles');
+
+/** Articles that changed address: content/redirecciones.json, which next.config.ts turns into 308s. */
+export const REDIRECCIONES = join(ROOT, 'content/redirecciones.json');
+let redireccionesCache = null;
+
+/** [{ edicion, de, a }]: each old slug and the one it moved to. */
+export function redirecciones(file = REDIRECCIONES) {
+  if (file !== REDIRECCIONES) return JSON.parse(readFileSync(file, 'utf8')).articulos ?? [];
+  if (!redireccionesCache) {
+    try {
+      redireccionesCache = JSON.parse(readFileSync(file, 'utf8')).articulos ?? [];
+    } catch (err) {
+      if (err.code !== 'ENOENT') throw err;
+      redireccionesCache = [];
+    }
+  }
+  return redireccionesCache;
+}
+
+/** Where a moved article lives now (its current slug), or null if it never moved. */
+export function destinoDe(slug, edicion = 'en', lista = redirecciones()) {
+  let actual = slug;
+  for (let saltos = 0; saltos < 10; saltos++) {
+    const r = lista.find((x) => x.de === actual && (x.edicion ?? 'en') === (edicion ?? 'en'));
+    if (!r) break;
+    actual = r.a;
+  }
+  return actual === slug ? null : actual;
+}
 
 export async function loadArticles(dir = ARTICLES_DIR, edicion = dir === ARTICULOS_DIR ? 'es' : 'en') {
   let files;

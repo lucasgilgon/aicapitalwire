@@ -31,7 +31,7 @@ import { isOn, loadConfig, modeloDe, ROOT } from './lib/config.mjs';
 import { addSpend, openState, record, spentThisMonth } from './lib/estado.mjs';
 import { Budget } from './lib/gasto.mjs';
 import { configureBotIdentity, git, github } from './lib/github.mjs';
-import { articlePath, articleUrl, contentDir, SITE_URL } from './lib/contenido.mjs';
+import { articlePath, articleUrl, contentDir, destinoDe, SITE_URL } from './lib/contenido.mjs';
 import { arr, ask, obj, str } from './lib/llm.mjs';
 import { clip, htmlToText } from './lib/texto.mjs';
 import { blueskyPost, clipGraphemes, estadoRedes, graphemes, redesDe, telegramPost, telegramText } from './lib/redes.mjs';
@@ -53,19 +53,28 @@ export function articleOfPath(path) {
   return m ? { slug: m[2], edicion: m[1] === 'es' ? 'es' : 'en' } : null;
 }
 
-/** Articles of either edition added (A) or changed (M) between two commits. */
+/**
+ * Articles of either edition added (A), changed (M) or moved to a new
+ * address (R) between two commits. A moved article is not a new one: it gets
+ * no new publication date and no «Para redes» issue, only IndexNow.
+ */
 export function changedArticles(before, after) {
   const zero = /^0+$/.test(before ?? '');
   const range = !before || zero ? [`${after}~1`, after] : [before, after];
-  const out = git(['diff', '--name-status', '--no-renames', ...range, '--', 'content/articles', 'content/es']);
+  return parseCambios(git(['diff', '--name-status', '--find-renames', ...range, '--', 'content/articles', 'content/es']));
+}
+
+/** `git diff --name-status` lines ("R097\told\tnew" for a move) -> changes. */
+export function parseCambios(out) {
   return out
     .split('\n')
     .filter(Boolean)
     .map((line) => {
-      const [status, path] = line.split('\t');
-      return { status: status[0], path, ...articleOfPath(path) };
+      const [status, a, b] = line.split('\t');
+      const movido = status[0] === 'R';
+      return { status: status[0], path: movido ? b : a, ...articleOfPath(movido ? b : a), ...(movido ? { desde: articleOfPath(a) } : {}) };
     })
-    .filter((c) => c.slug && (c.status === 'A' || c.status === 'M'));
+    .filter((c) => c.slug && ['A', 'M', 'R'].includes(c.status));
 }
 
 /** A bare slug is an English article (how tirada.mjs calls this for data notes). */
@@ -373,6 +382,19 @@ export async function publicarEnRedes({ config, state, items, env = process.env,
  * What a «Para redes» issue says now: which article, and the Bluesky and
  * Telegram texts as they stand in the issue (Lucas may have edited them).
  */
+/**
+ * The issue's article, followed to its current address if it moved after the
+ * issue was written: the slug, and the links inside the texts.
+ */
+export function pedidoDe(body, movida = destinoDe) {
+  const pedido = leerIssueRedes(body);
+  const nuevo = pedido && movida(pedido.slug, pedido.edicion);
+  if (!nuevo) return pedido;
+  const viejo = `${articlePath(pedido.slug, pedido.edicion)}`;
+  const cambia = (t) => (t ? t.split(viejo).join(articlePath(nuevo, pedido.edicion)) : t);
+  return { ...pedido, slug: nuevo, bluesky: cambia(pedido.bluesky), telegram: cambia(pedido.telegram) };
+}
+
 export function leerIssueRedes(body = '') {
   const text = String(body).replace(/\r\n/g, '\n');
   const m = MARCA_REDES.exec(text);
@@ -416,7 +438,7 @@ export async function enviarAprobados({ config, gh, state, numero, actor, env = 
       await decir(`No envío nada: la etiqueta \`${LABEL_ENVIAR}\` la tiene que poner @${config.revisor || 'el revisor'}.`);
       return notes;
     }
-    const pedido = leerIssueRedes(issue.body);
+    const pedido = pedidoDe(issue.body);
     if (!pedido) {
       await decir('No encuentro a qué artículo corresponde este issue (falta la marca de la oficina): no envío nada.');
       return notes;
@@ -452,7 +474,7 @@ export async function enviarAprobados({ config, gh, state, numero, actor, env = 
   } finally {
     await gh.removeLabel(numero, LABEL_ENVIAR).catch(() => {});
     // Once every network of the edition has it, the issue no longer waits for Lucas.
-    const pedido = leerIssueRedes(issue.body);
+    const pedido = pedidoDe(issue.body);
     if (pedido && state.redes?.esperando) {
       const todas = redesDe(config, pedido.edicion, env).every((r) => (state.redes.publicados ?? []).includes(`${r.red}:${pedido.edicion}:${pedido.slug}`));
       if (todas) state.redes.esperando = state.redes.esperando.filter((e) => e.numero !== numero);

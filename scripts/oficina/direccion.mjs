@@ -24,7 +24,7 @@ import { ESTADOS, guardia, sincronizarHistorias } from './lib/historias.mjs';
 import { ESTADOS_FUENTE } from './lib/dedupe.mjs';
 import { openState, record, spentThisMonth } from './lib/estado.mjs';
 import { github } from './lib/github.mjs';
-import { ARTICLES_DIR, ARTICULOS_DIR, articleUrl, loadAllArticles, SITE_URL } from './lib/contenido.mjs';
+import { ARTICLES_DIR, ARTICULOS_DIR, articleUrl, destinoDe, loadAllArticles, SITE_URL } from './lib/contenido.mjs';
 import { LABEL, LABEL_AUTO, LABEL_BLOCKED, LABEL_ES, LABEL_URGENT, cleanStreak } from './publicacion.mjs';
 import { xAllowance } from './lib/social.mjs';
 import { estadoRedes } from './lib/redes.mjs';
@@ -127,6 +127,7 @@ export function renderDashboard(state, config, { pendientes = null, ejecucionUrl
       pendientes,
       publicado: (slug, edicion) => existsSync(join(edicion === 'es' ? ARTICULOS_DIR : ARTICLES_DIR, `${slug}.md`)),
       url: articleUrl,
+      movida: (slug, edicion) => destinoDe(slug, edicion),
     });
     state.guardia = guardia(state, { pendientes, spent, cap, now });
   }

@@ -20,30 +20,30 @@ const IMAGES = join(process.cwd(), 'public/images');
 
 /** Article slug -> image basename. Long slugs are shortened by hand. */
 const NAMES = {
-  '2026-the-ai-inflection-year-why-wedbush-nvidia-and-alphabet-are-all-saying-the-same-thing':
+  'ai-inflection-year-2026':
     'ai-inflection-year-2026',
   'best-ai-etfs': 'best-ai-etfs',
   'best-ai-stocks-under-10': 'best-ai-stocks-under-10',
   'best-defense-stocks': 'best-defense-stocks',
   'best-oil-stocks': 'best-oil-stocks',
-  'dow-enters-correction-as-irans-hormuz-blockade-hits-a-breaking-point-what-the-april-6-trump-deadline-means-for-your-portfolio':
+  'dow-correction-hormuz-blockade':
     'dow-correction-hormuz-blockade-2026',
   'federal-reserve-investments': 'federal-reserve-investments',
   'geopolitical-risk-premium-oil': 'geopolitical-risk-premium-oil',
   'hormuz-oil-supply-crisis-2026': 'hormuz-oil-supply-crisis-2026',
-  'how-to-build-an-ai-investment-portfolio-in-2026-the-complete-framework-for-serious-investors':
+  'ai-investment-portfolio-2026':
     'ai-investment-portfolio-framework-2026',
   'how-to-invest-in-artificial-intelligence': 'how-to-invest-in-artificial-intelligence',
-  'how-to-use-geopolitics-as-a-market-signal-the-investors-framework-for-2026-and-beyond':
+  'geopolitics-market-signal':
     'geopolitics-as-a-market-signal',
-  'iran-war-drives-oil-to-120-how-to-protect-your-portfolio-in-2026': 'iran-war-oil-120-portfolio',
+  'iran-war-oil-120': 'iran-war-oil-120-portfolio',
   'lockheed-martin-vs-rtx-vs-northrop-grumman': 'lockheed-martin-vs-rtx-vs-northrop-grumman',
   'nvidia-vs-amd': 'nvidia-vs-amd',
   'red-sea-shipping-crisis-2026': 'red-sea-shipping-crisis-2026',
   'stock-market-recession-2026': 'stock-market-recession-2026',
   'taiwan-14b-arms-deal-trump-xi-summit-lmt-rtx-tsm': 'taiwan-arms-deal-lmt-rtx-tsm',
   'trump-h200-export-tariff-nvda-amd-2026': 'trump-h200-export-tariff-nvda-amd',
-  'us-china-ai-chip-war-2026-new-tariffs-export-controls-and-what-it-means-for-your-portfolio':
+  'us-china-ai-chip-war-2026':
     'us-china-ai-chip-war-2026',
   'us-defense-budget-2027-lmt-rtx-gd-stocks': 'us-defense-budget-2027',
 };

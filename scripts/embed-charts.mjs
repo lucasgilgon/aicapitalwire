@@ -17,14 +17,14 @@ const write = process.argv.includes('--write');
 
 /** Article slug -> tracker slug. Articles with no relevant series are absent. */
 const CHARTS = {
-  'iran-war-drives-oil-to-120-how-to-protect-your-portfolio-in-2026': 'brent-crude',
+  'iran-war-oil-120': 'brent-crude',
   'hormuz-oil-supply-crisis-2026': 'brent-crude',
   'geopolitical-risk-premium-oil': 'brent-crude',
   'best-oil-stocks': 'brent-crude',
   'red-sea-shipping-crisis-2026': 'brent-crude',
-  'dow-enters-correction-as-irans-hormuz-blockade-hits-a-breaking-point-what-the-april-6-trump-deadline-means-for-your-portfolio':
+  'dow-correction-hormuz-blockade':
     'brent-crude',
-  'how-to-use-geopolitics-as-a-market-signal-the-investors-framework-for-2026-and-beyond':
+  'geopolitics-market-signal':
     'eu-natural-gas',
   'federal-reserve-investments': 'fed-funds-target',
   'stock-market-recession-2026': 'yield-curve-10y-2y',
@@ -34,12 +34,12 @@ const CHARTS = {
   'best-ai-etfs': 'hyperscaler-capex',
   'how-to-invest-in-artificial-intelligence': 'hyperscaler-capex',
   'nvidia-vs-amd': 'hyperscaler-capex',
-  '2026-the-ai-inflection-year-why-wedbush-nvidia-and-alphabet-are-all-saying-the-same-thing':
+  'ai-inflection-year-2026':
     'hyperscaler-capex',
-  'how-to-build-an-ai-investment-portfolio-in-2026-the-complete-framework-for-serious-investors':
+  'ai-investment-portfolio-2026':
     'hyperscaler-capex',
   'best-ai-stocks-under-10': 'hyperscaler-capex',
-  'us-china-ai-chip-war-2026-new-tariffs-export-controls-and-what-it-means-for-your-portfolio':
+  'us-china-ai-chip-war-2026':
     'hyperscaler-capex',
   'trump-h200-export-tariff-nvda-amd-2026': 'hyperscaler-capex',
 };

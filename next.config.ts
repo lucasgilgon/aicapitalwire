@@ -1,4 +1,17 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { NextConfig } from "next";
+
+/**
+ * Articles whose address was shortened (or otherwise changed): each old slug
+ * redirects permanently to its new one, so links, bookmarks and rankings
+ * follow the piece. The office reads the same file so it never reuses an old
+ * slug. Edition "es" lives under /es/.
+ */
+type Movida = { edicion: "en" | "es"; de: string; a: string };
+const movidas: Movida[] = JSON.parse(
+  readFileSync(join(process.cwd(), "content/redirecciones.json"), "utf8"),
+).articulos;
 
 const nextConfig: NextConfig = {
   // The WordPress permalinks were /slug/, so keep the trailing slash and the
@@ -56,6 +69,10 @@ const nextConfig: NextConfig = {
       { source: '/privacy-policy', destination: '/privacy/', permanent: true },
       { source: '/track-record', destination: '/corrections/', permanent: true },
       { source: '/newsletter', destination: '/archive/', permanent: true },
+      ...movidas.map(({ edicion, de, a }) => {
+        const p = edicion === "es" ? "/es" : "";
+        return { source: `${p}/${de}`, destination: `${p}/${a}/`, permanent: true };
+      }),
     ];
   },
 };

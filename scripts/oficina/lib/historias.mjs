@@ -73,8 +73,14 @@ export function fase(h, nombre, { estado = 'ok', nota = '', usd, now = new Date(
  * one with nothing of it left waiting (no open PR or issue) was closed unpublished.
  * `publicado(slug, edicion)` says whether the article is on main; `url` gives its address.
  */
-export function sincronizarHistorias(state, { pendientes = null, publicado = () => false, url = () => '' } = {}) {
+export function sincronizarHistorias(state, { pendientes = null, publicado = () => false, url = () => '', movida = () => null } = {}) {
   for (const h of state.historias ?? []) {
+    // An article that changed address (content/redirecciones.json): the story follows it.
+    const nuevo = h.slug && movida(h.slug, h.edicion);
+    if (nuevo) {
+      h.slug = nuevo;
+      if (h.articulo) h.articulo = url(nuevo, h.edicion);
+    }
     // Only what reached Lucas (a dry run ends as en_seco), even if the same story was tried dry before.
     if (!['lista', 'bloqueada'].includes(h.estado) || !h.slug) continue;
     if (publicado(h.slug, h.edicion)) {

@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "slug": "el-real-decreto-ley-46-2026-sube-las-pensiones-un-3-5-en-2027-y-queda-pendiente",
+  "slug": "subida-pensiones-2027",
   "creado": "2026-12-19T16:26:00.088Z",
   "modelo": "claude-opus-5-5",
   "modelos": {
@@ -889,7 +889,7 @@
       "seo": {
         "estado": "ok",
         "t": "2026-12-19T16:26:00.088Z",
-        "nota": "/es/el-real-decreto-ley-46-2026-sube-las-pensiones-un-3-5-en-2027-y-queda-pendiente/ compila."
+        "nota": "/es/subida-pensiones-2027/ compila."
       },
       "publicacion": {
         "estado": "omitido",
