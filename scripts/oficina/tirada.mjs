@@ -8,6 +8,9 @@
  *   node scripts/oficina/tirada.mjs --tema "…"      write about this today (paste URLs in it)
  *   node scripts/oficina/tirada.mjs --forzar        also on a day not in redaccion.dias
  *
+ * GitHub can drop a scheduled run, so the workflow has backup hours; with
+ * OFICINA_PROGRAMADA=true a run that finds today's already done does nothing.
+ *
  * The Vigía (vigia.mjs) calls `tirada({ urgente })` for a breaking piece: the
  * same newsroom, with the story it flagged instead of the Radar's list.
  *
@@ -92,10 +95,21 @@ export function vigiaHoy(state, now = new Date()) {
 }
 
 /**
+ * Whether today's considered run already happened for real, so a scheduled
+ * backup hour has nothing to do. A dry run, one that errored and one that never
+ * finished (cut by the timeout) do not count: the next hour retries.
+ */
+export function tiradaHecha(state, now = new Date()) {
+  const u = state?.tirada_real;
+  return Boolean(u && u.t?.slice(0, 10) === todayIso(now) && u.resultado && u.resultado !== 'error');
+}
+
+/**
  * @param {object} o
+ * @param {boolean} [o.programada]  started by the schedule: skip if today's run is already done
  * @param {{candidatos: object[]}} [o.urgente]  a story the Vigía flagged, best candidate first
  */
-export async function tirada({ seco = false, tema = '', forzar = false, urgente = null } = {}) {
+export async function tirada({ seco = false, tema = '', forzar = false, urgente = null, programada = false } = {}) {
   const config = await loadConfig();
   const gh = github();
   const dry = seco || !gh;
@@ -138,7 +152,16 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
     console.log(line);
   };
 
+  // A backup hour after the day's run: nothing to do, and nothing written to the board.
+  if (programada && !urgente && tiradaHecha(state, now)) {
+    note(`La tirada de hoy ya se hizo (${state.tirada_real.resultado}, ${state.tirada_real.t.slice(11, 16)} UTC): esta hora de reserva no hace nada.`);
+    await stepSummary(summary.join('\n'));
+    return { ok: true, stop: 'hecha' };
+  }
+
   if (!urgente) state.ultima = { t: now.toISOString(), seco: dry, sin_clave: !process.env.ANTHROPIC_API_KEY };
+  // How this run ended, for the backup hours: 'error' until it ends otherwise.
+  let resultado = 'error';
 
   // The department at work, so an error lands on the right desk of the board.
   let enCurso = 'radar';
@@ -682,6 +705,7 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
         '',
         '</details>',
       );
+      resultado = 'seco';
       return { ok: true, slug: s.slug, dry: true, puerta };
     }
 
@@ -737,6 +761,7 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
       git(['pull', '--ff-only', 'origin', opened.pull.base.ref]);
       await distribuir({ config, gh, state, slugs: [s.slug], recienPublicados: [s.slug] });
     }
+    resultado = 'pr';
     return { ok: true, slug: s.slug, pr: opened.pull?.number, puerta };
   } catch (err) {
     if (h?.estado === 'en_curso') {
@@ -752,17 +777,21 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
     if (err instanceof Stop) {
       record(state, { dep: err.dep, tipo: err.tipo, msg: err.message, ...(coste ? { usd: coste } : {}) });
       note(`${err.tipo === 'nada' ? 'Nada que hacer' : 'Parado'}: ${err.message}`);
+      resultado = err.tipo;
       return { ok: true, stop: err.message };
     }
     if (err instanceof BudgetError) {
       record(state, { dep: enCurso, tipo: 'parado', msg: err.message, ...(coste ? { usd: coste } : {}) });
       note(`Gasto: ${err.message}`);
+      resultado = 'parado';
       return { ok: true, stop: err.message };
     }
     record(state, { dep: enCurso, tipo: 'error', msg: `${err.name}: ${err.message}`.slice(0, 400), ...(coste ? { usd: coste } : {}) });
     note(`Error: ${err.stack ?? err.message}`);
     return { ok: false, error: err };
   } finally {
+    // Only a real run answers for the day: a dry run afterwards must not reopen it.
+    if (!urgente && !dry) state.tirada_real = { t: now.toISOString(), resultado };
     if (dry) for (const e of state.eventos.slice(desde)) e.seco = true;
     if (gh && pendientes !== null) pendientes = await gh.openPullsWithLabel(LABEL).catch(() => pendientes);
     // The Editor de guardia: what needs Lucas, and why.
@@ -781,6 +810,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       forzar: { type: 'boolean', default: false },
     },
   });
-  const result = await tirada({ ...values, seco: values.seco || process.env.OFICINA_SECO === 'true', tema: values.tema || process.env.OFICINA_TEMA || '' });
+  const result = await tirada({
+    ...values,
+    seco: values.seco || process.env.OFICINA_SECO === 'true',
+    tema: values.tema || process.env.OFICINA_TEMA || '',
+    programada: process.env.OFICINA_PROGRAMADA === 'true',
+  });
   if (!result.ok) process.exitCode = 1;
 }

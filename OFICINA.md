@@ -26,7 +26,7 @@ Escribe en **dos ediciones**: la inglesa (aicapitalwire.com, IA, mercados y geop
 
 ## Un día de trabajo
 
-La tirada (`scripts/oficina/tirada.mjs`, todos los días a las 06:17 UTC; `redaccion.dias` dice cuáles escribe):
+La tirada (`scripts/oficina/tirada.mjs`, todos los días a las 06:17 UTC, sábado y domingo incluidos; `redaccion.dias` dice cuáles escribe). GitHub a veces se salta una tarea programada, así que hay dos horas de reserva (09:47 y 14:13 UTC): si la tirada del día ya se hizo no hacen nada; si falló o no llegó a lanzarse, la hacen. Nunca salen dos tiradas el mismo día:
 
 | Departamento | Qué hace | ¿Usa Claude? |
 | --- | --- | --- |
@@ -184,7 +184,7 @@ La fuente **Defensa** (contratos del Pentágono) está apagada: war.gov bloquea 
 
 | Workflow | Cuándo |
 | --- | --- |
-| Oficina · Redacción | Todos los días 06:17 UTC (los de `redaccion.dias`), o a mano (en seco, tema, forzar). |
+| Oficina · Redacción | Todos los días 06:17 UTC (los de `redaccion.dias`), con reserva a las 09:47 y 14:13 UTC si esa no llegó a hacerse; o a mano (en seco, tema, forzar). |
 | Oficina · Vigía | Cada hora, al minuto 41, de 05 a 22 UTC (el horario fino lo pone la config), o a mano (en seco). |
 | Oficina · Distribución | Al llegar artículos a `main`; y al poner tú la etiqueta `oficina:enviar` en un issue «Para redes». |
 | Oficina · Mantenimiento | Domingos 07:41 UTC, o a mano. |

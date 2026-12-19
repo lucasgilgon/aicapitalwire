@@ -89,3 +89,24 @@ test('each step may run on its own model; the rest use the general one', async (
   assert.throws(() => validateConfig({ ...config, modelos: { titulares: 'claude-sonnet-5-5' } }), /no es un paso/);
   assert.throws(() => validateConfig({ ...config, modelos: { verificacion: 'gpt-5' } }), /modelo de Claude/);
 });
+
+test('a scheduled backup hour runs only if the day has no finished real run', async () => {
+  const { tiradaHecha } = await import('../../scripts/oficina/tirada.mjs');
+  const now = new Date('2026-12-19T14:13:00Z');
+  const hoy = (o) => ({ tirada_real: { t: '2026-12-19T06:17:40Z', ...o } });
+  assert.equal(tiradaHecha(hoy({ resultado: 'pr' }), now), true);
+  assert.equal(tiradaHecha(hoy({ resultado: 'nada' }), now), true, '«nothing worth writing» is the day\'s answer');
+  assert.equal(tiradaHecha(hoy({ resultado: 'error' }), now), false, 'an error is retried');
+  assert.equal(tiradaHecha({ ...hoy({ resultado: 'pr' }), ultima: { t: '2026-12-19T13:42:00Z', seco: true } }, now), true, 'a dry run later in the day does not reopen it');
+  assert.equal(tiradaHecha({ ultima: { t: '2026-12-19T06:17:40Z', seco: false } }, now), false, 'a run cut by the timeout never wrote its outcome: retried');
+  assert.equal(tiradaHecha({ tirada_real: { t: '2026-12-18T06:17:40Z', resultado: 'pr' } }, now), false, 'yesterday\'s');
+  assert.equal(tiradaHecha({}, now), false);
+
+  // The workflow: weekends included, backup hours, and the guard only for the schedule.
+  const yml = await readFile(new URL('../../.github/workflows/oficina-redaccion.yml', import.meta.url), 'utf8');
+  const crons = [...yml.matchAll(/cron: '([^']+)'/g)].map((m) => m[1]);
+  assert.ok(crons.length >= 3 && crons.every((c) => c.endsWith('* * *')), crons.join(' | '));
+  assert.match(yml, /OFICINA_PROGRAMADA: \$\{\{ github\.event_name == 'schedule' && 'true' \|\| 'false' \}\}/);
+  const config = JSON.parse(await readFile(new URL('../../oficina/config.json', import.meta.url), 'utf8'));
+  assert.deepEqual([...config.redaccion.dias].sort(), [0, 1, 2, 3, 4, 5, 6]);
+});
