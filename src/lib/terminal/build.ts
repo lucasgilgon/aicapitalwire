@@ -1,6 +1,7 @@
 import cofer from '@/data/terminal/cofer.json';
 import imf from '@/data/terminal/imf-weo.json';
 import { getArticles } from '@/lib/articles';
+import { instruments } from '@/lib/markets';
 import { categoryMap, site } from '@/lib/site';
 import { GPR_EXTRA, groups, names, NEWS_TICKERS, universe } from './universe';
 import { insiderTrades } from './insiders';
@@ -345,5 +346,39 @@ export async function official() {
     macro,
     positioning,
     insiders,
+  };
+}
+
+/* --- Front-page card -------------------------------------------------------- */
+
+const CARD_SYMBOLS = ['^GSPC', '^IXIC', 'NVDA', 'BZ=F', 'GC=F', 'BTC-USD'];
+
+/**
+ * The few numbers the front page shows to send readers to the terminal: the
+ * GPR gauge, a handful of benchmarks and the day's biggest movers. The same
+ * data as the terminal, never a different number.
+ */
+export async function terminalSummary() {
+  const m = await market();
+  const g = gaugeFrom((await gpr()).series);
+  const movers = universe
+    .map((s) => m[s])
+    .filter((d): d is Daily => !!d && isNum(d.chgPct))
+    .sort((a, b) => b.chgPct! - a.chgPct!);
+  const pick = (d: Daily) => ({
+    symbol: d.symbol,
+    // The tape's short names: "Nasdaq", "Brent", not the full instrument names.
+    label: instruments.find((i) => i.symbol === d.symbol)?.label ?? label(d.symbol),
+    price: d.price,
+    chgPct: d.chgPct,
+    points: isPoints(d.symbol),
+    sparkline: d.closes.slice(-22).map(round2),
+  });
+  return {
+    generatedUTC: utcStamp(),
+    gpr: g.gauge === null ? null : { value: Math.round(g.gauge), band: band(g.gauge) },
+    quotes: CARD_SYMBOLS.map((s) => m[s]).filter((d): d is Daily => !!d).map(pick),
+    gainers: movers.slice(0, 2).map(pick),
+    losers: movers.slice(-2).reverse().map(pick),
   };
 }

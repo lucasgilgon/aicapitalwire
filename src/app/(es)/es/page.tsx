@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Listado from '@/components/es/Listado';
+import TerminalCard from '@/components/TerminalCard';
 import { getArticulos } from '@/lib/articles';
 import { edicion, horaMadrid, fechaCorta, secciones } from '@/lib/es';
 
@@ -33,6 +34,9 @@ export default async function PortadaEs() {
           Todavía no hay artículos publicados en esta edición. Mientras tanto, la edición en inglés
           está <Link href="/" hrefLang="en" className="text-accent underline underline-offset-2">aquí</Link>.
         </p>
+        <div className="mt-10 max-w-md">
+          <TerminalCard lang="es" />
+        </div>
       </div>
     );
   }
@@ -58,7 +62,8 @@ export default async function PortadaEs() {
         </div>
 
         <aside className="mt-12 lg:col-span-4 lg:mt-0">
-          <h2 className="section-head eyebrow">Al momento</h2>
+          <TerminalCard lang="es" />
+          <h2 className="section-head eyebrow mt-10">Al momento</h2>
           <ul className="mt-4 divide-y divide-rule border-t border-rule">
             {ultimaHora.map((a) => (
               <li key={a.slug} className="py-4">

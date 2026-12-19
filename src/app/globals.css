@@ -405,3 +405,222 @@
     display: none;
   }
 }
+
+/* --- Terminal card (front page) ---------------------------------------- */
+
+/*
+ * The one dark object on the front page, on purpose: it is the door to
+ * ACW://TERMINAL and should read as a different kind of thing from the
+ * articles around it. Ink and lime are the masthead's own colours.
+ */
+.tcard {
+  display: block;
+  padding: 1.125rem 1.125rem 1rem;
+  background: var(--color-ink);
+  color: #d6d6d6;
+  border-top: 3px solid var(--color-lime);
+  text-decoration: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  transition: box-shadow 0.15s ease;
+}
+
+.tcard:hover {
+  box-shadow: 0 0 0 1px var(--color-lime);
+}
+
+.tcard:hover .tcard-cta {
+  background: #fff;
+}
+
+.tcard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tcard-brand {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #f28c00;
+}
+
+.tcard-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--color-lime);
+}
+
+.tcard-dot {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: var(--color-lime);
+  animation: tcard-pulse 2s ease-in-out infinite;
+}
+
+@keyframes tcard-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.tcard-kicker {
+  margin-top: 0.25rem;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  color: #9aa0a8;
+}
+
+.tcard-gpr {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-top: 1rem;
+}
+
+.tcard-label {
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8a8f97;
+}
+
+.tcard-band {
+  margin-top: 0.125rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.tcard-gauge {
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.tcard-gauge span {
+  margin-left: 0.125rem;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: #8a8f97;
+}
+
+.tcard-meter {
+  height: 4px;
+  margin-top: 0.5rem;
+  background: #2a2f37;
+}
+
+.tcard-meter span {
+  display: block;
+  height: 100%;
+  transition: width 0.6s ease-out;
+}
+
+.tcard-quotes {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid #2a2f37;
+}
+
+.tcard-quotes li {
+  display: grid;
+  grid-template-columns: 1fr auto 5.5rem 4.25rem;
+  align-items: center;
+  gap: 0.5rem;
+  height: 1.875rem;
+  border-bottom: 1px solid #2a2f37;
+  font-size: 0.8125rem;
+}
+
+.tcard-quotes .tcard-skel {
+  display: block;
+}
+
+.tcard-sym {
+  font-weight: 700;
+  color: #f1f1f1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tcard-px {
+  text-align: right;
+  color: #c8ccd2;
+}
+
+.tcard-chg {
+  text-align: right;
+  color: #8a8f97;
+}
+
+.tcard-chg.up,
+.tcard-chip.up {
+  color: #00c176;
+}
+
+.tcard-chg.dn,
+.tcard-chip.dn {
+  color: #ff4d4d;
+}
+
+.tcard-movers {
+  margin-top: 0.875rem;
+}
+
+.tcard-movers p:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 0.375rem;
+}
+
+.tcard-chip {
+  padding: 0.125rem 0.375rem;
+  border: 1px solid #2a2f37;
+  font-size: 0.75rem;
+}
+
+.tcard-blurb {
+  margin-top: 0.875rem;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: #b4b9c0;
+}
+
+.tcard-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.875rem;
+  padding: 0.625rem 0.75rem;
+  background: var(--color-lime);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 700;
+  transition: background-color 0.15s ease;
+}
+
+.tcard-foot {
+  margin-top: 0.5rem;
+  font-size: 0.6875rem;
+  color: #6c7078;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tcard-dot {
+    animation: none;
+  }
+}
