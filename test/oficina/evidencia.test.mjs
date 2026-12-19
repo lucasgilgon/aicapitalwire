@@ -22,7 +22,7 @@ import { openPull } from '../../scripts/oficina/publicacion.mjs';
 import { Budget, share } from '../../scripts/oficina/lib/gasto.mjs';
 import { setClientForTests } from '../../scripts/oficina/lib/llm.mjs';
 import { planificar } from '../../scripts/oficina/planificacion.mjs';
-import { apuntarSeguimiento, cargarExpedientes, notaDeActualizacion } from '../../scripts/oficina/lib/seguimiento.mjs';
+import { antecedentesDe, antecedentesDeHistoria, apuntarSeguimiento, cargarExpedientes, notaDeActualizacion } from '../../scripts/oficina/lib/seguimiento.mjs';
 import { bloqueDif } from '../../scripts/oficina/lib/diff.mjs';
 import { renderDashboard } from '../../scripts/oficina/direccion.mjs';
 import { loadConfig } from '../../scripts/oficina/lib/config.mjs';
@@ -393,4 +393,22 @@ test('a follow-up keeps the previous values and their sources when the date move
   assert.equal(e.fecha, '2027-03-18');
   assert.deepEqual(e.antes.valores, [{ campo: 'fecha', valor: '2027-01-28' }]);
   assert.deepEqual(e.antes.fuentes, ['https://www.federalreserve.gov/a']);
+});
+
+test('the follow-up phase names the chosen story’s antecedents, not the whole Radar’s', () => {
+  const articles = [
+    { slug: 'las-pensiones-suben-un-2-8-en-2026', edicion: 'es', title: 'Las pensiones suben un 2,8 % en 2026', tags: ['pensiones', 'seguridad social'], pubDate: '2025-12-20' },
+    { slug: 'trump-h200-export-tariff-nvda-amd-2026', edicion: 'en', title: 'Trump H200 export tariff hits NVDA and AMD in 2026', tickers: ['NVDA', 'AMD'], tags: ['chips'], pubDate: '2026-12-10' },
+  ];
+  const pensiones = { titulo: 'Real Decreto-ley 46/2026, para la revalorización de las pensiones públicas y otras medidas urgentes en materia de Seguridad Social', tickers: [] };
+  const chips = { titulo: 'BIS rule on H200 exports to China', tickers: ['NVDA'] };
+  // The planner still sees what matches any candidate…
+  const todos = antecedentesDe({ candidatos: [pensiones, chips], articles });
+  assert.deepEqual(todos.map((a) => a.ref).sort(), ['/es/las-pensiones-suben-un-2-8-en-2026/', '/trump-h200-export-tariff-nvda-amd-2026/']);
+  // …but the pensions story’s card names only the pensions piece.
+  const plan = { candidato: pensiones, titulo_provisional: 'Las pensiones suben un 3,5 % en 2027', tickers: [] };
+  assert.deepEqual(antecedentesDeHistoria(plan, { articles }).map((a) => a.ref), ['/es/las-pensiones-suben-un-2-8-en-2026/']);
+  assert.deepEqual(antecedentesDeHistoria({ candidato: chips, titulo_provisional: 'H200 exports', tickers: ['NVDA'] }, { articles }).map((a) => a.ref), ['/trump-h200-export-tariff-nvda-amd-2026/']);
+  assert.deepEqual(antecedentesDeHistoria({ candidato: { titulo: 'Nuevo plan de vivienda asequible' } }, { articles }), [], 'nothing of ours: a new story');
+  assert.deepEqual(antecedentesDeHistoria(null, { articles }), []);
 });

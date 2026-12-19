@@ -83,6 +83,19 @@ export function antecedentesDe({ candidatos, articles = [], expedientes = [], en
   return scored.sort((a, b) => b.puntos - a.puntos).slice(0, max);
 }
 
+/**
+ * The coverage behind the story the desk chose, not behind the whole Radar:
+ * what its «seguimiento» phase says. The planner reads `antecedentesDe` over
+ * every candidate to decide; the story's card names only what matches it.
+ */
+export function antecedentesDeHistoria(plan, { articles = [], expedientes = [], entidades = [], max = 3 } = {}) {
+  const c = plan?.candidato ?? {};
+  const tickers = [...new Set([...(c.tickers ?? []), ...(plan?.tickers ?? [])])];
+  const titulo = [c.titulo, plan?.titulo_provisional].filter(Boolean).join(' ');
+  if (!titulo && !tickers.length) return [];
+  return antecedentesDe({ candidatos: [{ titulo, resumen: c.resumen ?? '', tickers }], articles, expedientes, entidades, max });
+}
+
 export function antecedentesParaPlan(list) {
   return list
     .map((a) => `- [${a.tipo}] ${a.ref} «${a.titulo}»${a.fecha ? ` (${a.fecha})` : ''}${a.proximo_dato ? ` — we said the next datum was: ${a.proximo_dato}` : ''}`)

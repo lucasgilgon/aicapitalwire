@@ -36,6 +36,7 @@ import { cargarEntidades } from './lib/entidades.mjs';
 import { aplicarPropuestas, cargarInfra, confirmarPropuestas, lineasDeCambios, placeInfra, validarInfra } from './lib/infra.mjs';
 import {
   antecedentesDe,
+  antecedentesDeHistoria,
   antecedentesParaPlan,
   apuntarSeguimiento,
   cargarExpedientes,
@@ -280,7 +281,8 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
         const lectura = await refrescarLectores({ state, articles, now });
         if (lectura) note(lectura);
       }
-      const antecedentes = antecedentesDe({ candidatos: found.candidatos, articles, expedientes: await cargarExpedientes(), entidades });
+      const expedientes = await cargarExpedientes();
+      const antecedentes = antecedentesDe({ candidatos: found.candidatos, articles, expedientes, entidades });
       const planned = await planificar({
         config,
         budget,
@@ -317,7 +319,9 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
         usd: planned.usd,
         now,
       });
-      if (antecedentes.length) fase(h, 'seguimiento', { nota: antecedentes.slice(0, 3).map((a) => `${a.tipo} ${a.ref}`).join(' · '), now });
+      // The story's own antecedents (not the whole Radar's): what its phase card says.
+      const suyos = antecedentesDeHistoria(plan, { articles, expedientes, entidades });
+      fase(h, 'seguimiento', { nota: suyos.length ? suyos.map((a) => `${a.tipo} ${a.ref}`).join(' · ') : 'Nada nuestro sobre esto en el archivo: historia nueva.', now });
       record(state, {
         dep: 'planificacion',
         tipo: 'ok',
