@@ -1,18 +1,22 @@
-import type { Metadata } from 'next';
-import Link from 'next/link';
-import { getArticles, getArticulos } from '@/lib/articles';
-import { edicion } from '@/lib/es';
-import { categories, site } from '@/lib/site';
-import ArticleListing from '@/components/ArticleListing';
+import type { Metadata } from "next";
+import Link from "next/link";
+import { getArticles, getArticulos } from "@/lib/articles";
+import { edicion } from "@/lib/es";
+import { categories, site } from "@/lib/site";
+import ArticleListing from "@/components/ArticleListing";
+import TerminalBand from "@/components/TerminalBand";
+import TerminalCard from "@/components/TerminalCard";
 
 /** The two front pages are the two editions of one publication; once the Spanish one has content, each points at the other. */
 export async function generateMetadata(): Promise<Metadata> {
   const spanish = (await getArticulos()).length >= edicion.minimoParaIndexar;
   return {
     alternates: {
-      canonical: '/',
-      ...(spanish ? { languages: { en: '/', es: '/es/', 'x-default': '/' } } : {}),
-      types: { 'application/rss+xml': `${site.url}/feed.xml` },
+      canonical: "/",
+      ...(spanish
+        ? { languages: { en: "/", es: "/es/", "x-default": "/" } }
+        : {}),
+      types: { "application/rss+xml": `${site.url}/feed.xml` },
     },
   };
 }
@@ -31,7 +35,7 @@ export default async function HomePage() {
   const [lead, ...rest] = articles;
   const secondary = rest.slice(0, 2);
   const rail = rest.slice(2, 8);
-  const guides = articles.filter((a) => a.type === 'evergreen').slice(0, 4);
+  const guides = articles.filter((a) => a.type === "evergreen").slice(0, 4);
 
   return (
     <div className="mx-auto w-full max-w-6xl px-5">
@@ -48,19 +52,26 @@ export default async function HomePage() {
           )}
         </div>
 
-        {rail.length > 0 && (
-          <aside className="mt-12 lg:col-span-4 lg:mt-0">
-            <h2 className="section-head eyebrow">Also this month</h2>
-            <ul className="mt-4 divide-y divide-rule border-t border-rule">
-              {rail.map((article) => (
-                <li key={article.slug} className="py-4">
-                  <ArticleListing article={article} size="compact" />
-                </li>
-              ))}
-            </ul>
-          </aside>
-        )}
+        <aside className="mt-12 lg:col-span-4 lg:mt-0">
+          <div className="mb-10 hidden lg:block">
+            <TerminalCard />
+          </div>
+          {rail.length > 0 && (
+            <>
+              <h2 className="section-head eyebrow">Also this month</h2>
+              <ul className="mt-4 divide-y divide-rule border-t border-rule">
+                {rail.map((article) => (
+                  <li key={article.slug} className="py-4">
+                    <ArticleListing article={article} size="compact" />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </aside>
       </section>
+
+      <TerminalBand />
 
       {guides.length > 0 && (
         <section className="border-t-2 border-rule-strong py-10">
@@ -72,7 +83,9 @@ export default async function HomePage() {
                 <Link href={`/${article.slug}`} className="t-h6 headline-link">
                   {article.title}
                 </Link>
-                <p className="mt-1.5 line-clamp-2 text-sm text-ink-mute">{article.description}</p>
+                <p className="mt-1.5 line-clamp-2 text-sm text-ink-mute">
+                  {article.description}
+                </p>
               </li>
             ))}
           </ul>
@@ -89,7 +102,9 @@ export default async function HomePage() {
                   {category.name}
                 </Link>
               </h3>
-              <p className="mt-2 text-sm leading-relaxed text-ink-mute">{category.description}</p>
+              <p className="mt-2 text-sm leading-relaxed text-ink-mute">
+                {category.description}
+              </p>
             </div>
           ))}
         </div>

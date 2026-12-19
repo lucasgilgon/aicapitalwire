@@ -36,6 +36,8 @@ export type Daily = {
   time: number | null;
   /** Daily closes, oldest first, gaps removed. */
   closes: number[];
+  /** Unix seconds of each close in `closes`. */
+  times: number[];
 };
 
 type Meta = Record<string, unknown>;
@@ -69,7 +71,15 @@ export async function fetchDaily(symbol: string, revalidate = 60): Promise<Daily
 
     const q = r.indicators?.quote?.[0] ?? {};
     const rawCloses: unknown[] = q.close ?? [];
-    const closes = rawCloses.filter(isNum);
+    const stamps: unknown[] = r.timestamp ?? [];
+    const closes: number[] = [];
+    const times: number[] = [];
+    rawCloses.forEach((c, i) => {
+      if (isNum(c)) {
+        closes.push(c);
+        times.push(isNum(stamps[i]) ? stamps[i] : 0);
+      }
+    });
     const price = meta.regularMarketPrice;
 
     // Today's bar is the last one in the series.
@@ -99,6 +109,7 @@ export async function fetchDaily(symbol: string, revalidate = 60): Promise<Daily
       state: typeof meta.marketState === 'string' ? meta.marketState : sessionOf(meta.currentTradingPeriod),
       time: isNum(meta.regularMarketTime) ? meta.regularMarketTime : null,
       closes,
+      times,
     };
   } catch {
     return null;
