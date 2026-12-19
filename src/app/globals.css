@@ -279,3 +279,129 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+/* --- Market tape ------------------------------------------------------- */
+
+/*
+ * The strip under the masthead (components/MarketTicker.tsx). Printed on the
+ * second paper tone with tabular figures, so it reads as a price table that
+ * happens to move, not as a news-channel crawl. Height is fixed so the page
+ * doesn't shift when the quotes arrive.
+ */
+.ticker {
+  display: flex;
+  align-items: stretch;
+  height: 2.125rem;
+  border-top: 1px solid var(--color-rule);
+  background: var(--color-paper-2);
+  font-family: var(--font-sans);
+  font-size: 0.78125rem;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+
+.ticker-label {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 0 0.75rem;
+  border-right: 1px solid var(--color-rule);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink-mute);
+  text-decoration: none;
+}
+
+.ticker-label:hover {
+  color: var(--color-accent);
+}
+
+.ticker-viewport {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent);
+}
+
+.ticker-track {
+  display: flex;
+  width: max-content;
+  height: 100%;
+  animation: ticker-scroll 120s linear infinite;
+}
+
+.ticker:hover .ticker-track,
+.ticker:focus-within .ticker-track {
+  animation-play-state: paused;
+}
+
+.ticker-run {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ticker-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0 1rem;
+  white-space: nowrap;
+  border-right: 1px solid var(--color-rule);
+}
+
+.ticker-sym {
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.ticker-px {
+  color: var(--color-ink-soft);
+}
+
+.ticker-chg.up {
+  color: var(--color-accent);
+}
+
+.ticker-chg.dn {
+  color: var(--color-flag);
+}
+
+.ticker-chg.flat {
+  color: var(--color-ink-mute);
+}
+
+@keyframes ticker-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/*
+ * No motion for readers who asked for none. The global rule above would only
+ * speed the loop up to a flicker, so the tape stops and scrolls by hand.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track {
+    animation: none !important;
+  }
+
+  .ticker-viewport {
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .ticker-run[aria-hidden] {
+    display: none;
+  }
+}
