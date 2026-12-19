@@ -357,7 +357,7 @@ export async function mantenimiento({ seco = false } = {}) {
       console.error(err);
     }
   } finally {
-    if (gh) pendientes = await gh.openPullsWithLabel(LABEL).catch(() => pendientes);
+    if (gh) pendientes = await gh.porRevisar(LABEL).catch(() => pendientes);
     await store.save(renderDashboard(state, config, { pendientes, ejecucionUrl: runUrl() }));
     const m = state.mantenimiento;
     if (m) {

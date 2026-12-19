@@ -4,7 +4,7 @@ Un equipo de departamentos automáticos que vigila fuentes primarias, propone hi
 
 Todo lo de pago nace a cero: con `gasto.tope_mensual_usd: 0` la oficina mira las fuentes pero no gasta ni un céntimo.
 
-Escribe en **dos ediciones**: la inglesa (aicapitalwire.com, IA, mercados y geopolítica para inversores) y la **española** (aicapitalwire.com/es/: inteligencia artificial, política, economía e internacional, al momento y contado desde la fuente). Y tiene un **Vigía** que mira las fuentes cada hora y, si pasa algo gordo, te manda una pieza de última hora al móvil (abajo).
+Escribe en **dos ediciones**: la **inglesa**, que es la principal (aicapitalwire.com, IA, mercados y geopolítica para inversores), y la **española**, solo para noticias de España y de Europa (aicapitalwire.com/es/: inteligencia artificial, política, economía e internacional, al momento y contado desde la fuente). Y tiene un **Vigía** que mira las fuentes cada hora y, si pasa algo gordo, te manda una pieza de última hora al móvil (abajo).
 
 ## Puesta en marcha (una vez)
 
@@ -14,7 +14,7 @@ Escribe en **dos ediciones**: la inglesa (aicapitalwire.com, IA, mercados y geop
    - **Una clave nueva** (mejor para ver el gasto de cada proyecto por separado): [platform.claude.com](https://platform.claude.com) → Settings → API Keys → Create Key (por ejemplo `aicapitalwire-oficina`). Luego, **desde el navegador**: repo `aicapitalwire` → Settings → Secrets and variables → Actions → New repository secret → nombre `ANTHROPIC_API_KEY`.
 
    No la pegues nunca en un chat ni en un archivo del repo. En la consola de Anthropic (Limits) puedes poner además un límite de gasto mensual: es el freno que no depende de este código.
-2. **Dejar que Actions abra PR.** Settings → Actions → General → Workflow permissions → marca «Allow GitHub Actions to create and approve pull requests». Sin esto la oficina sube la rama y te abre un issue con el enlace para abrir el PR a mano.
+2. **Dejar que Actions abra PR.** Settings → Actions → General → Workflow permissions → marca «Allow GitHub Actions to create and approve pull requests». Sin esto la oficina sube la rama y te abre un issue («Artículo listo: …») con el enlace para abrir el PR a mano (un clic). Ese issue cuenta como pendiente en el tablero y en la sala Editorial («Abrir el PR de …») y para el máximo de artículos esperando; en cuanto abres el PR, la oficina cierra el issue sola.
 3. **Fusiona la rama de la oficina** en `main`.
 4. **El tope del mes.** En `oficina/config.json`, `gasto.tope_mensual_usd`: **20 $** desde el 18-dic-2026 (Lucas: «30 como muchísimo o 20»). Con 2 $ por artículo como mucho da para 10 artículos seguros, y hacia 20 si cuestan alrededor de 1 $; Mantenimiento y los textos para redes salen de la misma bolsa. Al llegar al tope, la oficina deja de escribir hasta el mes siguiente. Para cubrir todos los laborables, 30. Se edita desde el móvil con el lápiz de GitHub (0 = no gastar nada).
 5. **Primera tirada en seco.** Actions → «Oficina · Redacción» → Run workflow, con «En seco» marcado. Escribe un artículo completo pero no abre PR: lo verás en el resumen de la ejecución y como artefacto `oficina-salida` (artículo, portada, expediente y el texto que llevaría el PR). **Esta tirada gasta dinero de verdad.**
@@ -26,13 +26,13 @@ Escribe en **dos ediciones**: la inglesa (aicapitalwire.com, IA, mercados y geop
 
 ## Un día de trabajo
 
-La tirada (`scripts/oficina/tirada.mjs`, todos los días a las 06:17 UTC; `redaccion.dias` dice cuáles escribe):
+La tirada (`scripts/oficina/tirada.mjs`, todos los días a las 06:17 UTC, sábado y domingo incluidos; `redaccion.dias` dice cuáles escribe). GitHub a veces se salta una tarea programada, así que hay dos horas de reserva (09:47 y 14:13 UTC): si la tirada del día ya se hizo no hacen nada; si falló o no llegó a lanzarse, la hacen. Nunca salen dos tiradas el mismo día:
 
 | Departamento | Qué hace | ¿Usa Claude? |
 | --- | --- | --- |
-| **Radar** | Lee fuentes primarias de los últimos días. En inglés: SEC EDGAR (8-K, 10-Q, 10-K, 6-K, 20-F de los tickers de la config), Federal Register (BIS, USTR, OFAC y órdenes presidenciales que mueven mercados), Reserva Federal, EIA, USTR y nuestros trackers. En español: el **BOE** (leyes, reales decretos-ley y reales decretos de la sección I), **La Moncloa** (Consejo de Ministros), el **INE** (IPC, EPA, PIB, vivienda…), el **Banco de España** (y las decisiones del BCE) y la **Comisión Europea**. De IA, para las dos: los blogs de **OpenAI, Google DeepMind y Google** y los **papers más votados** del día en Hugging Face. Y el **radar social** (Bluesky y X, abajo). Quita lo ya visto y lo ordena con la **criba**. | No |
+| **Radar** | Lee fuentes primarias de los últimos días. En inglés: SEC EDGAR (8-K, 10-Q, 10-K, 6-K, 20-F de los tickers de la config), Federal Register (BIS, USTR, OFAC y órdenes presidenciales que mueven mercados), Reserva Federal, EIA, USTR y nuestros trackers. En español: el **BOE** (leyes, reales decretos-ley y reales decretos de la sección I), **La Moncloa** (Consejo de Ministros), el **INE** (IPC, EPA, PIB, vivienda…), el **Banco de España** (y las decisiones del BCE) y la **Comisión Europea**. De IA, para la inglesa: los blogs de **OpenAI, Google DeepMind y Google** y los **papers más votados** del día en Hugging Face. Y el **radar social** (Bluesky y X, abajo). Quita lo ya visto y lo ordena con la **criba**. | No |
 | **Criba** | Puntúa cada candidato por lo que es (una ley orgánica pesa más que un real decreto de subvenciones; una decisión de tipos, más que un discurso; un lanzamiento de modelo, más que un caso de cliente) y por **cuántos medios cuentan lo mismo a la vez**. Planificación ve primero lo mejor puntuado; los posts flojos ni le llegan. | No |
-| **Planificación** | Puntúa la mejor candidata en cinco criterios (encaje, novedad, valor, evidencia, seguimiento; de 1 a 5 cada uno) y por debajo de `planificacion.umbral` (13 de 25) responde **«sin historia»**. Decide si es nueva, una **actualización** de una pieza nuestra o un **seguimiento futuro** (se apunta el próximo dato y su fecha, y no se escribe hoy). Tus encargos van marcados como tuyos y pasan por la misma Mesa y la misma Verificación. Elige como mucho una historia **y su edición** (inglesa o española), o ninguna («hoy no hay nada que merezca la pena» es una respuesta válida). Apunta a que `ediciones.parte_es` de los artículos (la mitad) sean en español, pero gana la mejor historia del día. No repite lo que ya cubre el archivo ni lo que está esperando tu revisión. **Ritmo:** si el mes va por delante de su parte del tope (lo gastado frente a 20 $ × día/días del mes, más un artículo de margen), ese día no escribe, para que el tope llegue a fin de mes. | Sí (esfuerzo medio) |
+| **Planificación** | Puntúa la mejor candidata en cinco criterios (encaje, novedad, valor, evidencia, seguimiento; de 1 a 5 cada uno) y por debajo de `planificacion.umbral` (13 de 25) responde **«sin historia»**. Decide si es nueva, una **actualización** de una pieza nuestra o un **seguimiento futuro** (se apunta el próximo dato y su fecha, y no se escribe hoy). Tus encargos van marcados como tuyos y pasan por la misma Mesa y la misma Verificación. Elige como mucho una historia **y su edición** (inglesa o española), o ninguna («hoy no hay nada que merezca la pena» es una respuesta válida). **El inglés va primero:** la edición española es solo para noticias de España y de la Unión Europea, y como mucho `ediciones.parte_es` de los artículos del mes (uno de cada cuatro); ante dos historias parecidas, gana la inglesa. La IA, los mercados, Estados Unidos, China y la geopolítica van a la inglesa. No repite lo que ya cubre el archivo ni lo que está esperando tu revisión. **Ritmo:** si el mes va por delante de su parte del tope (lo gastado frente a 20 $ × día/días del mes, más un artículo de margen), ese día no escribe, para que el tope llegue a fin de mes. | Sí (esfuerzo medio) |
 | **Mesa de evidencias** | Antes de encargar nada, **abre el documento del emisor** (BOE, SEC, Fed, comunicado del laboratorio…) y busca en él la afirmación central del titular: guarda URL, emisor, fecha, sección y párrafo, el pasaje y la afirmación. Un tracker o un post son **pistas**: la Mesa los confirma con el documento primario (el comunicado de la Fed para un tipo de FRED) o la historia queda **pendiente de evidencia**, con lo que falta, sin gastar en investigar. Tras dos intentos sin documento se deja. | No |
 | **Seguimiento** | Antes de planificar, cruza los candidatos con el archivo, los expedientes y las fichas de empresa (`content/infra/entidades.json`): Planificación ve lo que ya contamos y lo que dijimos que vendría; la tarjeta de la historia nombra solo lo nuestro que toca a esa historia (o «historia nueva»). Una actualización añade una nota fechada a la pieza vieja, que conserva su texto y sus fuentes. | No |
 | **Investigación** | Descarga el documento primario (gratis), investiga con **3 búsquedas y 2 páginas como mucho** y monta la **ficha**: cada hecho con su URL y la frase exacta que lo respalda. Un hecho cuya URL no se consultó de verdad se tira. Menos de 5 hechos comprobables = no se escribe. | Sí (medio; la ficha, bajo) |
@@ -46,7 +46,7 @@ Un artículo **bloqueado** también te llega, con `⛔` en el título y `draft: 
 
 Si hay 3 PR esperando (`redaccion.max_prs_abiertos`), la oficina no escribe otro.
 
-**Fines de semana.** La tirada sale también sábado y domingo (`redaccion.dias` = 0…6). Con los mercados cerrados, Planificación prefiere actualidad en español, IA o una pieza de fondo antes que un movimiento de mercado. No sube el gasto: el ritmo del tope de 20 $ reparte los artículos por todo el mes, sea el día que sea. Para volver a solo laborables, `"dias": [1, 2, 3, 4, 5]`.
+**Fines de semana.** La tirada sale también sábado y domingo (`redaccion.dias` = 0…6). Con los mercados cerrados, Planificación prefiere IA, geopolítica o una pieza de fondo en inglés antes que un movimiento de mercado; una historia española o europea, solo si es claramente la mejor del día. No sube el gasto: el ritmo del tope de 20 $ reparte los artículos por todo el mes, sea el día que sea. Para volver a solo laborables, `"dias": [1, 2, 3, 4, 5]`.
 
 ### Seguir una historia de la evidencia al PR
 
@@ -168,7 +168,7 @@ Entonces firma **AI Capital Wire Data Desk** (no una persona), lleva `automated:
 | `radar.bluesky.cuentas` | Cuentas de Bluesky, cada una con su edición (`es`, `en` o `ambas`) y su sección. |
 | `radar.x.*` | Tope de X al mes (**10 $**), precio por post y por usuario (lo que cobra X; si lo cambia, cámbialo aquí), posts por cuenta y lectura, y las cuentas. |
 | `ediciones.es` | Encender o apagar la edición española. |
-| `ediciones.parte_es` | La parte de artículos en español a la que apunta Planificación (0,5 = la mitad). |
+| `ediciones.parte_es` | El máximo aproximado de artículos en español del mes (0,25 = uno de cada cuatro). La española es solo para noticias de España y de Europa; lo demás va a la inglesa. |
 | `ultima_hora.*` | El Vigía: encendido, umbral de puntos, máximo de piezas al día y horario (hora de Madrid). `departamentos.vigia` también lo apaga. |
 | `trackers.umbral*` | Cuánto tiene que moverse un tracker para proponer una nota de datos. |
 | `mantenimiento.*` | Umbral de dato desfasado y días mínimos desde la última revisión. |
@@ -184,7 +184,7 @@ La fuente **Defensa** (contratos del Pentágono) está apagada: war.gov bloquea 
 
 | Workflow | Cuándo |
 | --- | --- |
-| Oficina · Redacción | Todos los días 06:17 UTC (los de `redaccion.dias`), o a mano (en seco, tema, forzar). |
+| Oficina · Redacción | Todos los días 06:17 UTC (los de `redaccion.dias`), con reserva a las 09:47 y 14:13 UTC si esa no llegó a hacerse; o a mano (en seco, tema, forzar). |
 | Oficina · Vigía | Cada hora, al minuto 41, de 05 a 22 UTC (el horario fino lo pone la config), o a mano (en seco). |
 | Oficina · Distribución | Al llegar artículos a `main`; y al poner tú la etiqueta `oficina:enviar` en un issue «Para redes». |
 | Oficina · Mantenimiento | Domingos 07:41 UTC, o a mano. |

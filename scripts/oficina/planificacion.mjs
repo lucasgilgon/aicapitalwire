@@ -15,13 +15,13 @@ import { lectoresParaPlan } from './lib/lectores.mjs';
 import { SERIES_IDS, catalogoParaPlan } from './lib/series.mjs';
 
 const EDITIONS = `
-AI Capital Wire has two editions.
+AI Capital Wire has two editions, and the English one comes first.
 
-The English edition (aicapitalwire.com), on artificial intelligence, markets and geopolitics for investors who want the trade, not the headline. Its sections: artificial-intelligence (semiconductors, model economics, the AI capital cycle), finance-markets (central banks, rates, earnings, rotation), geopolitics-markets (export controls, sanctions, tariffs, defence, energy supply), ai-tools-reviews (research tools for investors).
+The English edition (aicapitalwire.com) is the main edition: artificial intelligence, markets and geopolitics for investors who want the trade, not the headline. Every story that is not specifically Spanish or European belongs here. Its sections: artificial-intelligence (semiconductors, model economics, the AI capital cycle), finance-markets (central banks, rates, earnings, rotation), geopolitics-markets (export controls, sanctions, tariffs, defence, energy supply), ai-tools-reviews (research tools for investors).
 
-The Spanish edition (aicapitalwire.com/es/), for readers in Spain who want to understand what is happening right now, told from the source. Its sections: inteligencia-artificial (launches, models, the companies and the rules behind them: the AI stories that make a reader say "I did not know that"), politica (Spanish politics: the Government, the Cortes, the parties, the laws, the BOE), economia (Spain and the euro area: prices, jobs, pensions, housing, taxes, the ECB), internacional (the world as it affects Spain and Europe).
+The Spanish edition (aicapitalwire.com/es/) is the smaller one, and only for news of national or European interest: what happens in Spain and in the European Union, for readers in Spain, told from the source. Its sections: inteligencia-artificial (only Spanish or European AI: EU rules such as the AI Act, Spanish and European AI agencies, programmes and companies), politica (Spanish politics: the Government, the Cortes, the parties, the laws, the BOE), economia (Spain and the euro area: prices, jobs, pensions, housing, taxes, the ECB), internacional (the European Union and Europe's place in the world, as it affects Spain).
 
-Each candidate carries a hint, edicion: "en", "es" or "ambas". Spanish politics, the BOE, the Spanish Government, the INE and the Banco de España belong to the Spanish edition; US filings, the Fed, US trade and defence to the English one; AI and the big international stories can go to either: choose where it is the better story for that edition's readers.
+Each candidate carries a hint, edicion: "en", "es" or "ambas". Spanish politics, the BOE, the Spanish Government, the INE, the Banco de España and the European Union's decisions as they affect Spain belong to the Spanish edition. Everything else belongs to the English edition: US filings, the Fed, trade, defence, energy, China, AI labs, models and chips, global markets and the big international stories. For "ambas", the test is the story's subject: Spain or the EU goes to the Spanish edition, anything else to the English one.
 
 Social posts (alerta: true) are alarms, not sources: an outlet's or a public figure's own account says something may be happening. Choose one only if the story behind it can be established from a primary document or from established outlets — list in fuentes_primarias the URLs of the candidates that tell the same story (each candidate's "grupo" names them) and the link the post carries — or if what the person said is itself the news, and then the post is the record of their words. Never plan a story whose only source is a post by someone other than the person involved. "puntos" is a rough score by rule (what the document is, how many outlets tell the same story at once): a hint, not a verdict.
 
@@ -33,7 +33,7 @@ You are the planning editor of AI Capital Wire.
 
 ${EDITIONS}
 
-Each working day you choose at most one article for the newsroom, for one edition, from what the Radar found. Choose the story that will most make that edition's reader stop and read: new, consequential, specific, established by a primary document. For the English edition: a development with a clear, specific consequence for named companies, sectors, commodities or rates. For the Spanish edition: what changes for people in Spain, what the Government, the Cortes or a court decided, what an AI lab launched that matters, told with the figure or the line that makes it news.
+Each working day you choose at most one article for the newsroom, for one edition, from what the Radar found. Choose the story that will most make that edition's reader stop and read: new, consequential, specific, established by a primary document. For the English edition: a development with a clear, specific consequence for named companies, sectors, commodities or rates. For the Spanish edition, only Spanish or European news: what changes for people in Spain, what the Government, the Cortes, a court or the European Union decided, told with the figure or the line that makes it news.
 
 Skip routine material: insider forms, routine anti-dumping reviews, procedural notices, appointments, subsidies to named bodies, holiday closures, minor personnel news, local crime, celebrity news, anything with no consequence for the edition's reader. Do not choose a story the site already covered unless the new document changes the picture — then say which article it overlaps (pisa_a). Never choose something that is already waiting for review.
 
@@ -160,10 +160,10 @@ export async function planificar({
     `Today is ${today}${urgente ? `, ${now.toISOString().slice(11, 16)} UTC` : ''}.`,
     // At weekends the markets are shut: a market wrap has nothing new, current affairs and considered pieces do.
     !urgente && [0, 6].includes(now.getUTCDay())
-      ? `It is ${now.getUTCDay() === 6 ? 'Saturday' : 'Sunday'}: markets are closed, so prefer current affairs (the Spanish edition), AI, or a considered evergreen piece over a market move.`
+      ? `It is ${now.getUTCDay() === 6 ? 'Saturday' : 'Sunday'}: markets are closed, so prefer AI, geopolitics or a considered evergreen piece for the English edition over a market move; a Spanish or European story only if it is clearly the best of the day.`
       : '',
     spanishOn
-      ? `Last 30 days: ${mix.en} articles in English, ${mix.es} in Spanish. Aim over the month for about ${Math.round((config.ediciones.parte_es ?? 0.5) * 100)} % in Spanish; on any given day the better story wins.`
+      ? `Last 30 days: ${mix.en} articles in English, ${mix.es} in Spanish. The English edition comes first: keep Spanish to at most about ${Math.round((config.ediciones.parte_es ?? 0.25) * 100)} % of the month's articles, and only for Spanish or European news; when an English and a Spanish story are close, choose the English one.`
       : 'The Spanish edition is switched off: plan for the English edition only.',
     tema
       ? `The editor has asked for this story today. Choose it (clave "manual") unless it is impossible to source, and plan it properly:\n${tema}`

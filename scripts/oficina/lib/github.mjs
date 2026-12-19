@@ -9,6 +9,9 @@
 
 import { execFileSync } from 'node:child_process';
 
+/** The title the office gives the issue when GitHub will not let it open the PR. */
+export const TITULO_SIN_PR = 'Artículo listo: ';
+
 export class GitHubError extends Error {
   constructor(status, message, body) {
     super(message);
@@ -67,6 +70,33 @@ export function github(env = process.env) {
     async openPullsWithLabel(label) {
       const pulls = await request('GET', `${r}/pulls?state=open&per_page=100`);
       return pulls.filter((p) => p.labels.some((l) => l.name === label));
+    },
+
+    /**
+     * What waits for Lucas: the open PRs with the label, plus the ready articles
+     * GitHub would not let the office open as a PR (an issue titled «Artículo
+     * listo: …», with no `head`). Both count against the queue's cap.
+     */
+    async porRevisar(label) {
+      const [pulls, issues] = await Promise.all([
+        request('GET', `${r}/pulls?state=open&per_page=100`),
+        request('GET', `${r}/issues?state=open&labels=${encodeURIComponent(label)}&per_page=100`),
+      ]);
+      const porTitulo = new Map(pulls.map((p) => [String(p.title).replace(/^⛔ \[bloqueado\] /, ''), p]));
+      const sinPr = [];
+      for (const i of issues) {
+        if (i.pull_request || !String(i.title).startsWith(TITULO_SIN_PR)) continue;
+        const pr = porTitulo.get(String(i.title).slice(TITULO_SIN_PR.length));
+        if (!pr) {
+          sinPr.push(i);
+          continue;
+        }
+        // Lucas opened the PR from the issue's link: the PR is what waits now, and the issue is done
+        // (closed here, so it does not come back once the PR is merged or closed).
+        await request('POST', `${r}/issues/${i.number}/comments`, { body: `Abierto como PR #${pr.number}: la revisión sigue allí.` }).catch(() => {});
+        await request('PATCH', `${r}/issues/${i.number}`, { state: 'closed', state_reason: 'completed' }).catch(() => {});
+      }
+      return [...pulls.filter((p) => p.labels.some((l) => l.name === label)), ...sinPr];
     },
 
     async recentClosedPulls(label, pages = 2) {

@@ -37,6 +37,7 @@ export const ESTADOS = {
   en_curso: 'En curso',
   bloqueada: 'Bloqueada',
   lista: 'PR listo para revisar',
+  publicada: 'Publicada',
   en_seco: 'Prueba en seco',
   seguimiento: 'Seguimiento con fecha',
   descartada: 'Descartada',
@@ -66,6 +67,29 @@ export function fase(h, nombre, { estado = 'ok', nota = '', usd, now = new Date(
   return h.fases[nombre];
 }
 
+/**
+ * Brings the stories that were waiting for Lucas up to date with what he did.
+ * One whose article is now in the repo was published (merging is publishing);
+ * one with nothing of it left waiting (no open PR or issue) was closed unpublished.
+ * `publicado(slug, edicion)` says whether the article is on main; `url` gives its address.
+ */
+export function sincronizarHistorias(state, { pendientes = null, publicado = () => false, url = () => '' } = {}) {
+  for (const h of state.historias ?? []) {
+    // Only what reached Lucas (a dry run ends as en_seco), even if the same story was tried dry before.
+    if (!['lista', 'bloqueada'].includes(h.estado) || !h.slug) continue;
+    if (publicado(h.slug, h.edicion)) {
+      // Published is real, whatever an earlier dry run of the same story marked.
+      delete h.seco;
+      estadoHistoria(h, 'publicada', { siguiente: '', motivo: '', articulo: url(h.slug, h.edicion) });
+      continue;
+    }
+    if (!Array.isArray(pendientes)) continue;
+    // Its PR (branch oficina/<slug>), the issue GitHub left instead (its link names the branch), or the number on record.
+    const espera = pendientes.some((p) => p.number === h.pr || p.head?.ref === `oficina/${h.slug}` || String(p.body ?? '').includes(h.slug));
+    if (!espera) estadoHistoria(h, 'descartada', { siguiente: '', motivo: 'Cerraste su PR sin publicarlo.' });
+  }
+}
+
 /** Sets the story's main state with its next action and the exact reason. */
 export function estadoHistoria(h, estado, { siguiente = '', motivo = '', ...extra } = {}) {
   if (!h) return null;
@@ -90,6 +114,16 @@ export function guardia(state, { pendientes = [], spent = 0, cap = 0, now = new 
     const blocked = (p.labels ?? []).some((l) => (l.name ?? l) === 'oficina:bloqueado');
     const dias = p.created_at ? Math.floor((now - new Date(p.created_at)) / 864e5) : 0;
     const espera = dias > 0 ? ` Lleva ${dias} ${dias === 1 ? 'día' : 'días'} esperando.` : '';
+    // A ready article GitHub would not let the office open as a PR: it waits as an issue (no `head`).
+    if (!p.head) {
+      out.push({
+        tipo: blocked ? 'bloqueada' : 'revisar',
+        que: `Abrir el PR de «${String(p.title ?? '').replace(/^Artículo listo: /, '').slice(0, 120)}» (#${p.number})`,
+        porque: `GitHub no deja a la oficina abrir pull requests: abre la incidencia y pulsa su enlace (un clic). Para que no vuelva a pasar: Settings → Actions → General → «Allow GitHub Actions to create and approve pull requests».${espera}`,
+        enlace: p.html_url,
+      });
+      continue;
+    }
     out.push({
       tipo: blocked ? 'bloqueada' : 'revisar',
       que: blocked ? `Mirar #${p.number}: llegó bloqueado` : `Revisar y fusionar o cerrar #${p.number}`,

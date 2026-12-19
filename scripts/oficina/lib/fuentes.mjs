@@ -553,9 +553,10 @@ export const SOURCES = {
   ine: forEdition('es', (ctx) => ineNovedades(ctx)),
   banco_de_espana: forEdition('es', (ctx) => bancoDeEspana(ctx)),
   comision_europea: forEdition('es', (ctx) => comisionEuropea(ctx)),
-  // Artificial intelligence, for both editions: the labs' own announcements and the papers researchers are reading.
-  ia_laboratorios: forEdition('ambas', (ctx) => laboratoriosIA(ctx)),
-  ia_papers: forEdition('ambas', (ctx) => papersIA(ctx)),
+  // Artificial intelligence goes to the English edition: the labs' own announcements and the papers researchers are reading.
+  // (Spanish or European AI news reaches the Spanish edition through the BOE, La Moncloa and the European Commission.)
+  ia_laboratorios: forEdition('en', (ctx) => laboratoriosIA(ctx)),
+  ia_papers: forEdition('en', (ctx) => papersIA(ctx)),
   // Social networks: alarms, never sources (lib/social.mjs).
   bluesky: (ctx) => blueskyPosts(ctx),
   x: (ctx) => xPosts(ctx),

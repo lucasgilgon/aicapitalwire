@@ -1,0 +1,902 @@
+{
+  "version": 2,
+  "slug": "el-real-decreto-ley-46-2026-sube-las-pensiones-un-3-5-en-2027-y-queda-pendiente",
+  "creado": "2026-12-19T16:26:00.088Z",
+  "modelo": "claude-opus-5-5",
+  "modelos": {
+    "planificacion": "claude-sonnet-5-5",
+    "investigacion": "claude-opus-5-5",
+    "ficha": "claude-opus-5-5",
+    "analisis": "claude-sonnet-5-5",
+    "redaccion": "claude-opus-5-5",
+    "correccion": "claude-sonnet-5-5",
+    "verificacion": "claude-sonnet-5-5"
+  },
+  "ejecucion": "https://github.com/lucasgilgon/aicapitalwire/actions/runs/50510773043",
+  "coste_usd": 1.33,
+  "plan": {
+    "decision": "write",
+    "motivo_es": "Sábado sin mercados: el mejor material es el Real Decreto-ley 46/2026 de revalorización de pensiones, publicado en el BOE, que afecta directamente a millones de lectores en España y es documento primario. No hay cobertura previa ni nada en revisión.",
+    "clave": "boe:BOE-A-2026-26373",
+    "edicion": "es",
+    "tipo": "news",
+    "categoria": "politica",
+    "titulo_provisional": "Pensiones 2027: qué fija el Real Decreto-ley 46/2026 y cuánto subirá tu pensión",
+    "afirmacion_central": "Real Decreto-ley 46/2026, de 15 de diciembre, para la revalorización de las pensiones públicas y otras medidas urgentes en materia de Seguridad Social.",
+    "puntuacion": {
+      "encaje": 5,
+      "novedad": 4,
+      "valor": 5,
+      "evidencia": 5,
+      "seguimiento": 4,
+      "total": 23
+    },
+    "seguimiento": "nueva",
+    "que_cambia": "",
+    "proximo_dato": "Convalidación del decreto-ley en el Congreso (plazo de 30 días hábiles desde su promulgación) y publicación del IPC de diciembre por el INE en enero.",
+    "proximo_dato_fecha": "",
+    "angulo": "Leer el texto del decreto-ley tal como se publicó en el BOE: porcentaje de revalorización, qué pensiones afecta (contributivas, mínimas, no contributivas), qué otras medidas urgentes de Seguridad Social incluye y a quién beneficia o perjudica. Contrastar con el IPC y con la posición del Gobierno y de los partidos ante la convalidación.",
+    "por_que_ahora": "El decreto-ley se publicó esta semana y debe convalidarse en el Congreso; fija lo que cobrarán los pensionistas a partir de enero.",
+    "tickers": [],
+    "tracker": "",
+    "grafico": "ipc-espana",
+    "fuentes_primarias": [
+      "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373"
+    ],
+    "preguntas": [
+      "¿Qué porcentaje de revalorización fija el decreto-ley y para qué pensiones (contributivas, mínimas, no contributivas)?",
+      "¿Qué otras medidas urgentes de Seguridad Social contiene y desde qué fecha se aplican?",
+      "¿Cuál es la posición del Gobierno según su exposición de motivos y sus declaraciones?",
+      "¿Qué posición han expresado el PP, Vox, Sumar y los socios parlamentarios sobre la convalidación?",
+      "¿Cuál ha sido el IPC reciente y cómo se compara con la subida?",
+      "¿Cuál es el coste estimado para las cuentas de la Seguridad Social?"
+    ],
+    "enlaces_internos": [],
+    "insignia": false,
+    "pisa_a": "",
+    "descartadas": [
+      "bsky:at://did:plc:a67zdrt4nl2tv2qojpngogbq/app.bsky.feed.post/3n4zo7s7cfw2b",
+      "bsky:at://did:plc:a67zdrt4nl2tv2qojpngogbq/app.bsky.feed.post/3n4ya4x23ek2k",
+      "bsky:at://did:plc:3ud6ei67jmqfmnt5zdd6755e/app.bsky.feed.post/3n4xmyytwgk2n",
+      "boe:BOE-A-2026-26580",
+      "boe:BOE-A-2026-26581",
+      "ia:https://openai.com/index/introducing-gpt-live-1-2",
+      "ia:https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1/",
+      "fr:2026-25491",
+      "fr:2026-25497",
+      "bsky:at://did:plc:jbvnehrrdqoulco4rf5gxg5r/app.bsky.feed.post/3n4zephozvm2h",
+      "bsky:at://did:plc:a67zdrt4nl2tv2qojpngogbq/app.bsky.feed.post/3n4xcemqmuw2h",
+      "ia:https://openai.com/index/faster-inference-with-etched",
+      "fr:2026-25903",
+      "fr:2026-25859",
+      "fr:2026-25813",
+      "fr:2026-25667",
+      "ine:https://www.ine.es/dyngs/Prensa/H1026.htm",
+      "ine:https://www.ine.es/dyngs/Prensa/ETCL3T26.htm",
+      "ine:https://www.ine.es/dyngs/Prensa/ETDP1026.htm"
+    ],
+    "encargo": "",
+    "candidato": {
+      "edicion": "es",
+      "clave": "boe:BOE-A-2026-26373",
+      "fuente": "BOE — JEFATURA DEL ESTADO",
+      "titulo": "Real Decreto-ley 46/2026, de 15 de diciembre, para la revalorización de las pensiones públicas y otras medidas urgentes en materia de Seguridad Social.",
+      "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373",
+      "fecha": "2026-12-16",
+      "resumen": "Medidas urgentes. Real Decreto-ley 46/2026, de 15 de diciembre, para la revalorización de las pensiones públicas y otras medidas urgentes en materia de Seguridad Social.",
+      "tickers": [],
+      "categoria": "politica",
+      "tipo": "news",
+      "rango": "Real Decreto-ley",
+      "origen": "boe",
+      "puntos": 7,
+      "motivo": "BOE: Real Decreto-ley",
+      "contado_por": [],
+      "grupo": []
+    }
+  },
+  "ficha": {
+    "hechos": [
+      {
+        "id": "f1",
+        "afirmacion": "El Real Decreto-ley 46/2026 revaloriza las pensiones y otras prestaciones públicas un 3,5 % para 2027, según la media del IPC interanual de los doce meses previos a diciembre.",
+        "cifra": "3,5 por ciento",
+        "fecha_dato": "2027",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373",
+        "fuente_nombre": "BOE-A-2026-26373, exposición de motivos",
+        "primaria": true,
+        "cita": "la revalorización de las pensiones y de otras prestaciones públicas para el año 2027 en el porcentaje equivalente al valor medio de las tasas de variación interanual"
+      },
+      {
+        "id": "f2",
+        "afirmacion": "El decreto entra en vigor el día de su publicación en el BOE, con efectos económicos desde el 1 de enero de 2027, salvo la disposición adicional primera.",
+        "cifra": "",
+        "fecha_dato": "2027-01-01",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373",
+        "fuente_nombre": "BOE-A-2026-26373",
+        "primaria": true,
+        "cita": "con efectos económicos desde el día 1 de enero de 2027, excepto la disposición adicional primera, que tendrá efectos desde el mismo día de su publicación."
+      },
+      {
+        "id": "f3",
+        "afirmacion": "El artículo 2 abarca las pensiones de la Seguridad Social y de Clases Pasivas, el complemento de brecha de género, las no contributivas y las del SOVI.",
+        "cifra": "",
+        "fecha_dato": "2027",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373",
+        "fuente_nombre": "BOE-A-2026-26373",
+        "primaria": true,
+        "cita": "El artículo 2 se refiere a la revalorización de las pensiones del sistema de la Seguridad Social y de Clases Pasivas del Estado"
+      },
+      {
+        "id": "f4",
+        "afirmacion": "Las pensiones mínimas no se revalorizan como tales: se revaloriza la pensión de cada pensionista y luego se reconoce un complemento por mínimos hasta la cuantía mínima.",
+        "cifra": "",
+        "fecha_dato": "2027",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373",
+        "fuente_nombre": "BOE-A-2026-26373",
+        "primaria": true,
+        "cita": "se reconoce un complemento por mínimos hasta alcanzar la cuantía mínima correspondiente."
+      },
+      {
+        "id": "f5",
+        "afirmacion": "Según OKDiario, las pensiones mínimas y no contributivas subirán entre un 8,8 % y un 14,2 % (no verificado en el articulado del BOE).",
+        "cifra": "entre un 8,8% y un 14,2%",
+        "fecha_dato": "2027",
+        "fuente_url": "https://okdiario.com/economia/empleo/gobierno-aprueba-subir-35-pensiones-contributivas-142-minimas-2027-21405318",
+        "fuente_nombre": "OKDiario",
+        "primaria": false,
+        "cita": "Las mínimas y no contributivas se elevarán entre un 8,8% y un 14,2%."
+      },
+      {
+        "id": "f6",
+        "afirmacion": "El artículo 3 actualiza los topes mínimo y máximo de las bases de cotización.",
+        "cifra": "",
+        "fecha_dato": "2027",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373",
+        "fuente_nombre": "BOE-A-2026-26373",
+        "primaria": true,
+        "cita": "el artículo 3 prevé la actualización del tope mínimo y máximo de las bases de cotización del sistema."
+      },
+      {
+        "id": "f7",
+        "afirmacion": "Las tablas de cotización de autónomos de 2027 serán las previstas para 2025, aunque se actualiza la base máxima de los tramos 11 y 12.",
+        "cifra": "",
+        "fecha_dato": "2027",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373",
+        "fuente_nombre": "BOE-A-2026-26373",
+        "primaria": true,
+        "cita": "se actualiza la base máxima de los tramos 11 y 12 de acuerdo con el tope máximo de cotización previsto para el Régimen General"
+      },
+      {
+        "id": "f8",
+        "afirmacion": "El decreto actualiza el límite de ingresos para el reintegro de cuotas de autónomos en pluriactividad y fija el importe de la tarifa plana.",
+        "cifra": "",
+        "fecha_dato": "2027",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373",
+        "fuente_nombre": "BOE-A-2026-26373",
+        "primaria": true,
+        "cita": "se actualiza el límite de ingresos para proceder al reintegro de cuotas de autónomos en pluriactividad y se determina el importe de la denominada tarifa plana."
+      },
+      {
+        "id": "f9",
+        "afirmacion": "Con los presupuestos prorrogados, la aportación del Estado sigue en 1.812,34 millones de euros (la de 2023), mientras el coste de las reducciones de cotización alcanza 2.827,51 millones en 2026.",
+        "cifra": "1.812,34 millones de euros; 2.827,51 millones de euros",
+        "fecha_dato": "2026",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373",
+        "fuente_nombre": "BOE-A-2026-26373",
+        "primaria": true,
+        "cita": "mantiene la dotación de esta aportación en los 1.812,34 millones de euros fijados para 2023, mientras que el coste de las reducciones ha crecido de forma sostenida, hasta alcanzar una previsión de 2.827,51 millones de euros en 2026."
+      },
+      {
+        "id": "f10",
+        "afirmacion": "Se aprueba un crédito adicional de 1.015,17 millones de euros para completar la aportación por reducciones.",
+        "cifra": "1.015,17 millones de euros",
+        "fecha_dato": "2026",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373",
+        "fuente_nombre": "BOE-A-2026-26373",
+        "primaria": true,
+        "cita": "debe completarse con un crédito de 1.015,17 millones de euros adicionales."
+      },
+      {
+        "id": "f11",
+        "afirmacion": "El Gobierno justifica la urgencia en que la ley obliga a revalorizar el 1 de enero, lo que impide esperar a la formación del nuevo Gobierno; afecta a más de diez millones de pensionistas.",
+        "cifra": "más de diez millones",
+        "fecha_dato": "2026-12",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373",
+        "fuente_nombre": "BOE-A-2026-26373",
+        "primaria": true,
+        "cita": "sin que sea posible demorarlo hasta la formación del nuevo Gobierno por expresa imposición legal."
+      },
+      {
+        "id": "f12",
+        "afirmacion": "La subida de las pensiones contributivas beneficiará a casi 9,6 millones de personas, según datos del Ministerio difundidos por Europa Press.",
+        "cifra": "casi 9,6 millones de personas",
+        "fecha_dato": "2026-12-16",
+        "fuente_url": "https://www.infobae.com/america/agencias/2026/12/16/el-boe-publica-el-decreto-de-subida-de-las-pensiones-que-debera-ser-convalidado-por-la-diputacion-permanente/",
+        "fuente_nombre": "Infobae (Europa Press)",
+        "primaria": false,
+        "cita": "El incremento de las pensiones contributivas beneficiará a casi 9,6 millones de personas"
+      },
+      {
+        "id": "f13",
+        "afirmacion": "Según una estimación de Fedea recogida por elEconomista, la revalorización costará 8.000 millones de euros.",
+        "cifra": "8.000 millones de euros",
+        "fecha_dato": "2027",
+        "fuente_url": "https://www.eleconomista.es/economia/noticias/14031598/11/26/las-pensiones-se-revalorizaran-un-35-en-2027-unos-774-euros-mas-de-media-al-ano-para-las-de-jubilacion.html",
+        "fuente_nombre": "elEconomista",
+        "primaria": false,
+        "cita": "el coste de la revalorización ascenderá a 8.000 millones de euros"
+      },
+      {
+        "id": "f14",
+        "afirmacion": "En la Diputación Permanente, PSOE, Sumar, ERC, EH Bildu y Podemos suman 34 representantes y PP y Vox, 33.",
+        "cifra": "34; 33",
+        "fecha_dato": "2026-12",
+        "fuente_url": "https://diariodeavisos.elespanol.com/2026/12/subida-pensiones-2027-fechas-aprobacion/",
+        "fuente_nombre": "Diario de Avisos",
+        "primaria": false,
+        "cita": "PSOE, Sumar, ERC, EH Bildu y Podemos suman 34 representantes, mientras que PP y Vox cuentan con 33."
+      },
+      {
+        "id": "f15",
+        "afirmacion": "El Partido Popular ganó las elecciones generales del 29 de noviembre de 2026.",
+        "cifra": "",
+        "fecha_dato": "2026-11-29",
+        "fuente_url": "https://www.lavozdelsur.es/actualidad/sociedad/subida-de-las-pensiones-con-pp-y-vox-el-23-de-diciembre-decide-si-llega-en-la-nomina-de-enero.html",
+        "fuente_nombre": "La Voz del Sur",
+        "primaria": false,
+        "cita": "La victoria del Partido Popular en las elecciones generales del 29 de noviembre"
+      },
+      {
+        "id": "f16",
+        "afirmacion": "El PP se ha declarado favorable a actualizar las pensiones conforme al IPC, según Europa Press recogido por Demócrata.",
+        "cifra": "",
+        "fecha_dato": "2026-12-14",
+        "fuente_url": "https://www.democrata.es/politica/congreso-y-senado/la-diputacion-permanente-votara-el-dia-22-la-subida-de-pensiones-y-otros-cuatro-decretos/",
+        "fuente_nombre": "Demócrata",
+        "primaria": false,
+        "cita": "el PP se ha declarado favorable a actualizar las pensiones conforme al IPC"
+      },
+      {
+        "id": "f17",
+        "afirmacion": "Precedente: en febrero de 2026 el Congreso convalidó el decreto de revalorización de 2026, que beneficiaba a cerca de 13 millones de personas.",
+        "cifra": "cerca de 13 millones de personas",
+        "fecha_dato": "2026-02-26",
+        "fuente_url": "https://www.lamoncloa.gob.es/serviciosdeprensa/notasprensa/inclusion/paginas/2026/260226-convalidacion-revalorizacion-pensiones.aspx",
+        "fuente_nombre": "La Moncloa",
+        "primaria": true,
+        "cita": "El Congreso convalida el Real Decreto-ley de revalorización de las pensiones que beneficia a cerca de 13 millones de personas"
+      },
+      {
+        "id": "g1",
+        "afirmacion": "Latest reading of Inflación en España (IPC, variación anual).",
+        "cifra": "4 %",
+        "fecha_dato": "2026-11-01",
+        "fuente_url": "https://www.ine.es/jaxiT3/Tabla.htm?t=76134",
+        "fuente_nombre": "INE: «Inflación en España (IPC, variación anual)»",
+        "primaria": true,
+        "cita": "2026-11-01: 4 %"
+      },
+      {
+        "id": "g2",
+        "afirmacion": "Previous reading of Inflación en España (IPC, variación anual).",
+        "cifra": "4.9 %",
+        "fecha_dato": "2026-10-01",
+        "fuente_url": "https://www.ine.es/jaxiT3/Tabla.htm?t=76134",
+        "fuente_nombre": "INE: «Inflación en España (IPC, variación anual)»",
+        "primaria": true,
+        "cita": "2026-10-01: 4.9 %"
+      },
+      {
+        "id": "g3",
+        "afirmacion": "Reading of Inflación en España (IPC, variación anual) about a year before the latest.",
+        "cifra": "3 %",
+        "fecha_dato": "2025-11-01",
+        "fuente_url": "https://www.ine.es/jaxiT3/Tabla.htm?t=76134",
+        "fuente_nombre": "INE: «Inflación en España (IPC, variación anual)»",
+        "primaria": true,
+        "cita": "2025-11-01: 3 %"
+      },
+      {
+        "id": "g4",
+        "afirmacion": "Lowest reading in our Inflación en España (IPC, variación anual) series since 2023-12-01.",
+        "cifra": "1.5 %",
+        "fecha_dato": "2024-09-01",
+        "fuente_url": "https://www.ine.es/jaxiT3/Tabla.htm?t=76134",
+        "fuente_nombre": "INE: «Inflación en España (IPC, variación anual)»",
+        "primaria": true,
+        "cita": "2024-09-01: 1.5 %"
+      },
+      {
+        "id": "g5",
+        "afirmacion": "Highest reading in our Inflación en España (IPC, variación anual) series since 2023-12-01.",
+        "cifra": "4.9 %",
+        "fecha_dato": "2026-09-01",
+        "fuente_url": "https://www.ine.es/jaxiT3/Tabla.htm?t=76134",
+        "fuente_nombre": "INE: «Inflación en España (IPC, variación anual)»",
+        "primaria": true,
+        "cita": "2026-09-01: 4.9 %"
+      }
+    ],
+    "calculos": [
+      {
+        "id": "c1",
+        "descripcion": "Diferencia entre el coste previsto de las reducciones en 2026 y la aportación congelada del Estado, que coincide con el crédito extraordinario",
+        "formula": "2827,51 - 1812,34",
+        "resultado": "1.015,17 millones de euros",
+        "basado_en": [
+          "f9",
+          "f10"
+        ]
+      },
+      {
+        "id": "c2",
+        "descripcion": "Mayoría de la Diputación Permanente sobre 69 miembros frente a los bloques: ningún bloque llega a 35 sin Junts y PNV",
+        "formula": "34 + 33 = 67; 69 - 67 = 2",
+        "resultado": "2 votos decisivos",
+        "basado_en": [
+          "f14"
+        ]
+      },
+      {
+        "id": "gc1",
+        "descripcion": "Change in Inflación en España (IPC, variación anual) between the last two readings",
+        "formula": "4 - 4.9",
+        "resultado": "-0.9 %",
+        "basado_en": [
+          "g1",
+          "g2"
+        ]
+      },
+      {
+        "id": "gc3",
+        "descripcion": "Change in Inflación en España (IPC, variación anual) over the year to the latest reading (2025-11-01 to 2026-11-01)",
+        "formula": "4 - 3",
+        "resultado": "1 %",
+        "basado_en": [
+          "g1",
+          "g3"
+        ]
+      },
+      {
+        "id": "gc4",
+        "descripcion": "How far the latest reading is below the series high of 2026-09-01",
+        "formula": "4.9 - 4",
+        "resultado": "0.9 %",
+        "basado_en": [
+          "g1",
+          "g5"
+        ]
+      },
+      {
+        "id": "gc5",
+        "descripcion": "How far the latest reading is above the series low of 2024-09-01",
+        "formula": "4 - 1.5",
+        "resultado": "2.5 %",
+        "basado_en": [
+          "g1",
+          "g4"
+        ]
+      }
+    ],
+    "en_contra": [
+      {
+        "argumento": "La subida, aunque obligada por ley, la aprueba un Gobierno en funciones tras perder las elecciones y la convalidaría una Diputación Permanente que no refleja el resultado del 29 de noviembre.",
+        "basado_en": [
+          "f11",
+          "f14",
+          "f15"
+        ]
+      },
+      {
+        "argumento": "El gasto aumenta sin presupuestos nuevos: unos 8.000 millones según Fedea y un crédito extraordinario de 1.015,17 millones por la aportación estatal congelada desde 2023.",
+        "basado_en": [
+          "f13",
+          "f9",
+          "f10"
+        ]
+      },
+      {
+        "argumento": "El decreto no solo sube pensiones: también actualiza topes de cotización y la base máxima de autónomos, lo que puede encarecer las cotizaciones de empresas y salarios altos.",
+        "basado_en": [
+          "f6",
+          "f7"
+        ]
+      },
+      {
+        "argumento": "El resultado de la convalidación es incierto: los bloques están casi empatados y deciden dos representantes ajenos a ambos.",
+        "basado_en": [
+          "f14"
+        ]
+      }
+    ],
+    "lagunas": [
+      "No se pudo leer el articulado (artículos 1 a 3) ni los anexos del BOE: faltan las cuantías de las pensiones mínimas, no contributivas y máxima, la base máxima de cotización, el MEI, la cuota de solidaridad y la tarifa plana.",
+      "La subida del 8,8 % al 14,2 % de mínimas y no contributivas no está confirmada en el BOE ni en la nota de La Moncloa.",
+      "No hay una tabla verificada del IPC en las notas; no se pudo contrastar con fuente primaria el 3,5 % frente al IPC reciente.",
+      "No hay declaraciones con nombre y cargo del Gobierno, PP, Vox, Sumar, Junts, PNV, ERC, Bildu, Podemos, sindicatos ni patronal.",
+      "No hay estimación oficial del coste (Ministerio o AIReF).",
+      "No se localizó el teletipo original de Europa Press ni la nota de La Moncloa del 15-12-2026."
+    ],
+    "fecha_precios": "",
+    "descartados": 0
+  },
+  "verificacion": {
+    "graves": [],
+    "problemas": [
+      {
+        "gravedad": "aviso",
+        "regla": "enlaces internos",
+        "detalle": "Solo 0 enlace(s) a otros artículos; se piden 1 o más."
+      },
+      {
+        "gravedad": "aviso",
+        "regla": "enlace",
+        "detalle": "https://www.democrata.es/politica/congreso-y-senado/la-diputacion-permanente-votara-el-dia-22-la-subida-de-pensiones-y-otros-cuatro-decretos/ devuelve 403 (puede que bloquee bots)."
+      }
+    ],
+    "verificador": {
+      "afirmaciones": [],
+      "equilibrio": {
+        "tiene_caso_en_contra": true,
+        "nota": "El borrador da peso real a las dudas: dedica una sección con columna «En contra», una tabla de efectos y varios párrafos al coste (Fedea, crédito de 1.015,17 millones), a la incertidumbre sobre las cuantías, a la cautela con la cifra de OKDiario y a que el 3,5 % no se pueda contrastar con el IPC reciente. En lo político no usa adjetivos de trinchera y trata igual a los dos bloques."
+      },
+      "consejo_personal": {
+        "hay": false,
+        "nota": "No dice al lector qué hacer con su dinero ni a quién votar. Las valoraciones de la tabla («Positivo», «A vigilar», «Negativo») describen efectos, no dan instrucciones."
+      },
+      "veredicto": "pass",
+      "correcciones": [],
+      "claves": [
+        {
+          "parte": "titular",
+          "texto": "El Real Decreto-ley 46/2026 sube las pensiones un 3,5 % en 2027 y queda pendiente de convalidación",
+          "tipo": "hecho",
+          "hechos": [
+            "f1",
+            "f2"
+          ],
+          "calculo": "",
+          "unidades": "porcentaje de revalorización",
+          "fecha": "2027 (efectos desde el 1 de enero de 2027)",
+          "alcance": "Cubre la revalorización general fijada en la exposición de motivos del BOE. No incluye las cuantías concretas del articulado ni de los anexos, que la ficha no pudo leer. Que la convalidación esté pendiente se apoya en el título de la fuente secundaria (Infobae/Europa Press).",
+          "certeza": "alta"
+        },
+        {
+          "parte": "entradilla",
+          "texto": "El decreto-ley fija una revalorización del 3,5 % desde el 1 de enero de 2027 y actualiza topes de cotización; su convalidación depende de dos votos.",
+          "tipo": "hecho",
+          "hechos": [
+            "f1",
+            "f2",
+            "f6",
+            "f14",
+            "c2"
+          ],
+          "calculo": "34 + 33 = 67; 69 - 67 = 2",
+          "unidades": "porcentaje; número de representantes y votos",
+          "fecha": "Diciembre de 2026 (votación pendiente); efectos desde el 1 de enero de 2027",
+          "alcance": "Los topes de cotización se actualizan según el artículo 3, sin cuantías. La cifra de 34 y 33 representantes procede de una fuente secundaria (Diario de Avisos) y el cálculo de los dos votos decisivos parte de ella. No hay declaraciones de los grupos sobre el texto completo.",
+          "certeza": "media"
+        },
+        {
+          "parte": "conclusion",
+          "texto": "A nuestro juicio, el riesgo de rechazo puede ser menor de lo que sugiere ese reparto.",
+          "tipo": "interpretacion",
+          "hechos": [
+            "f14",
+            "f16",
+            "c2"
+          ],
+          "calculo": "",
+          "unidades": "",
+          "fecha": "Diciembre de 2026",
+          "alcance": "Se apoya en que el PP se ha declarado favorable a actualizar las pensiones conforme al IPC (Europa Press vía Demócata). El propio borrador aclara que eso no equivale a apoyar este decreto y que no hay declaraciones con nombre y cargo. Es una lectura, no un hecho.",
+          "certeza": "baja"
+        },
+        {
+          "parte": "conclusion",
+          "texto": "Nuestra lectura: que el dato de noviembre (4 %) esté por encima del 3,5 % no significa por sí solo que la subida se quede corta según la ley.",
+          "tipo": "interpretacion",
+          "hechos": [
+            "g1",
+            "f1"
+          ],
+          "calculo": "4 - 3,5 = 0,5 puntos (dato de noviembre frente a la revalorización)",
+          "unidades": "porcentaje, variación anual del IPC",
+          "fecha": "Noviembre de 2026 (IPC); 2027 (revalorización)",
+          "alcance": "La fórmula legal usa la media de doce meses y no el último dato. La ficha no incluye esa media, así que no se puede contrastar el 3,5 % con el IPC reciente.",
+          "certeza": "media"
+        }
+      ]
+    },
+    "informe": [
+      {
+        "parte": "titular",
+        "texto": "El Real Decreto-ley 46/2026 sube las pensiones un 3,5 % en 2027 y queda pendiente de convalidación",
+        "tipo": "hecho",
+        "hechos": [
+          "f1",
+          "f2"
+        ],
+        "calculo": "",
+        "unidades": "porcentaje de revalorización",
+        "fecha": "2027 (efectos desde el 1 de enero de 2027)",
+        "alcance": "Cubre la revalorización general fijada en la exposición de motivos del BOE. No incluye las cuantías concretas del articulado ni de los anexos, que la ficha no pudo leer. Que la convalidación esté pendiente se apoya en el título de la fuente secundaria (Infobae/Europa Press).",
+        "certeza": "alta",
+        "evidencias": [
+          {
+            "hecho": "f1",
+            "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373",
+            "estado": "confirmada",
+            "pasaje": "la revalorización de las pensiones y de otras prestaciones públicas para el año 2027 en el porcentaje equivalente al valor medio de las tasas de variación interanual",
+            "referencia": "sección «I», párrafo 19"
+          },
+          {
+            "hecho": "f2",
+            "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373",
+            "estado": "confirmada",
+            "pasaje": "con efectos económicos desde el día 1 de enero de 2027, excepto la disposición adicional primera, que tendrá efectos desde el mismo día de su publicación.",
+            "referencia": "sección «II», párrafo 39"
+          }
+        ],
+        "mesa": "Titular acreditado en BOE — JEFATURA DEL ESTADO (párrafo 1)."
+      },
+      {
+        "parte": "entradilla",
+        "texto": "El decreto-ley fija una revalorización del 3,5 % desde el 1 de enero de 2027 y actualiza topes de cotización; su convalidación depende de dos votos.",
+        "tipo": "hecho",
+        "hechos": [
+          "f1",
+          "f2",
+          "f6",
+          "f14",
+          "c2"
+        ],
+        "calculo": "34 + 33 = 67; 69 - 67 = 2",
+        "unidades": "porcentaje; número de representantes y votos",
+        "fecha": "Diciembre de 2026 (votación pendiente); efectos desde el 1 de enero de 2027",
+        "alcance": "Los topes de cotización se actualizan según el artículo 3, sin cuantías. La cifra de 34 y 33 representantes procede de una fuente secundaria (Diario de Avisos) y el cálculo de los dos votos decisivos parte de ella. No hay declaraciones de los grupos sobre el texto completo.",
+        "certeza": "media",
+        "evidencias": [
+          {
+            "hecho": "f1",
+            "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373",
+            "estado": "confirmada",
+            "pasaje": "la revalorización de las pensiones y de otras prestaciones públicas para el año 2027 en el porcentaje equivalente al valor medio de las tasas de variación interanual",
+            "referencia": "sección «I», párrafo 19"
+          },
+          {
+            "hecho": "f2",
+            "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373",
+            "estado": "confirmada",
+            "pasaje": "con efectos económicos desde el día 1 de enero de 2027, excepto la disposición adicional primera, que tendrá efectos desde el mismo día de su publicación.",
+            "referencia": "sección «II», párrafo 39"
+          },
+          {
+            "hecho": "f6",
+            "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373",
+            "estado": "confirmada",
+            "pasaje": "el artículo 3 prevé la actualización del tope mínimo y máximo de las bases de cotización del sistema.",
+            "referencia": "sección «II», párrafo 33"
+          },
+          {
+            "hecho": "f14",
+            "url": "https://diariodeavisos.elespanol.com/2026/12/subida-pensiones-2027-fechas-aprobacion/",
+            "estado": "confirmada",
+            "pasaje": "PSOE, Sumar, ERC, EH Bildu y Podemos suman 34 representantes, mientras que PP y Vox cuentan con 33.",
+            "referencia": "sección «Primera reunión de la Diputación Permanente tras las elecciones», párrafo 24"
+          }
+        ],
+        "mesa": ""
+      },
+      {
+        "parte": "conclusion",
+        "texto": "A nuestro juicio, el riesgo de rechazo puede ser menor de lo que sugiere ese reparto.",
+        "tipo": "interpretacion",
+        "hechos": [
+          "f14",
+          "f16",
+          "c2"
+        ],
+        "calculo": "",
+        "unidades": "",
+        "fecha": "Diciembre de 2026",
+        "alcance": "Se apoya en que el PP se ha declarado favorable a actualizar las pensiones conforme al IPC (Europa Press vía Demócata). El propio borrador aclara que eso no equivale a apoyar este decreto y que no hay declaraciones con nombre y cargo. Es una lectura, no un hecho.",
+        "certeza": "baja",
+        "evidencias": [
+          {
+            "hecho": "f14",
+            "url": "https://diariodeavisos.elespanol.com/2026/12/subida-pensiones-2027-fechas-aprobacion/",
+            "estado": "confirmada",
+            "pasaje": "PSOE, Sumar, ERC, EH Bildu y Podemos suman 34 representantes, mientras que PP y Vox cuentan con 33.",
+            "referencia": "sección «Primera reunión de la Diputación Permanente tras las elecciones», párrafo 24"
+          },
+          {
+            "hecho": "f16",
+            "url": "https://www.democrata.es/politica/congreso-y-senado/la-diputacion-permanente-votara-el-dia-22-la-subida-de-pensiones-y-otros-cuatro-decretos/",
+            "estado": "no_abre",
+            "pasaje": "el PP se ha declarado favorable a actualizar las pensiones conforme al IPC",
+            "referencia": "",
+            "nota": "403 Forbidden — https://www.democrata.es/politica/congreso-y-senado/la-diputacion-permanente-votara-el-dia-22-la-subida-de-pensiones-y-otros-cuatro-decretos/"
+          }
+        ],
+        "mesa": ""
+      },
+      {
+        "parte": "conclusion",
+        "texto": "Nuestra lectura: que el dato de noviembre (4 %) esté por encima del 3,5 % no significa por sí solo que la subida se quede corta según la ley.",
+        "tipo": "interpretacion",
+        "hechos": [
+          "g1",
+          "f1"
+        ],
+        "calculo": "4 - 3,5 = 0,5 puntos (dato de noviembre frente a la revalorización)",
+        "unidades": "porcentaje, variación anual del IPC",
+        "fecha": "Noviembre de 2026 (IPC); 2027 (revalorización)",
+        "alcance": "La fórmula legal usa la media de doce meses y no el último dato. La ficha no incluye esa media, así que no se puede contrastar el 3,5 % con el IPC reciente.",
+        "certeza": "media",
+        "evidencias": [
+          {
+            "hecho": "g1",
+            "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=76134",
+            "estado": "confirmada",
+            "pasaje": "2026-11-01: 4 %",
+            "referencia": "dato oficial leído por código"
+          },
+          {
+            "hecho": "f1",
+            "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373",
+            "estado": "confirmada",
+            "pasaje": "la revalorización de las pensiones y de otras prestaciones públicas para el año 2027 en el porcentaje equivalente al valor medio de las tasas de variación interanual",
+            "referencia": "sección «I», párrafo 19"
+          }
+        ],
+        "mesa": ""
+      }
+    ],
+    "rondas_de_correccion": 2
+  },
+  "grafico": {
+    "serie": "ipc-espana",
+    "fuente": {
+      "nombre": "INE",
+      "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=76134"
+    },
+    "consultado": "2026-12-19",
+    "ultimo": {
+      "date": "2026-11-01",
+      "value": 4
+    }
+  },
+  "mesa": {
+    "estado": "confirmada",
+    "motivo": "Titular acreditado en BOE — JEFATURA DEL ESTADO (párrafo 1).",
+    "falta": "",
+    "agencia": false,
+    "evidencias": [
+      {
+        "id": "m1",
+        "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373",
+        "emisor": "BOE — JEFATURA DEL ESTADO",
+        "fecha": "2026-12-16",
+        "afirmacion": "Real Decreto-ley 46/2026, de 15 de diciembre, para la revalorización de las pensiones públicas y otras medidas urgentes en materia de Seguridad Social.",
+        "primaria": true,
+        "abierta": "2026-12-19T16:26:00.088Z",
+        "estado": "confirmada",
+        "referencia": "párrafo 1",
+        "pasaje": "BOE-A-2026-26373 Real Decreto-ley 46/2026, de 15 de diciembre, para la revalorización de las pensiones públicas y otras medidas urgentes en materia de Seguridad Social."
+      }
+    ]
+  },
+  "aprobacion": {
+    "huella": "f7d91fa2dde5f2d0",
+    "graves": 0,
+    "aprobada": true,
+    "t": "2026-12-19T16:26:00.088Z"
+  },
+  "puerta": {
+    "listo": true,
+    "motivo": "Verificación aprobó esta versión exacta y la web compila."
+  },
+  "analisis": {
+    "impacto": [],
+    "importes": [
+      {
+        "hecho": "f1",
+        "texto": "3,5 por ciento",
+        "tipo": "compromiso",
+        "periodo": "2027",
+        "alcance": "Revalorización de pensiones y otras prestaciones públicas",
+        "entidad": "",
+        "valor": null,
+        "moneda": "",
+        "comparable": false,
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373"
+      },
+      {
+        "hecho": "f5",
+        "texto": "entre un 8,8% y un 14,2%",
+        "tipo": "anuncio",
+        "periodo": "2027",
+        "alcance": "Pensiones mínimas y no contributivas, según OKDiario; no verificado en el BOE",
+        "entidad": "",
+        "valor": null,
+        "moneda": "",
+        "comparable": false,
+        "fuente_url": "https://okdiario.com/economia/empleo/gobierno-aprueba-subir-35-pensiones-contributivas-142-minimas-2027-21405318"
+      },
+      {
+        "hecho": "f9",
+        "texto": "1.812,34 millones de euros",
+        "tipo": "compromiso",
+        "periodo": "2026",
+        "alcance": "Aportación del Estado congelada al nivel de 2023 con presupuestos prorrogados",
+        "entidad": "",
+        "valor": 1812340000,
+        "moneda": "EUR",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373",
+        "fecha_dato": "2026",
+        "comparable": false
+      },
+      {
+        "hecho": "f10",
+        "texto": "1.015,17 millones de euros",
+        "tipo": "compromiso",
+        "periodo": "2026",
+        "alcance": "Crédito adicional para completar la aportación por reducciones",
+        "entidad": "",
+        "valor": 1015170000,
+        "moneda": "EUR",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373",
+        "fecha_dato": "2026",
+        "comparable": false
+      },
+      {
+        "hecho": "f13",
+        "texto": "8.000 millones de euros",
+        "tipo": "anuncio",
+        "periodo": "2027",
+        "alcance": "Coste de la revalorización según estimación de Fedea recogida por elEconomista; no es cifra oficial",
+        "entidad": "",
+        "valor": 8000000000,
+        "moneda": "EUR",
+        "fuente_url": "https://www.eleconomista.es/economia/noticias/14031598/11/26/las-pensiones-se-revalorizaran-un-35-en-2027-unos-774-euros-mas-de-media-al-ano-para-las-de-jubilacion.html",
+        "fecha_dato": "2027",
+        "comparable": true
+      }
+    ],
+    "relaciones": [],
+    "contraste": {
+      "evidencia_contraria": [
+        {
+          "argumento": "La subida la aprueba un Gobierno que perdió las elecciones y la convalidaría una Diputación Permanente que no refleja el resultado del 29 de noviembre, aunque la ley la impone.",
+          "hechos": [
+            "f11",
+            "f14",
+            "f15"
+          ]
+        },
+        {
+          "argumento": "El gasto crece sin presupuestos nuevos: unos 8.000 millones según Fedea (no oficial) y un crédito de 1.015,17 millones por la aportación estatal congelada.",
+          "hechos": [
+            "f13",
+            "f9",
+            "f10"
+          ]
+        },
+        {
+          "argumento": "El decreto también actualiza topes de cotización y la base máxima de autónomos, con posible mayor coste de cotizaciones; el articulado no se pudo leer en detalle.",
+          "hechos": [
+            "f6",
+            "f7"
+          ]
+        },
+        {
+          "argumento": "La convalidación es incierta: los bloques suman 34 y 33 y dos representantes ajenos a ambos son decisivos. El PP se declaró favorable a actualizar con el IPC.",
+          "hechos": [
+            "f14",
+            "f16"
+          ]
+        }
+      ],
+      "explicacion_alternativa": "El 3,5 % es una aplicación automática de la fórmula legal (media del IPC interanual de doce meses), no una decisión política discrecional. El PP se declaró favorable a ese criterio, lo que reduce el riesgo de rechazo, aunque la fuente es secundaria.",
+      "dato_decisivo": "El articulado y los anexos del BOE (cuantías de mínimas, no contributivas y máxima, base máxima, MEI, tarifa plana) y el resultado de la votación en la Diputación Permanente.",
+      "titular": "El decreto-ley 46/2026 sube las pensiones un 3,5 % en 2027 y queda pendiente de convalidación",
+      "conclusion": "El decreto fija una subida del 3,5 % por mandato legal, con efectos desde el 1 de enero de 2027, y añade medidas de cotización y financiación. Las cuantías concretas de mínimas, no contributivas y bases no se han verificado en el BOE. La cifra de 8,8 %-14,2 % para mínimas procede de un medio y no está confirmada. El coste de 8.000 millones es una estimación de Fedea. La comparación con el IPC reciente (4 % en noviembre de 2026, 4,9 % en septiembre y octubre) no es concluyente: la media de doce meses no consta en las notas. Y el resultado de la convalidación sigue abierto.",
+      "certeza": "media"
+    },
+    "visual": null,
+    "cambios_documento": [],
+    "hipotesis": [
+      "Que el 3,5 % quede por debajo de la inflación reciente (4 % en noviembre de 2026) no equivale a pérdida de poder adquisitivo: la fórmula usa la media de doce meses, que no consta en los hechos.",
+      "Que el PP apoye la convalidación se infiere de su declaración favorable al IPC, no de un voto anunciado."
+    ],
+    "infra": [],
+    "avisos": [
+      "«3,5 por ciento» (f1): no se lee la cifra o la moneda; no se usa en cálculos.",
+      "«entre un 8,8% y un 14,2%» (f5): no se lee la cifra o la moneda; no se usa en cálculos.",
+      "«2.827,51 millones de euros» no coincide con la cifra del hecho f9 (1.812,34 millones de euros; 2.827,51 millones de euros): se descarta.",
+      "f9 y f10: alcances distintos («Aportación del Estado congelada al nivel de 2023 con presupuestos prorrogados» / «Crédito adicional para completar la aportación por reducciones»); no se suman."
+    ]
+  },
+  "historia": {
+    "id": "boe:BOE-A-2026-26373",
+    "fases": {
+      "radar": {
+        "estado": "ok",
+        "t": "2026-12-19T16:26:00.088Z",
+        "nota": "40 candidatos nuevos."
+      },
+      "planificacion": {
+        "estado": "ok",
+        "t": "2026-12-19T16:26:00.088Z",
+        "nota": "23/25 · nueva. Sábado sin mercados: el mejor material es el Real Decreto-ley 46/2026 de revalorización de pensiones, publicado en el BOE, que afecta directamente a millones de lectores en España y es ",
+        "usd": 0.056
+      },
+      "seguimiento": {
+        "estado": "ok",
+        "t": "2026-12-19T16:26:00.088Z",
+        "nota": "articulo /hormuz-oil-supply-crisis-2026/"
+      },
+      "mesa": {
+        "estado": "ok",
+        "t": "2026-12-19T16:26:00.088Z",
+        "nota": "Titular acreditado en BOE — JEFATURA DEL ESTADO (párrafo 1)."
+      },
+      "investigacion": {
+        "estado": "ok",
+        "t": "2026-12-19T16:26:00.088Z",
+        "nota": "22 hechos, 6 cálculos.",
+        "usd": 0.583
+      },
+      "impacto": {
+        "estado": "ok",
+        "t": "2026-12-19T16:26:00.088Z",
+        "nota": "0 empresas (0 documentadas, 0 hipótesis o pendientes).",
+        "usd": 0.039
+      },
+      "capex": {
+        "estado": "pendiente",
+        "t": "2026-12-19T16:26:00.088Z",
+        "nota": "5 importes; «3,5 por ciento» (f1): no se lee la cifra o la moneda; no se usa en cálculos."
+      },
+      "cadena": {
+        "estado": "ok",
+        "t": "2026-12-19T16:26:00.088Z",
+        "nota": "0 relaciones (0 contratos firmados)."
+      },
+      "contraste": {
+        "estado": "ok",
+        "t": "2026-12-19T16:26:00.088Z",
+        "nota": "Certeza media. El articulado y los anexos del BOE (cuantías de mínimas, no contributivas y máxima, base máxima, MEI, tarifa plana) y el resultado de la votación en la Diputación Permanente."
+      },
+      "visual": {
+        "estado": "omitido",
+        "t": "2026-12-19T16:26:00.088Z",
+        "nota": "Sin visual."
+      },
+      "redaccion": {
+        "estado": "ok",
+        "t": "2026-12-19T16:26:00.088Z",
+        "nota": "«El Real Decreto-ley 46/2026 sube las pensiones un 3,5 % en 2027 y queda pendiente de convalidación», 2 ronda de corrección."
+      },
+      "verificacion": {
+        "estado": "ok",
+        "t": "2026-12-19T16:26:00.088Z",
+        "nota": "Aprobada la versión f7d91fa2dde5f2d0; 2 avisos."
+      },
+      "seo": {
+        "estado": "ok",
+        "t": "2026-12-19T16:26:00.088Z",
+        "nota": "/es/el-real-decreto-ley-46-2026-sube-las-pensiones-un-3-5-en-2027-y-queda-pendiente/ compila."
+      },
+      "publicacion": {
+        "estado": "omitido",
+        "t": "2026-12-19T15:33:53.486Z",
+        "nota": "En seco: saldría listo para revisar."
+      }
+    }
+  },
+  "notas_de_investigacion": "# Notas de investigación: Real Decreto-ley 46/2026, revalorización de las pensiones de 2027\n\n**Fecha de corte: 19-12-2026**\n\n**Cómo leer este fichero**\n- **No pude ver los artículos 1 a 3 ni los anexos.** El texto del BOE que me disteis se corta en la parte III de la exposición de motivos. Intenté descargarlo dos veces y las dos fallaron con «url_not_allowed», tanto en txt.php como en el ELI. Por eso las cifras que vienen del articulado están marcadas como no verificadas.\n- **El BOE se cita completo.** Es texto legal, no protegido por derechos de autor (art. 13 LPI), así que copio las frases literales.\n- **Las fuentes de prensa llevan una sola cita breve cada una**, por las normas de derechos de autor. Si la frase completa hace falta para la ficha, hay que comprobarla en la URL.\n- **Usé las 3 búsquedas y los 2 intentos de descarga.**\n\n---\n\n## A. Hechos\n\n**1. Porcentaje general: 3,5 % para 2027**\n- Fuente: BOE-A-2026-26373, exposición de motivos, parte I. https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373\n- Cita: «Por ello, este real decreto-ley aborda, como cuestión urgente y prioritaria, la revalorización de las pensiones y de otras prestaciones públicas para el año 2027 en el porcentaje equivalente al valor medio de las tasas de variación interanual expresadas en tanto por ciento del Índice de Precios al Consumo de los doce meses previos a diciembre del año anterior, expresado con un decimal, resultando un 3,5 por ciento.»\n\n**2. Publicación, entrada en vigor y efectos**\n- Datos: publicado en el BOE núm. 311 del 16-12-2026. Entra en vigor ese mismo día. Los efectos económicos empiezan el 1-1-2027, salvo la disposición adicional primera, que tiene efectos desde su publicación.\n- Fuente: misma URL del BOE.\n- Cita: «Por último, la disposición final tercera dispone la entrada en vigor el día de su publicación en el «Boletín Oficial del Estado», con efectos económicos desde el día 1 de enero de 2027, excepto la disposición adicional primera, que tendrá efectos desde el mismo día de su publicación.»\n\n**3. A qué se aplica (según la exposición de motivos, no el articulado)**\n- Fuente: misma URL del BOE.\n- Cita 1: «El artículo 2 se refiere a la revalorización de las pensiones del sistema de la Seguridad Social y de Clases Pasivas del Estado; el importe del complemento aplicable a esas pensiones para la reducción de la brecha de género, la actualización de las pensiones no contributivas y de las pensiones del Seguro Obligatorio de Vejez e Invalidez.»\n- Cita 2: «También determina la actualización de las prestaciones de orfandad causadas por violencia contra la mujer previstas en el artículo 224.1 del texto refundido de la Ley General de la Seguridad Social; de las prestaciones de gran invalidez del Régimen Especial de la Seguridad Social de las Fuerzas Armadas y del Régimen Especial de la Seguridad Social de los Funcionarios Civiles del Estado; de las prestaciones familiares de la Seguridad Social; de los subsidios económicos contemplados en el Texto Refundido de la Ley General de derechos de las personas con discapacidad y de su inclusión social, aprobado por el Real Decreto Legislativo 1/2013, de 29 de noviembre; y de las ayudas sociales a los afectados por el Virus de Inmunodeficiencia Humana.»\n\n**4. Pensiones mínimas: no se revalorizan como pensión, se fijan cuantías en anexo**\n- Fuente: misma URL del BOE.\n- Cita: «Por ello, lo que se revalorizan son las pensiones que tiene reconocidas cada pensionista y posteriormente, si se cumplen los requisitos establecidos, se reconoce un complemento por mínimos hasta alcanzar la cuantía mínima correspondiente.»\n\n**5. Subida de mínimas y no contributivas: entre el 8,8 % y el 14,2 % (sin verificar en el BOE)**\n- Quién lo dice: según OKDiario, la ministra en funciones de Inclusión, Seguridad Social y Migraciones, Elma Saiz, lo anunció en la rueda de prensa del Consejo de Ministros del 15-12-2026.\n- Fuente: https://okdiario.com/economia/empleo/gobierno-aprueba-subir-35-pensiones-contributivas-142-minimas-2027-21405318\n- Cita: «Las mínimas y no contributivas se elevarán entre un 8,8% y un 14,2%.»\n- ⚠️ OKDiario no está en la lista de medios preferidos. Hay que confirmarlo en los anexos I y II del BOE o en la nota de La Moncloa. Una fuente excluida (un blog) da para las no contributivas 10.045 €/año; no la uso.\n\n**6. Otras medidas: cotizaciones y autónomos**\n- Fuente: misma URL del BOE.\n- Contenido: tope máximo de cotización, Mecanismo de Equidad Intergeneracional (MEI), cuota de solidaridad, tablas de autónomos y tarifa plana.\n- Cita 1: «Por su parte, el artículo 3 prevé la actualización del tope mínimo y máximo de las bases de cotización del sistema.»\n- Cita 2: «En lo que se refiere al Régimen Especial de la Seguridad Social de los Trabajadores por Cuenta Propia o Autónomos, se establece que durante el año 2027 la tabla general y la tabla reducida para las citadas personas trabajadoras serán las previstas en la disposición transitoria primera del Real Decreto-ley 13/2022, de 26 de julio, por el que se establece un nuevo sistema de cotización para los trabajadores por cuenta propia o autónomos y se mejora la protección por cese de actividad, para el año 2025, no obstante, se actualiza la base máxima de los tramos 11 y 12 de acuerdo con el tope máximo de cotización previsto para el Régimen General de la Seguridad Social para el año 2027.»\n- Cita 3: «Asimismo, se actualiza el límite de ingresos para proceder al reintegro de cuotas de autónomos en pluriactividad y se determina el importe de la denominada tarifa plana.»\n- Nota: las tablas de autónomos se quedan en las de 2025, es decir, se congelan.\n- ⚠️ No tengo las cifras: base máxima, tipo del MEI, importe de la tarifa plana. Hay que sacarlas del artículo 3.\n\n**7. Crédito extraordinario para la Seguridad Social: 1.015,17 millones de euros**\n- Contexto: la aportación del Estado está congelada en 1.812,34 M€ (la de 2023). El coste previsto de las reducciones de cotización en 2026 es de 2.827,51 M€.\n- Fuente: misma URL del BOE.\n- Cita 1: «En aplicación de la previsión contenida en el artículo 134.4 de la Constitución Española, la situación de prórroga automática de la referida Ley 31/2022, de 23 de diciembre, para el ejercicio 2026, mantiene la dotación de esta aportación en los 1.812,34 millones de euros fijados para 2023, mientras que el coste de las reducciones ha crecido de forma sostenida, hasta alcanzar una previsión de 2.827,51 millones de euros en 2026.»\n- Cita 2: «En consecuencia, la aportación del Pacto de Toledo en concepto de reducciones debe completarse con un crédito de 1.015,17 millones de euros adicionales.»\n\n**8. Argumento del Gobierno: aprobado por un Gobierno en funciones y con presupuestos de 2023 prorrogados**\n- Fuente: misma URL del BOE.\n- Cita 1: «No hay duda del interés general que el mantenimiento del poder adquisitivo de las pensiones comporta, ya que afecta a más de diez millones de personas pensionistas, a quienes, tanto el texto refundido de la Ley General de la Seguridad Social, aprobado por el Real Decreto Legislativo 8/2015, de 30 de octubre, como el texto refundido de Ley de Clases Pasivas del Estado, aprobado por el Real Decreto Legislativo 670/1987, de 30 de abril, garantizan la revalorización de sus pensiones el 1 de enero de cada año.»\n- Cita 2: «Esa misma regulación determina la urgencia, ya que hace necesaria la aprobación de este real decreto-ley antes del 1 de enero de 2027, sin que sea posible demorarlo hasta la formación del nuevo Gobierno por expresa imposición legal.»\n\n**9. Beneficiarios: casi 9,6 millones de personas con pensión contributiva**\n- Datos (del Ministerio, vía Europa Press, 16-12-2026): 10,6 millones de pensiones contributivas, más 722.400 pensionistas de Clases Pasivas. Las mínimas llegan a 2,1 millones de personas (68 % mujeres), las no contributivas a 475.000 y el Ingreso Mínimo Vital a 2,8 millones (estos tres datos están parafraseados).\n- Fuente: https://www.infobae.com/america/agencias/2026/12/16/el-boe-publica-el-decreto-de-subida-de-las-pensiones-que-debera-ser-convalidado-por-la-diputacion-permanente/\n- Cita: «El incremento de las pensiones contributivas beneficiará a casi 9,6 millones de personas»\n- ⚠️ Infobae republica a Europa Press. Conviene enlazar el original de Europa Press, que no localicé.\n\n**10. Coste: unos 8.000 millones de euros (estimación de Fedea, no oficial)**\n- Fuente: elEconomista, noviembre de 2026 (hace unos 22 días). https://www.eleconomista.es/economia/noticias/14031598/11/26/las-pensiones-se-revalorizaran-un-35-en-2027-unos-774-euros-mas-de-media-al-ano-para-las-de-jubilacion.html\n- Cita: «el coste de la revalorización ascenderá a 8.000 millones de euros»\n- Otros datos del mismo artículo (parafraseados): unos 774,5 € más al año para la pensión media de jubilación y 676 € para la media del sistema.\n- ⚠️ El gasto total en pensiones de más de 240.000 M€ en 2027 solo aparece en OKDiario. No lo uso sin confirmar.\n\n**11. Calendario de la convalidación**\n- Datos: el Gobierno quiere que la Diputación Permanente la vote el 22-12-2026, un día antes de que se constituyan las nuevas Cortes el 23-12. Lo recogen Diario de Avisos y Demócrata a partir de fuentes gubernamentales consultadas por Europa Press.\n- Composición de la Diputación Permanente: 69 miembros.\n- Fuente: https://diariodeavisos.elespanol.com/2026/12/subida-pensiones-2027-fechas-aprobacion/\n- Cita: «PSOE, Sumar, ERC, EH Bildu y Podemos suman 34 representantes, mientras que PP y Vox cuentan con 33.»\n- Junts y el PNV tienen un representante cada uno y pueden decidir el resultado (dato parafraseado).\n\n**12. Contexto político**\n- Datos: el PP ganó las elecciones generales del 29-11-2026 y suma mayoría absoluta con Vox. Si la votación se retrasa más allá del 23-12, el decreto lo votaría el nuevo Congreso dentro del plazo de 30 días.\n- Fuente: https://www.lavozdelsur.es/actualidad/sociedad/subida-de-las-pensiones-con-pp-y-vox-el-23-de-diciembre-decide-si-llega-en-la-nomina-de-enero.html\n- Cita: «La victoria del Partido Popular en las elecciones generales del 29 de noviembre»\n- Matiz: Demócrata habla de mayoría absoluta de PP, Vox y UPN.\n\n**13. Posición del PP**\n- Lo que hay: según Europa Press, recogido por Demócrata (14-12-2026), se da por hecha la aprobación porque el PP es favorable a actualizar las pensiones con el IPC.\n- Fuente: https://www.democrata.es/politica/congreso-y-senado/la-diputacion-permanente-votara-el-dia-22-la-subida-de-pensiones-y-otros-cuatro-decretos/\n- Cita: «el PP se ha declarado favorable a actualizar las pensiones conforme al IPC»\n- ⚠️ No hay ningún portavoz con nombre y cargo. Falta una declaración directa.\n\n**14. Precedente: el decreto de pensiones de 2026**\n- Datos: La Moncloa, 26-02-2026: el Congreso convalidó el decreto de revalorización de 2026.\n- Fuente: https://www.lamoncloa.gob.es/serviciosdeprensa/notasprensa/inclusion/paginas/2026/260226-convalidacion-revalorizacion-pensiones.aspx\n- Cita: «El Congreso convalida el Real Decreto-ley de revalorización de las pensiones que beneficia a cerca de 13 millones de personas»\n- Contexto parafraseado (La Voz del Sur): un decreto anterior cayó en enero. Después el Gobierno aprobó otro solo con pensiones y cotización, que salió adelante con amplio apoyo, también del PP.\n- ⚠️ Que Vox fue el único voto en contra (317 a 33) solo aparece en webs excluidas. Hay que confirmarlo en el Diario de Sesiones.\n- Ojo: el BOE habla de «más de diez millones» de pensionistas y La Moncloa de «cerca de 13 millones» de beneficiarios. No son la misma magnitud.\n\n**15. IPC frente a la subida (calculado con vuestro gráfico del INE, sin datos nuevos)**\n- El IPC de noviembre de 2026 fue del 4,0 %, por encima del 3,5 %.\n- La media de junio a noviembre de 2026 es del 4,15 %: (3,2 + 3,6 + 4,3 + 4,9 + 4,9 + 4,0) / 6.\n- El 3,5 % es la media de doce meses, así que los primeros meses del periodo fueron más bajos.\n\n---\n\n## B. El caso en contra\n\n1. **Riesgo de perder poder adquisitivo en 2027.** La fórmula mira hacia atrás. Las pensiones suben un 3,5 % cuando la inflación de los últimos seis meses va por encima del 4 %. Si el IPC sigue alto en 2027, el pensionista pierde poder adquisitivo hasta la revalorización de 2028.\n2. **Más gasto sin presupuesto.** Son unos 8.000 M€ según Fedea, con los presupuestos de 2023 prorrogados por tercera vez. Además, hace falta un crédito extraordinario de 1.015 M€ porque la aportación del Estado está congelada desde 2023.\n3. **Más coste para las empresas, autónomos y trabajadores con salarios altos.** Suben el tope de cotización, el MEI y la cuota de solidaridad. No tengo las cifras.\n4. **Dudas sobre la legitimidad.** Lo aprueba un Gobierno en funciones y lo convalidaría una Diputación Permanente que refleja las elecciones de 2023, no las del 29 de noviembre. El propio BOE dedica un párrafo a justificar que no excede su capacidad.\n5. **El resultado depende de pocos votos.** Junts y el PNV deciden en la Diputación Permanente. El nuevo Gobierno podría cambiar los parámetros a partir de 2028.\n\n---\n\n## C. Lo que no he encontrado\n\n- **Las cifras del articulado y los anexos:** cuantías mínimas, pensión no contributiva, pensión máxima, base máxima, MEI, cuota de solidaridad y tarifa plana. Ver el aviso del principio.\n- **Declaraciones con nombre y cargo** de Elma Saiz (salvo lo que recoge OKDiario), del PP, de Vox, de Sumar, de Junts, del PNV, de ERC, de Bildu y de Podemos sobre este decreto. Tampoco de sindicatos ni de la patronal.\n- **Una estimación oficial del coste** de la revalorización para 2027, del Ministerio o de la AIReF.\n- **La nota de La Moncloa del 15-12-2026** y el teletipo original de Europa Press."
+}

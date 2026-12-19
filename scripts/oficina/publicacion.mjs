@@ -20,7 +20,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ROOT } from './lib/config.mjs';
-import { configureBotIdentity, git, isBotCommit } from './lib/github.mjs';
+import { configureBotIdentity, git, isBotCommit, TITULO_SIN_PR } from './lib/github.mjs';
 import { clip } from './lib/texto.mjs';
 import { articleUrl, contentDir } from './lib/contenido.mjs';
 
@@ -292,7 +292,7 @@ export async function openPull({ gh, config, slug, files, borrador, body, bloque
   const branch = `oficina/${slug}`;
   const existing = await gh.pullForBranch(branch);
   if (existing) return { pull: existing, issue: null, branch, reutilizado: true };
-  const issueTitle = `Artículo listo: ${borrador.titulo}`;
+  const issueTitle = `${TITULO_SIN_PR}${borrador.titulo}`;
   const openIssue = (await gh.issuesWithLabel(LABEL)).find((i) => i.title === issueTitle);
   if (openIssue) return { pull: null, issue: openIssue, branch, reutilizado: true };
 

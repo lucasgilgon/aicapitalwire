@@ -89,3 +89,58 @@ test('each step may run on its own model; the rest use the general one', async (
   assert.throws(() => validateConfig({ ...config, modelos: { titulares: 'claude-sonnet-5-5' } }), /no es un paso/);
   assert.throws(() => validateConfig({ ...config, modelos: { verificacion: 'gpt-5' } }), /modelo de Claude/);
 });
+
+test('a scheduled backup hour runs only if the day has no finished real run', async () => {
+  const { tiradaHecha } = await import('../../scripts/oficina/tirada.mjs');
+  const now = new Date('2026-12-19T14:13:00Z');
+  const hoy = (o) => ({ tirada_real: { t: '2026-12-19T06:17:40Z', ...o } });
+  assert.equal(tiradaHecha(hoy({ resultado: 'pr' }), now), true);
+  assert.equal(tiradaHecha(hoy({ resultado: 'nada' }), now), true, '«nothing worth writing» is the day\'s answer');
+  assert.equal(tiradaHecha(hoy({ resultado: 'error' }), now), false, 'an error is retried');
+  assert.equal(tiradaHecha({ ...hoy({ resultado: 'pr' }), ultima: { t: '2026-12-19T13:42:00Z', seco: true } }, now), true, 'a dry run later in the day does not reopen it');
+  assert.equal(tiradaHecha({ ultima: { t: '2026-12-19T06:17:40Z', seco: false } }, now), false, 'a run cut by the timeout never wrote its outcome: retried');
+  assert.equal(tiradaHecha({ tirada_real: { t: '2026-12-18T06:17:40Z', resultado: 'pr' } }, now), false, 'yesterday\'s');
+  assert.equal(tiradaHecha({}, now), false);
+
+  // The workflow: weekends included, backup hours, and the guard only for the schedule.
+  const yml = await readFile(new URL('../../.github/workflows/oficina-redaccion.yml', import.meta.url), 'utf8');
+  const crons = [...yml.matchAll(/cron: '([^']+)'/g)].map((m) => m[1]);
+  assert.ok(crons.length >= 3 && crons.every((c) => c.endsWith('* * *')), crons.join(' | '));
+  assert.match(yml, /OFICINA_PROGRAMADA: \$\{\{ github\.event_name == 'schedule' && 'true' \|\| 'false' \}\}/);
+  const config = JSON.parse(await readFile(new URL('../../oficina/config.json', import.meta.url), 'utf8'));
+  assert.deepEqual([...config.redaccion.dias].sort(), [0, 1, 2, 3, 4, 5, 6]);
+});
+
+test('the waiting list joins open PRs and ready articles left as issues', async () => {
+  const { github, TITULO_SIN_PR } = await import('../../scripts/oficina/lib/github.mjs');
+  const respuestas = {
+    pulls: [{ number: 6, title: 'PR', labels: [{ name: 'oficina' }], head: {} }, { number: 7, title: 'Otro', labels: [{ name: 'otra' }], head: {} }],
+    issues: [
+      { number: 5, title: `${TITULO_SIN_PR}Pensiones`, labels: [{ name: 'oficina' }] },
+      { number: 8, title: 'Enviar a redes: X', labels: [{ name: 'oficina' }] },
+      { number: 9, title: `${TITULO_SIN_PR}Ya es PR`, labels: [{ name: 'oficina' }], pull_request: {} },
+      // Lucas opened its PR (#6, «PR») from the link: the issue no longer waits.
+      { number: 4, title: `${TITULO_SIN_PR}PR`, labels: [{ name: 'oficina' }] },
+    ],
+  };
+  const fetchOriginal = globalThis.fetch;
+  const escrito = [];
+  globalThis.fetch = async (url, o = {}) => {
+    const u = String(url);
+    if (o.method && o.method !== 'GET') {
+      escrito.push(`${o.method} ${u.replace(/^.*\/repos\/o\/r/, '')}`);
+      return new Response('{}', { status: 200 });
+    }
+    const body = u.includes('/pulls?') ? respuestas.pulls : respuestas.issues;
+    return new Response(JSON.stringify(body), { status: 200 });
+  };
+  try {
+    const gh = github({ GITHUB_TOKEN: 'x', GITHUB_REPOSITORY: 'o/r' });
+    const n = (await gh.porRevisar('oficina')).map((x) => x.number);
+    assert.deepEqual(n, [6, 5]);
+    // The issue whose PR Lucas opened is closed with a note, so it does not come back after the merge.
+    assert.deepEqual(escrito, ['POST /issues/4/comments', 'PATCH /issues/4']);
+  } finally {
+    globalThis.fetch = fetchOriginal;
+  }
+});

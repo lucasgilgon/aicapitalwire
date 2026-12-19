@@ -8,6 +8,9 @@
  *   node scripts/oficina/tirada.mjs --tema "…"      write about this today (paste URLs in it)
  *   node scripts/oficina/tirada.mjs --forzar        also on a day not in redaccion.dias
  *
+ * GitHub can drop a scheduled run, so the workflow has backup hours; with
+ * OFICINA_PROGRAMADA=true a run that finds today's already done does nothing.
+ *
  * The Vigía (vigia.mjs) calls `tirada({ urgente })` for a breaking piece: the
  * same newsroom, with the story it flagged instead of the Radar's list.
  *
@@ -92,10 +95,21 @@ export function vigiaHoy(state, now = new Date()) {
 }
 
 /**
+ * Whether today's considered run already happened for real, so a scheduled
+ * backup hour has nothing to do. A dry run, one that errored and one that never
+ * finished (cut by the timeout) do not count: the next hour retries.
+ */
+export function tiradaHecha(state, now = new Date()) {
+  const u = state?.tirada_real;
+  return Boolean(u && u.t?.slice(0, 10) === todayIso(now) && u.resultado && u.resultado !== 'error');
+}
+
+/**
  * @param {object} o
+ * @param {boolean} [o.programada]  started by the schedule: skip if today's run is already done
  * @param {{candidatos: object[]}} [o.urgente]  a story the Vigía flagged, best candidate first
  */
-export async function tirada({ seco = false, tema = '', forzar = false, urgente = null } = {}) {
+export async function tirada({ seco = false, tema = '', forzar = false, urgente = null, programada = false } = {}) {
   const config = await loadConfig();
   const gh = github();
   const dry = seco || !gh;
@@ -138,7 +152,16 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
     console.log(line);
   };
 
+  // A backup hour after the day's run: nothing to do, and nothing written to the board.
+  if (programada && !urgente && tiradaHecha(state, now)) {
+    note(`La tirada de hoy ya se hizo (${state.tirada_real.resultado}, ${state.tirada_real.t.slice(11, 16)} UTC): esta hora de reserva no hace nada.`);
+    await stepSummary(summary.join('\n'));
+    return { ok: true, stop: 'hecha' };
+  }
+
   if (!urgente) state.ultima = { t: now.toISOString(), seco: dry, sin_clave: !process.env.ANTHROPIC_API_KEY };
+  // How this run ended, for the backup hours: 'error' until it ends otherwise.
+  let resultado = 'error';
 
   // The department at work, so an error lands on the right desk of the board.
   let enCurso = 'radar';
@@ -152,7 +175,8 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
     }
 
     if (gh) {
-      pendientes = await gh.openPullsWithLabel(LABEL);
+      // Open PRs, and ready articles GitHub left as an issue: both wait for Lucas.
+      pendientes = await gh.porRevisar(LABEL);
       // Breaking news does not wait for the queue; the Vigía's daily cap bounds it.
       if (!dry && !urgente && pendientes.length >= config.redaccion.max_prs_abiertos) {
         throw new Stop(
@@ -259,6 +283,8 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
       punto.intentos = (punto.intentos ?? 0) + 1;
       await recovery.guardar(punto).catch(() => {});
       h = historia(state, { id: plan.clave, titulo: plan.titulo_provisional, edicion: plan.edicion, tipo: plan.tipo, encargo: plan.encargo, ejecucion }, now);
+      // Recovery points are only for real runs.
+      delete h.seco;
       estadoHistoria(h, 'en_curso', { siguiente: `Retomar en ${punto.siguiente}`, motivo: '' });
       record(state, {
         dep: 'planificacion',
@@ -311,7 +337,9 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
         throw new Stop('planificacion', 'nada', `«${plan.titulo_provisional}» ya tiene su PR abierto (#${abierta.pr}); no se abre otro.`);
       }
       h = historia(state, { id: plan.clave, titulo: plan.titulo_provisional, edicion: plan.edicion, tipo: plan.tipo, encargo: plan.encargo, ejecucion }, now);
+      // A real run on a story tried earlier in a dry run is no longer a test.
       if (dry) h.seco = true;
+      else delete h.seco;
       estadoHistoria(h, 'en_curso', { siguiente: 'Mesa de evidencias', motivo: '' });
       fase(h, 'radar', { nota: urgente ? 'Señalada por la Vigía.' : `${found.candidatos.length} candidatos nuevos.`, now });
       fase(h, 'planificacion', {
@@ -438,13 +466,23 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
     let rondas = 0;
     let sinPresupuesto = false;
     let aprobacion;
+    // What writing and checking cost, so the story's card adds up to the run's cost.
+    const usdFase = { redaccion: 0, verificacion: 0 };
+    const pagado = async (paso, fn) => {
+      const antes = budget.spentRun;
+      try {
+        return await fn();
+      } finally {
+        usdFase[paso] += budget.spentRun - antes;
+      }
+    };
     if (punto?.siguiente === 'seo') {
       ({ borrador, verificacion, rondas, aprobacion } = punto);
     } else {
       enCurso = 'redaccion';
-      ({ borrador } = await redactar(ctx));
+      ({ borrador } = await pagado('redaccion', () => redactar(ctx)));
       enCurso = 'verificacion';
-      verificacion = await verificar({ ...ctx, borrador, urls: research.urls, trackers });
+      verificacion = await pagado('verificacion', () => verificar({ ...ctx, borrador, urls: research.urls, trackers }));
       while (verificacion.graves.length && rondas < config.redaccion.rondas_de_correccion) {
         // A correction is a rewrite plus a second check. If the article's cap
         // cannot pay for both, it is not started: the draft reaches Lucas
@@ -457,16 +495,17 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
         rondas += 1;
         note(`Verificación: ${verificacion.graves.length} problemas graves; ronda de corrección ${rondas}.`);
         enCurso = 'redaccion';
-        ({ borrador } = await corregir({ ...ctx, borrador, problemas: verificacion.problemas }));
+        ({ borrador } = await pagado('redaccion', () => corregir({ ...ctx, borrador, problemas: verificacion.problemas })));
         enCurso = 'verificacion';
-        verificacion = await verificar({ ...ctx, borrador, urls: research.urls, trackers });
+        verificacion = await pagado('verificacion', () => verificar({ ...ctx, borrador, urls: research.urls, trackers }));
       }
       // Verification approves one exact text: any later change to what the reader reads voids it.
       aprobacion = aprobar({ borrador, verificacion, now });
-      fase(h, 'redaccion', { nota: `«${borrador.titulo}»${rondas ? `, ${rondas} ronda de corrección` : ''}.`, now });
+      fase(h, 'redaccion', { nota: `«${borrador.titulo}»${rondas ? `, ${rondas} ronda de corrección` : ''}.`, usd: usdFase.redaccion, now });
       fase(h, 'verificacion', {
         estado: aprobacion.aprobada ? 'ok' : 'bloqueado',
         nota: aprobacion.aprobada ? `Aprobada la versión ${aprobacion.huella}; ${verificacion.problemas.length} avisos.` : `${verificacion.graves.length} graves: ${verificacion.graves[0].regla}.`,
+        usd: usdFase.verificacion,
         now,
       });
       record(state, {
@@ -596,10 +635,12 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
       if (budget.canAfford('verificacion')) {
         enCurso = 'verificacion';
         note('El texto cambió después de verificarse: se verifica esta versión.');
-        verificacion = await verificar({ ...ctx, borrador: { ...borrador, titulo: final.titulo, descripcion: final.descripcion, cuerpo: final.cuerpo }, urls: research.urls, trackers });
+        verificacion = await pagado('verificacion', () =>
+          verificar({ ...ctx, borrador: { ...borrador, titulo: final.titulo, descripcion: final.descripcion, cuerpo: final.cuerpo }, urls: research.urls, trackers }),
+        );
         aprobacion = aprobar({ borrador: final, verificacion, now });
         puerta = puertaDePublicacion({ aprobacion, final, build });
-        fase(h, 'verificacion', { estado: aprobacion.aprobada ? 'ok' : 'bloqueado', nota: `Reverificada la versión ${aprobacion.huella}: ${puerta.motivo}`, now });
+        fase(h, 'verificacion', { estado: aprobacion.aprobada ? 'ok' : 'bloqueado', nota: `Reverificada la versión ${aprobacion.huella}: ${puerta.motivo}`, usd: usdFase.verificacion, now });
       }
     }
     const bloqueado = !puerta.listo;
@@ -682,6 +723,7 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
         '',
         '</details>',
       );
+      resultado = 'seco';
       return { ok: true, slug: s.slug, dry: true, puerta };
     }
 
@@ -706,7 +748,11 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
     if (plan.insignia && !opened.reutilizado) state.insignias = [...(state.insignias ?? []), now.toISOString()].slice(-8);
     const target = opened.pull ?? opened.issue;
     estadoHistoria(h, bloqueado ? 'bloqueada' : 'lista', {
-      siguiente: bloqueado ? 'Leer el motivo en el PR: arreglarlo a mano o cerrarlo' : 'Revisar y fusionar (publicar) o cerrar (descartar)',
+      siguiente: !opened.pull
+        ? `GitHub no dejó abrir el PR: ábrelo desde la incidencia #${target.number} (un clic) y revísalo`
+        : bloqueado
+          ? 'Leer el motivo en el PR: arreglarlo a mano o cerrarlo'
+          : 'Revisar y fusionar (publicar) o cerrar (descartar)',
       motivo: puerta.motivo,
       pr: target.number,
       url: target.html_url,
@@ -737,6 +783,7 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
       git(['pull', '--ff-only', 'origin', opened.pull.base.ref]);
       await distribuir({ config, gh, state, slugs: [s.slug], recienPublicados: [s.slug] });
     }
+    resultado = 'pr';
     return { ok: true, slug: s.slug, pr: opened.pull?.number, puerta };
   } catch (err) {
     if (h?.estado === 'en_curso') {
@@ -752,19 +799,23 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
     if (err instanceof Stop) {
       record(state, { dep: err.dep, tipo: err.tipo, msg: err.message, ...(coste ? { usd: coste } : {}) });
       note(`${err.tipo === 'nada' ? 'Nada que hacer' : 'Parado'}: ${err.message}`);
+      resultado = err.tipo;
       return { ok: true, stop: err.message };
     }
     if (err instanceof BudgetError) {
       record(state, { dep: enCurso, tipo: 'parado', msg: err.message, ...(coste ? { usd: coste } : {}) });
       note(`Gasto: ${err.message}`);
+      resultado = 'parado';
       return { ok: true, stop: err.message };
     }
     record(state, { dep: enCurso, tipo: 'error', msg: `${err.name}: ${err.message}`.slice(0, 400), ...(coste ? { usd: coste } : {}) });
     note(`Error: ${err.stack ?? err.message}`);
     return { ok: false, error: err };
   } finally {
+    // Only a real run answers for the day: a dry run afterwards must not reopen it.
+    if (!urgente && !dry) state.tirada_real = { t: now.toISOString(), resultado };
     if (dry) for (const e of state.eventos.slice(desde)) e.seco = true;
-    if (gh && pendientes !== null) pendientes = await gh.openPullsWithLabel(LABEL).catch(() => pendientes);
+    if (gh && pendientes !== null) pendientes = await gh.porRevisar(LABEL).catch(() => pendientes);
     // The Editor de guardia: what needs Lucas, and why.
     state.guardia = guardia(state, { pendientes, spent: spentThisMonth(state, new Date()), cap: config.gasto.tope_mensual_usd, now: new Date() });
     await store.save(renderDashboard(state, config, { pendientes, ejecucionUrl: ejecucion, now: new Date() }));
@@ -781,6 +832,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       forzar: { type: 'boolean', default: false },
     },
   });
-  const result = await tirada({ ...values, seco: values.seco || process.env.OFICINA_SECO === 'true', tema: values.tema || process.env.OFICINA_TEMA || '' });
+  const result = await tirada({
+    ...values,
+    seco: values.seco || process.env.OFICINA_SECO === 'true',
+    tema: values.tema || process.env.OFICINA_TEMA || '',
+    programada: process.env.OFICINA_PROGRAMADA === 'true',
+  });
   if (!result.ok) process.exitCode = 1;
 }
