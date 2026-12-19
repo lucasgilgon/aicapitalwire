@@ -53,8 +53,9 @@ export function xSpendLine(state, config, now = new Date()) {
     return [`**X:** apagado hasta que exista el secreto \`X_BEARER_TOKEN\` (tope ${cfg.tope_mensual_usd} $ al mes, aparte de Claude).`, ''];
   }
   const a = xAllowance(state, cfg, now);
+  const aviso = state.x.aviso?.texto ? ` ⚠️ **${state.x.aviso.texto}.**` : '';
   return [
-    `**X (aparte de Claude):** ${a.mes.toFixed(2)} $ de ${a.tope} $ este mes · hoy ${a.hoy.toFixed(2)} $, quedan ${a.quedaHoy.toFixed(2)} $ para hoy. La cifra buena está en la consola de desarrollador de X.`,
+    `**X (aparte de Claude):** ${a.mes.toFixed(2)} $ de ${a.tope} $ este mes · hoy ${a.hoy.toFixed(2)} $, quedan ${a.quedaHoy.toFixed(2)} $ para hoy. La cifra buena está en la consola de desarrollador de X.${aviso}`,
     '',
   ];
 }

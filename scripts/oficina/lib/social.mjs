@@ -184,6 +184,27 @@ export function xCandidate(tweet, cuenta, username) {
   };
 }
 
+export const X_SIN_SALDO = 'la cuenta de X no tiene saldo: carga créditos en console.x.com';
+
+/** An X call. No balance (402) switches X off for this run; a refused key (401/403) is an error. */
+async function xGet(url, auth, state, now) {
+  try {
+    const data = await getJson(url, auth);
+    delete state.x.aviso;
+    return data;
+  } catch (err) {
+    if (err.status === 402) {
+      state.x.aviso = { t: now.toISOString(), texto: X_SIN_SALDO };
+      throw new FuenteApagada(X_SIN_SALDO);
+    }
+    if (err.status === 401 || err.status === 403) {
+      state.x.aviso = { t: now.toISOString(), texto: 'X rechaza la clave: revisa el secreto X_BEARER_TOKEN' };
+      throw new Error(`X rechaza la clave: ${err.message}`);
+    }
+    throw err;
+  }
+}
+
 /**
  * The listed accounts' new posts since the last run. Pays per post read, so it
  * asks only for posts newer than the last one it saw (since_id), skips
@@ -214,7 +235,7 @@ export async function xPosts({ config, state, since, now = new Date(), env = pro
   if (unknown.length) {
     const cost = unknown.length * porUsuario;
     if (cost <= left.quedaHoy) {
-      const data = await getJson(`${X_API}/users/by?usernames=${unknown.map(encodeURIComponent).join(',')}`, auth);
+      const data = await xGet(`${X_API}/users/by?usernames=${unknown.map(encodeURIComponent).join(',')}`, auth, state, now);
       for (const u of data.data ?? []) state.x.ids[u.username] = u.id;
       for (const e of data.errors ?? []) if (e.value) state.x.no_existen.push(e.value);
       chargeX(state, (data.data?.length ?? 0) * porUsuario, { usuarios: data.data?.length ?? 0 }, now);
@@ -240,7 +261,7 @@ export async function xPosts({ config, state, since, now = new Date(), env = pro
     if (desde) q.set('since_id', desde);
     else q.set('start_time', since.toISOString().replace(/\.\d{3}Z$/, 'Z'));
     try {
-      const data = await getJson(`${X_API}/users/${id}/tweets?${q}`, auth);
+      const data = await xGet(`${X_API}/users/${id}/tweets?${q}`, auth, state, now);
       const tweets = data.data ?? [];
       chargeX(state, tweets.length * porPost, { posts: tweets.length }, now);
       left = xAllowance(state, cfg, now);
@@ -250,8 +271,8 @@ export async function xPosts({ config, state, since, now = new Date(), env = pro
         if (inWindow(c.t, since)) out.push(c);
       }
     } catch (err) {
+      if (err.apagada || /^X rechaza/.test(err.message)) throw err;
       notas.push(`@${cuenta.cuenta}: ${err.message}`);
-      if (err.status === 401 || err.status === 403) throw new Error(`X rechaza la clave: ${err.message}`);
     }
   }
   const result = topPosts(out, cfg.posts_destacados_por_cuenta ?? 3);

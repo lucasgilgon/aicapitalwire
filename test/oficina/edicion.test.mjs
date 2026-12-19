@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { agrupar, cribar, medio, palabras, paraPlanificar, puntosBase } from '../../scripts/oficina/lib/criba.mjs';
 import { blueskyCandidate, chargeX, topPosts, xAllowance, xCandidate, xPosts } from '../../scripts/oficina/lib/social.mjs';
+import { xSpendLine } from '../../scripts/oficina/direccion.mjs';
 import { extractFigures, unsupportedFigures } from '../../scripts/oficina/lib/cifras.mjs';
 import { checkDraft, internalPathsEs } from '../../scripts/oficina/lib/verificar.mjs';
 import { validatePlan, withinPace } from '../../scripts/oficina/planificacion.mjs';
@@ -151,6 +152,24 @@ test('X stays off without its key, and reads only new posts with it', async () =
     await xPosts({ config, state, since, now, env: { X_BEARER_TOKEN: 't' } });
     assert.ok(calls.at(-1).includes('since_id=7'), 'the second read asks only for newer posts');
     assert.equal(calls.filter((u) => u.includes('/users/by')).length, 1, 'account ids are looked up once');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('X without balance switches off with a clear note instead of failing', async () => {
+  const config = { radar: { x: { tope_mensual_usd: 10, cuentas: [{ cuenta: 'OpenAI' }] } } };
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () =>
+    new Response(JSON.stringify({ title: 'Payment Required', detail: 'credits depleted', status: 402 }), { status: 402 });
+  try {
+    const state = {};
+    await assert.rejects(
+      xPosts({ config, state, since: new Date('2026-12-17T00:00:00Z'), now: new Date('2026-12-18T12:00:00Z'), env: { X_BEARER_TOKEN: 't' } }),
+      (e) => e.apagada === true && /saldo/.test(e.message),
+    );
+    assert.match(state.x.aviso.texto, /console\.x\.com/);
+    assert.match(xSpendLine(state, { radar: { fuentes: { x: true }, ...config.radar } })[0], /no tiene saldo/);
   } finally {
     globalThis.fetch = realFetch;
   }
