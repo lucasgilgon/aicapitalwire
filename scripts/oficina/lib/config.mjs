@@ -114,6 +114,8 @@ export function validateConfig(c) {
   const redes = (c.distribucion.redes ??= {});
   redes.bluesky = { activo: false, cuentas: {}, ...redes.bluesky };
   redes.telegram = { activo: false, secreto: 'TELEGRAM_BOT_TOKEN', canales: {}, ...redes.telegram };
+  redes.envio ??= 'manual';
+  need(['manual', 'automatico'].includes(redes.envio), '«distribucion.redes.envio» es "manual" (envías tú con la etiqueta oficina:enviar) o "automatico"');
   const secretName = /^[A-Z][A-Z0-9_]*$/;
   for (const [ed, cuenta] of Object.entries(redes.bluesky.cuentas)) {
     need(['en', 'es'].includes(ed), `«distribucion.redes.bluesky.cuentas»: las claves son en y es, no «${ed}»`);

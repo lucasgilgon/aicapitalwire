@@ -18,7 +18,8 @@
 import { appendFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { DEPARTMENT_NAMES, DEPARTMENTS, isOn, loadConfig } from './lib/config.mjs';
-import { ESTADOS } from './lib/historias.mjs';
+import { ESTADOS, guardia } from './lib/historias.mjs';
+import { ESTADOS_FUENTE } from './lib/dedupe.mjs';
 import { openState, record, spentThisMonth } from './lib/estado.mjs';
 import { github } from './lib/github.mjs';
 import { loadAllArticles, SITE_URL } from './lib/contenido.mjs';
@@ -62,12 +63,15 @@ export function xSpendLine(state, config, now = new Date()) {
   ];
 }
 
-/** Where Distribución posts by itself: what the last distribution saw, or the config alone before it. */
+/** Where Distribución can post, and whether it waits for Lucas: what the last distribution saw, or the config alone before it. */
 export function redesLine(state, config) {
   if (!config.distribucion?.redes) return [];
   const estado = state.redes?.estado ?? estadoRedes(config, null);
   const parts = estado.map((e) => `${e.edicion === 'es' ? 'español' : 'inglés'}: Bluesky ${e.bluesky}, Telegram ${e.telegram}`);
-  return [`**Redes que publica sola:** ${parts.join(' · ')}. X y LinkedIn van en el issue «Para redes».`, ''];
+  const manual = (config.distribucion.redes.envio ?? 'manual') !== 'automatico';
+  return manual
+    ? [`**Redes (se envían cuando pones la etiqueta oficina:enviar en su issue «Para redes»):** ${parts.join(' · ')}. X y LinkedIn los publicas tú desde el mismo issue.`, '']
+    : [`**Redes que publica sola:** ${parts.join(' · ')}. X y LinkedIn van en el issue «Para redes».`, ''];
 }
 
 /** The breaking-news watch: when it last looked and what scored highest. */
@@ -88,7 +92,7 @@ export function vigiaLine(state, config) {
  * @param {object} config
  * @param {object} extra  { pendientes: [{number,title,html_url,created_at,labels}], ejecucionUrl, now }
  */
-const GUARDIA_ICON = { bloqueada: '⛔', revisar: '📝', fallo: '❌', fuente: '🔎', gasto: '💶' };
+const GUARDIA_ICON = { bloqueada: '⛔', revisar: '📝', redes: '📣', fallo: '❌', fuente: '🔎', seguimiento: '🗓️', gasto: '💶' };
 
 /** What needs Lucas first (the Editor de guardia), then the stories in flight, each with its state and next step. */
 export function atencionLines(state) {
@@ -112,6 +116,9 @@ export function atencionLines(state) {
 export function renderDashboard(state, config, { pendientes = null, ejecucionUrl = '', now = new Date() } = {}) {
   const spent = spentThisMonth(state, now);
   const cap = config.gasto.tope_mensual_usd;
+  // Whoever redraws the board with the open PRs in hand also refreshes what needs Lucas
+  // (the state is saved right after, with the board).
+  if (pendientes !== null) state.guardia = guardia(state, { pendientes, spent, cap, now });
   const calls = state.gasto[now.toISOString().slice(0, 7)]?.llamadas ?? 0;
   const keyMissing = state.ultima?.sin_clave === true;
 
@@ -167,9 +174,13 @@ export function renderDashboard(state, config, { pendientes = null, ejecucionUrl
   lines.push('', '## Fuentes del Radar', '');
   if (!Object.keys(salud).length) lines.push('_Sin datos todavía._');
   else {
-    lines.push('| Fuente | Estado | Candidatos en la última lectura |', '| --- | --- | --- |');
+    lines.push('| Fuente | Estado | Leídos (nuevos) | Última lectura válida |', '| --- | --- | --- | --- |');
     for (const [k, v] of Object.entries(salud)) {
-      lines.push(`| ${k} | ${v.ok === false ? `❌ ${v.nota ?? ''}` : v.ok ? '✅' : `⚪ ${v.nota ?? ''}`} | ${v.n} |`);
+      // Boards written before the four states read from `ok`.
+      const estado = v.estado ?? (v.ok === false ? 'fallo' : v.ok ? 'sin_novedades' : 'desactivada');
+      const icon = { con_novedades: '🟢', sin_novedades: '✅', fallo: '❌', desactivada: '⚪' }[estado];
+      const nota = estado === 'fallo' || estado === 'desactivada' ? ` ${(v.nota ?? '').replace(/\|/g, '/')}` : '';
+      lines.push(`| ${k} | ${icon} ${ESTADOS_FUENTE[estado]}${nota} | ${v.n}${v.nuevos != null ? ` (${v.nuevos})` : ''} | ${v.ultima_valida ? shortTime(v.ultima_valida) : '—'} |`);
     }
   }
 

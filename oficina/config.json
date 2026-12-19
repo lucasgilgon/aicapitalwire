@@ -165,7 +165,8 @@
     "indexnow": true,
     "indexnow_clave": "3cec4450d5cebe086468d5013c260393",
     "redes": {
-      "_lee_esto": "Bluesky y Telegram los publica la oficina sola al fusionar un artículo, cuando la página ya responde. Cada edición puede tener su cuenta (o la misma para las dos). Bluesky: «handle» sin @ y, en GitHub, un secreto con una contraseña de aplicación (Ajustes → Privacidad y seguridad → Contraseñas de aplicación), nunca la de la cuenta. Telegram: un bot de @BotFather como administrador del canal, su token en el secreto TELEGRAM_BOT_TOKEN y el canal como @nombre. Vacío = esa red no publica esa edición.",
+      "_lee_esto": "Bluesky y Telegram: con «envio» en «manual» (lo normal) la oficina deja el post y el mensaje en el issue «Para redes» y no envía nada hasta que pones en ese issue la etiqueta oficina:enviar; envía lo que diga el issue entonces, una vez. Con «automatico» los publica sola al fusionar, cuando la página ya responde. Cada edición puede tener su cuenta (o la misma para las dos). Bluesky: «handle» sin @ y, en GitHub, un secreto con una contraseña de aplicación (Ajustes → Privacidad y seguridad → Contraseñas de aplicación), nunca la de la cuenta. Telegram: un bot de @BotFather como administrador del canal, su token en el secreto TELEGRAM_BOT_TOKEN y el canal como @nombre. Vacío = esa red no publica esa edición.",
+      "envio": "manual",
       "bluesky": {
         "activo": true,
         "cuentas": {

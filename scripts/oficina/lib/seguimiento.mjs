@@ -13,7 +13,8 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ROOT } from './config.mjs';
-import { terminosDe } from './evidencia.mjs';
+import { createHash } from 'node:crypto';
+import { abrirFuente, localizarPasaje, pasajeEn, terminosDe } from './evidencia.mjs';
 
 const MAX_SEGUIMIENTOS = 40;
 
@@ -36,6 +37,12 @@ export async function cargarExpedientes(dir = join(ROOT, 'oficina/expedientes'))
         tickers: e.plan?.tickers ?? [],
         proximo_dato: e.plan?.proximo_dato ?? '',
         edicion: e.plan?.edicion ?? 'en',
+        // The documents the piece was built on: the Radar does not offer them again as news.
+        urls: [e.plan?.candidato?.url, ...(e.plan?.fuentes_primarias ?? [])].filter(Boolean),
+        // The passages the headline rested on (files from version 2 on): Mantenimiento opens them again.
+        evidencias: (e.mesa?.evidencias ?? [])
+          .filter((ev) => ev.estado === 'confirmada' && ev.url && ev.pasaje)
+          .map(({ id, url, emisor, fecha, afirmacion, referencia, pasaje, abierta }) => ({ id, url, emisor, fecha, afirmacion, referencia, pasaje, abierta })),
       });
     } catch {
       // A file that does not parse is skipped, not fatal: old files keep working.
@@ -132,3 +139,95 @@ export function notaDeActualizacion({ markdown, fecha, que_cambia, nuevaRuta, ed
 }
 
 const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+const cifras = (t) => [...new Set(terminosDe(t ?? '').numeros)].sort();
+
+/**
+ * Mantenimiento's use of the follow-up desk: the documents our published
+ * pieces rest on, opened again. For each passage the Mesa recorded, either it
+ * is still there, or the document now says something else at that point
+ * (before and after, each with its date, passage and reference), or the
+ * document does not open. A change is material when the figures differ or
+ * the passage is gone; reworded text with the same figures is not.
+ *
+ * @param {object} o
+ * @param {Array} o.expedientes  from cargarExpedientes (with `evidencias`)
+ * @param {Set<string>} o.publicados  "edicion:slug" of the articles live on the site
+ * @returns {Promise<{ revisadas: number, cambios: Array, sinAbrir: Array }>}
+ */
+export async function revisarFuentes({ expedientes, publicados, fetchText, now = new Date(), dias = 120, max = 12, porPieza = 3 }) {
+  const desde = new Date(now.getTime() - dias * 864e5).toISOString();
+  const abiertas = new Map();
+  const abrir = async (url) => {
+    if (!abiertas.has(url)) abiertas.set(url, await abrirFuente(url, { ...(fetchText ? { fetchText } : {}), now }));
+    return abiertas.get(url);
+  };
+  const cambios = [];
+  const sinAbrir = [];
+  let revisadas = 0;
+  for (const e of expedientes) {
+    if (revisadas >= max) break;
+    if (!e.evidencias?.length || String(e.creado ?? '') < desde) continue;
+    if (publicados && !publicados.has(`${e.edicion}:${e.slug}`)) continue;
+    for (const ev of e.evidencias.slice(0, porPieza)) {
+      if (revisadas >= max) break;
+      revisadas += 1;
+      const doc = await abrir(ev.url);
+      if (!doc.ok) {
+        sinAbrir.push({ slug: e.slug, edicion: e.edicion, titulo: e.titulo, url: ev.url, nota: doc.error });
+        continue;
+      }
+      if (pasajeEn(doc.texto, ev.pasaje)) continue;
+      const hit = localizarPasaje(doc.texto, ev.afirmacion);
+      const antes = { fecha: String(ev.abierta || ev.fecha || '').slice(0, 10), pasaje: ev.pasaje, referencia: ev.referencia, url: ev.url };
+      const despues = hit ? { fecha: now.toISOString().slice(0, 10), pasaje: hit.pasaje, referencia: hit.referencia, url: ev.url } : null;
+      const [ca, cd] = [cifras(antes.pasaje), cifras(despues?.pasaje)];
+      const material = !despues || ca.join('|') !== cd.join('|');
+      if (!material) continue;
+      const huella = createHash('sha256').update(despues?.pasaje ?? 'gone').digest('hex').slice(0, 10);
+      cambios.push({
+        clave: `fuente:${e.edicion}:${e.slug}:${huella}`,
+        slug: e.slug,
+        edicion: e.edicion,
+        titulo: e.titulo,
+        afirmacion: ev.afirmacion,
+        emisor: ev.emisor,
+        antes,
+        despues,
+        cifras_antes: ca,
+        cifras_despues: cd,
+      });
+    }
+  }
+  return { revisadas, cambios, sinAbrir };
+}
+
+/** The reviewable proposal for one changed source: before and after, and what Lucas can do. */
+export function propuestaDeRevision(c, { siteUrl = 'https://aicapitalwire.com' } = {}) {
+  const ruta = `${c.edicion === 'es' ? '/es' : ''}/${c.slug}/`;
+  const bloque = (v) => (v ? [`- **Fecha:** ${v.fecha || 'desconocida'}`, `- **Dónde:** ${v.referencia || 'sin referencia'}`, `- **Documento:** ${v.url}`, '', ...v.pasaje.split('\n').map((l) => `> ${l}`)] : ['El pasaje ya no está en el documento, y nada en él sostiene ahora la afirmación.']);
+  return [
+    `La fuente en la que se apoya [${c.titulo}](${siteUrl}${ruta}) ya no dice lo mismo. Mantenimiento la ha vuelto a abrir; nada se ha cambiado en la web.`,
+    '',
+    `**Lo que afirma la pieza:** ${c.afirmacion}`,
+    `**Emisor:** ${c.emisor || 'desconocido'}`,
+    '',
+    '### Antes (cuando se verificó)',
+    '',
+    ...bloque(c.antes),
+    '',
+    '### Ahora',
+    '',
+    ...bloque(c.despues),
+    '',
+    `**Cifras:** antes ${c.cifras_antes.join(', ') || 'ninguna'} · ahora ${c.cifras_despues.join(', ') || 'ninguna'}.`,
+    '',
+    '### Qué puedes hacer',
+    '',
+    '- **Corrección**, si la pieza decía algo que el documento nunca dijo o que se corrigió en origen: se cambia el texto y se añade la nota de corrección.',
+    '- **Actualización**, si el dato es nuevo y lo anterior era cierto en su fecha: se mantiene el texto con su fuente y se añade una nota fechada con el dato nuevo y las dos fuentes.',
+    `- Para encargarla, lanza «Oficina · Redacción» con el tema: \`Actualización de ${ruta}: ${c.afirmacion.slice(0, 120).replace(/`/g, "'")}\`. Pasa por la Mesa y por Verificación como cualquier otra pieza.`,
+    '- Si no afecta, cierra el issue.',
+  ].join('\n');
+}
+

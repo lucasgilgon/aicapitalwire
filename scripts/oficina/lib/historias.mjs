@@ -76,9 +76,13 @@ export function estadoHistoria(h, estado, { siguiente = '', motivo = '', ...extr
 // --- Editor de guardia ------------------------------------------------------------
 
 /**
- * What needs Lucas, most urgent first. Each entry: { tipo, que, porque, enlace }.
- * Built from the state alone (stories, sources, spend) and the open PRs.
+ * What needs Lucas, most urgent first. Each entry: { tipo, que, porque, enlace }
+ * (state.guardia, read by roiblaze-leads), tipo ∈ bloqueada | revisar | redes |
+ * fallo | fuente | seguimiento | gasto; a reader should show an unknown tipo
+ * as a plain item. Built from the state alone (stories, sources, social posts
+ * waiting, changed sources, follow-ups due, spend) and the open PRs.
  */
+export const TIPOS_GUARDIA = ['bloqueada', 'revisar', 'redes', 'fallo', 'fuente', 'seguimiento', 'gasto'];
 export function guardia(state, { pendientes = [], spent = 0, cap = 0, now = new Date() } = {}) {
   const out = [];
   for (const p of pendientes ?? []) {
@@ -91,6 +95,16 @@ export function guardia(state, { pendientes = [], spent = 0, cap = 0, now = new 
       porque: (blocked ? 'El motivo está arriba del PR: no se publica tal cual.' : 'Verificación aprobó esta versión exacta y la web compila; publicar es fusionar.') + espera,
       enlace: p.html_url,
     });
+  }
+  for (const r of (state.redes?.esperando ?? []).slice(-5)) {
+    out.push({ tipo: 'redes', que: `Enviar a redes «${r.titulo}» (#${r.numero})`, porque: 'Bluesky y Telegram no salen hasta que pones la etiqueta oficina:enviar en el issue; antes puedes retocar los textos.', enlace: r.url ?? '' });
+  }
+  const hace14 = new Date(now.getTime() - 14 * 864e5).toISOString();
+  for (const r of (state.revisiones ?? []).filter((x) => x.t >= hace14).slice(-3)) {
+    out.push({ tipo: 'fuente', que: `Fuente cambiada en «${r.titulo}» (#${r.numero})`, porque: 'El documento ya no dice lo mismo: decide si es corrección, actualización o nada.', enlace: r.url ?? '' });
+  }
+  for (const v of (state.mantenimiento?.seguimientos_vencidos ?? []).slice(0, 3)) {
+    out.push({ tipo: 'seguimiento', que: `Toca volver a «${v.tema}»`, porque: `Dijimos que el próximo dato era: ${v.proximo_dato}${v.fecha ? ` (${v.fecha})` : ''}. La planificación lo tiene en cuenta; puedes encargarlo tú.`, enlace: '' });
   }
   for (const h of (state.historias ?? []).filter((x) => x.estado === 'error' && !x.seco)) {
     out.push({ tipo: 'fallo', que: `«${h.titulo}»: ${h.siguiente || 'relanzar la tirada'}`, porque: h.motivo, enlace: h.ejecucion ?? '' });
@@ -105,6 +119,6 @@ export function guardia(state, { pendientes = [], spent = 0, cap = 0, now = new 
   if (cap > 0 && spent >= cap * 0.85) {
     out.push({ tipo: 'gasto', que: `Gasto del mes: ${spent.toFixed(2)} $ de ${cap} $`, porque: spent >= cap ? 'Tope alcanzado: la oficina no escribe hasta el mes que viene salvo que lo subas.' : 'Queda poco: la oficina espaciará los artículos.', enlace: '' });
   }
-  const orden = { bloqueada: 0, revisar: 1, fallo: 2, fuente: 3, gasto: 4 };
+  const orden = { bloqueada: 0, revisar: 1, redes: 2, fallo: 3, fuente: 4, seguimiento: 5, gasto: 6 };
   return out.sort((a, b) => orden[a.tipo] - orden[b.tipo]).slice(0, 12);
 }

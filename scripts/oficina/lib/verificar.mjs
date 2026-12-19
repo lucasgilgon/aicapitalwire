@@ -82,7 +82,7 @@ export function internalPathsEs(articles) {
  * @param {Set<string>} o.trackerSlugs
  * @param {boolean} [o.grafico]  whether an official series was downloaded for this piece
  */
-export function checkDraft({ body, title, description, kind, evidence, allowedUrls, internalPaths, trackerSlugs, edicion = 'en', grafico = false }) {
+export function checkDraft({ body, title, description, kind, evidence, allowedUrls, internalPaths, trackerSlugs, edicion = 'en', grafico = false, visual = false }) {
   const problems = [];
   const es = edicion === 'es';
   const text = articleText(stripSources(body));
@@ -115,6 +115,9 @@ export function checkDraft({ body, title, description, kind, evidence, allowedUr
   for (const m of body.matchAll(/\[chart:([^\]]+)\]/g)) {
     if (!trackerSlugs.has(m[1])) problems.push(problem('grave', 'gráfico', `[chart:${m[1]}] no es un tracker que exista.`));
   }
+  const visuales = [...body.matchAll(/\[visual(?::[^\]]*)?\]/g)];
+  if (visuales.length && !visual) problems.push(problem('grave', 'visual', 'Usa [visual], pero el análisis no ha preparado ninguno: no habría nada que ver.'));
+  else if (visuales.length > 1) problems.push(problem('aviso', 'visual', `[visual] aparece ${visuales.length} veces; se deja el primero.`));
   const graficos = [...body.matchAll(/\[grafico(?::[^\]]*)?\]/g)];
   if (graficos.length && !grafico) {
     problems.push(problem('grave', 'gráfico', 'Usa [grafico], pero esta pieza no tiene serie oficial descargada: no habría gráfico que ver.'));

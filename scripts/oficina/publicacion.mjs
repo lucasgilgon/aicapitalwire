@@ -38,6 +38,8 @@ export const filesFor = (slug, edicion = 'en') => ({
   expediente: `oficina/expedientes/${slug}.json`,
   // Only when the piece has an official-data chart.
   grafico: `content/graficos/${slug}.json`,
+  // Only when the analysis desk prepared a table, bars, relations map or timeline.
+  visual: `content/visuales/${slug}.json`,
 });
 
 /** The pull request's title: what Lucas sees in the notification. */
@@ -81,6 +83,8 @@ export function expediente({
       graves: verificacion.graves,
       problemas: verificacion.problemas,
       verificador: verificacion.verificador,
+      // The originals behind the headline, the lede and the conclusions, reopened by Verification.
+      informe: verificacion.informe ?? [],
       rondas_de_correccion: rondas,
     },
     grafico: grafico ? { serie: grafico.serie, fuente: grafico.fuente, consultado: grafico.consultado, ultimo: grafico.puntos.at(-1) } : null,
@@ -108,7 +112,7 @@ export function interpretaciones(cuerpo, max = 4) {
   return out;
 }
 
-export async function writeArticleFiles({ slug, markdown, expedienteJson, edicion = 'en', grafico = null }) {
+export async function writeArticleFiles({ slug, markdown, expedienteJson, edicion = 'en', grafico = null, visual = null }) {
   const f = filesFor(slug, edicion);
   await mkdir(join(ROOT, 'oficina/expedientes'), { recursive: true });
   await mkdir(join(ROOT, contentDir(edicion)), { recursive: true });
@@ -117,6 +121,10 @@ export async function writeArticleFiles({ slug, markdown, expedienteJson, edicio
   if (grafico) {
     await mkdir(join(ROOT, 'content/graficos'), { recursive: true });
     await writeFile(join(ROOT, f.grafico), `${JSON.stringify(grafico, null, 2)}\n`, 'utf8');
+  }
+  if (visual) {
+    await mkdir(join(ROOT, 'content/visuales'), { recursive: true });
+    await writeFile(join(ROOT, f.visual), `${JSON.stringify(visual, null, 2)}\n`, 'utf8');
   }
   return f;
 }
@@ -209,7 +217,7 @@ export function prBody({
       : `| Lo disparó | ${plan.clave === 'manual' ? 'Tema pedido a mano' : 'Idea propia de Planificación'} |`,
     `| Por qué hoy | ${plan.motivo_es.replace(/\|/g, '/')} |`,
     plan.puntuacion
-      ? `| Puntuación | ${plan.puntuacion.total}/25 (encaje ${plan.puntuacion.encaje}, novedad ${plan.puntuacion.novedad}, valor ${plan.puntuacion.valor}, evidencia ${plan.puntuacion.evidencia}, seguimiento ${plan.puntuacion.seguimiento})${plan.encargo === 'lucas' ? ' · encargo tuyo' : ''} |`
+      ? `| Puntuación | ${plan.puntuacion.total}/25 (encaje ${plan.puntuacion.encaje}, novedad ${plan.puntuacion.novedad}, valor ${plan.puntuacion.valor}, evidencia ${plan.puntuacion.evidencia}, seguimiento ${plan.puntuacion.seguimiento})${plan.encargo === 'lucas' ? ' · encargo tuyo' : ''}${plan.insignia ? ' · pieza insignia de la semana' : ''} |`
       : '',
     `| Ficha | ${ficha.hechos.length} hechos (${primarias} de fuente primaria), ${ficha.calculos.length} cálculos${ficha.descartados ? `, ${ficha.descartados} descartados por no tener fuente comprobable` : ''} |`,
     `| Verificación | ${verificacion.graves.length ? `⛔ ${verificacion.graves.length} graves` : '✅ sin graves'}, ${problemas.length - verificacion.graves.length} avisos |`,
@@ -232,6 +240,25 @@ export function prBody({
     lines.push('### Lo que ha encontrado Verificación', '');
     for (const p of problemas) lines.push(`- ${icon(p.gravedad)} **${p.regla}**: ${p.detalle}`);
     lines.push('');
+  }
+  if (verificacion.informe?.length) {
+    lines.push('### Lo que sostiene el titular, la entradilla y las conclusiones', '', '_Verificación ha vuelto a abrir los originales de cada hecho y ha buscado en ellos el pasaje citado._', '');
+    for (const k of verificacion.informe) {
+      const parte = { titular: 'Titular', entradilla: 'Entradilla', conclusion: 'Conclusión' }[k.parte];
+      lines.push(`- **${parte}** (${k.tipo === 'interpretacion' ? 'interpretación' : 'hecho'}, certeza ${k.certeza}): «${k.texto}»${k.calculo ? ` · cálculo: ${k.calculo}` : ''}${k.unidades ? ` · ${k.unidades}` : ''}${k.fecha ? ` · ${k.fecha}` : ''}${k.alcance ? ` · alcance: ${k.alcance}` : ''}`);
+      for (const e of k.evidencias.slice(0, 4)) {
+        const st = { confirmada: '✅', registro: '🗣️', no_encontrada: '⛔', no_abre: '⚠️' }[e.estado] ?? '';
+        lines.push(`  - ${st} [${e.hecho}](${e.url})${e.referencia ? `, ${e.referencia}` : ''}: «${String(e.pasaje).slice(0, 200)}»`);
+      }
+    }
+    lines.push('');
+  }
+  if (analisis?.importes?.length || analisis?.relaciones?.length) {
+    lines.push('<details><summary>Análisis: importes y relaciones</summary>', '');
+    for (const i of analisis.importes) lines.push(`- ${i.hecho}: ${i.texto} — ${i.tipo}${i.periodo ? `, ${i.periodo}` : ''}${i.alcance ? `, ${i.alcance}` : ''}${i.comparable ? '' : ' (no comparable)'}`);
+    for (const a of analisis.avisos ?? []) lines.push(`- ⚠️ ${a}`);
+    for (const r of analisis.relaciones) lines.push(`- ${r.de} → ${r.a}: ${r.tipo}, ${r.estado.replace('_', ' ')}${r.fecha ? `, ${r.fecha}` : ''} (${r.hechos.join(', ')})`);
+    lines.push('', '</details>', '');
   }
   if (!build.ok) lines.push('### Error de build', '', '```', build.log.slice(-3000), '```', '');
   if (ficha.lagunas.length) {
@@ -345,13 +372,14 @@ export async function openPull({ gh, config, slug, files, borrador, body, bloque
 }
 
 /** The dry-run equivalent: the same files and the PR body, in a folder the workflow uploads. */
-export async function writeDryRun({ slug, markdown, expedienteJson, body, coverPath, grafico = null }) {
+export async function writeDryRun({ slug, markdown, expedienteJson, body, coverPath, grafico = null, visual = null }) {
   const dir = join(ROOT, 'oficina-salida', slug);
   await mkdir(dir, { recursive: true });
   await writeFile(join(dir, `${slug}.md`), markdown, 'utf8');
   await writeFile(join(dir, 'expediente.json'), `${JSON.stringify(expedienteJson, null, 2)}\n`, 'utf8');
   await writeFile(join(dir, 'PR.md'), body, 'utf8');
   if (grafico) await writeFile(join(dir, 'grafico.json'), `${JSON.stringify(grafico, null, 2)}\n`, 'utf8');
+  if (visual) await writeFile(join(dir, 'visual.json'), `${JSON.stringify(visual, null, 2)}\n`, 'utf8');
   if (coverPath) execFileSync('cp', [join(ROOT, 'public', coverPath), join(dir, 'portada.webp')]);
   return dir;
 }

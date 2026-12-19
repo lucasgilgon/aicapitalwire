@@ -152,11 +152,24 @@ export function localizarPasaje(texto, afirmacion, { minimo = 3 } = {}) {
   return best && best.puntos >= minimo ? best : null;
 }
 
-/** Whether a passage still appears, word for word (whitespace aside), in a document. */
+/**
+ * Whether a passage appears in a document. Word for word first (case,
+ * accents, punctuation and spacing aside: quotes and dashes differ between a
+ * page and a copy of it); failing that, when nine words in ten and every
+ * figure of the passage are in the document.
+ */
 export function pasajeEn(texto, pasaje) {
-  const squash = (s) => norm(s).replace(/\s+/g, ' ').trim();
-  const p = squash(pasaje).slice(0, 160);
-  return p.length >= 20 && squash(texto).includes(p);
+  const squash = (s) => norm(s).replace(/[^a-z0-9]+/g, ' ').trim();
+  const p = squash(pasaje);
+  if (p.length < 20) return false;
+  const doc = squash(texto);
+  if (doc.includes(p.slice(0, 120))) return true;
+  const words = p.split(' ').filter((w) => w.length >= 3);
+  const docWords = new Set(doc.split(' '));
+  const share = words.filter((w) => docWords.has(w)).length / Math.max(1, words.length);
+  const docNums = numsIn(texto);
+  const figures = [...numsIn(pasaje)].every((n) => docNums.has(n));
+  return words.length >= 6 && share >= 0.9 && figures;
 }
 
 // --- Opening documents ----------------------------------------------------------
@@ -196,7 +209,7 @@ export function textoEditorial({ titulo, descripcion, cuerpo }) {
   const body = (cuerpo ?? '')
     .replace(/\n?\*\*(?:Table of Contents|Índice)\*\*\n\n(?:\s*\d+\.\s+\[[^\]]*\]\(#[^)]*\)\n?)+/g, '\n')
     .replace(/\[grafico(?::[^\]]*)?\]/g, '')
-    .replace(/\[(?:infra|cronologia):[^\]]*\]/g, '')
+    .replace(/\[(?:visual|infra)(?::[^\]]*)?\]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
   return `${(titulo ?? '').trim()}\n${(descripcion ?? '').trim()}\n${body}`;

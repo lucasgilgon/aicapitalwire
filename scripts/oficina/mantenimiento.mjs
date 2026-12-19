@@ -11,6 +11,13 @@
  *      pull request; Lucas merges or closes it.
  *   2. Dead links: every external link of the archive is fetched; the ones
  *      that are gone (404/410) are listed on the board for fixing by hand.
+ *   3. Changed sources (the follow-up desk, lib/seguimiento.mjs): the
+ *      passages the Mesa recorded for recent pieces are opened again. When a
+ *      document now says something else (other figures, or the passage is
+ *      gone), an issue proposes a correction or an update, with before and
+ *      after, each dated and referenced. Nothing changes on the site until
+ *      Lucas commissions it, and the commission goes through the Mesa and
+ *      Verification like any piece. Follow-ups that fall due are listed too.
  *
  *   node scripts/oficina/mantenimiento.mjs [--seco]
  */
@@ -23,7 +30,8 @@ import { isOn, loadConfig, modeloDe, ROOT } from './lib/config.mjs';
 import { addSpend, markSeen, openState, record, spentThisMonth, wasSeen } from './lib/estado.mjs';
 import { Budget, BudgetError } from './lib/gasto.mjs';
 import { configureBotIdentity, git, github } from './lib/github.mjs';
-import { loadArticles, loadTrackers, SITE_URL, valueAt } from './lib/contenido.mjs';
+import { loadAllArticles, loadArticles, loadTrackers, SITE_URL, valueAt } from './lib/contenido.mjs';
+import { cargarExpedientes, propuestaDeRevision, revisarFuentes, seguimientosVigentes } from './lib/seguimiento.mjs';
 import { thresholdFor } from './lib/fuentes.mjs';
 import { ask, bool, obj, str } from './lib/llm.mjs';
 import { unsupportedFigures } from './lib/cifras.mjs';
@@ -34,6 +42,8 @@ import { trackerFacts } from './investigacion.mjs';
 import { HOUSE_RULES } from './lib/formato.mjs';
 
 export const LABEL_MAINT = 'oficina:mantenimiento';
+export const LABEL_FUENTE = 'oficina:fuente-cambiada';
+const MAX_PROPUESTAS = 2;
 
 /**
  * How far each embedded tracker has moved since the article was written or
@@ -241,6 +251,42 @@ async function proposeUpdate({ config, budget, gh, item, now, seco }) {
   return { pull, json, usd };
 }
 
+/**
+ * The documents recent pieces rest on, opened again; a material change opens
+ * one reviewable issue (two per run at most, each once).
+ */
+export async function fuentesCambiadas({ gh, state, now = new Date(), dry = false, fetchText, expedientes, articulos }) {
+  expedientes ??= await cargarExpedientes();
+  articulos ??= await loadAllArticles();
+  const publicados = new Set(articulos.filter((a) => !a.draft).map((a) => `${a.edicion}:${a.slug}`));
+  const r = await revisarFuentes({ expedientes, publicados, fetchText, now });
+  const vencen = seguimientosVigentes(state, now).filter((x) => x.vence);
+  state.mantenimiento = { ...(state.mantenimiento ?? {}), fuentes: { revisadas: r.revisadas, cambiadas: r.cambios.length, sin_abrir: r.sinAbrir.slice(0, 8) }, seguimientos_vencidos: vencen.map((x) => ({ tema: x.tema, proximo_dato: x.proximo_dato, fecha: x.fecha })) };
+  record(state, {
+    dep: 'mantenimiento',
+    tipo: r.cambios.length ? 'aviso' : 'ok',
+    msg: `Fuentes reabiertas: ${r.revisadas}; cambiadas: ${r.cambios.length}; sin abrir: ${r.sinAbrir.length}.${vencen.length ? ` Seguimientos que vencen: ${vencen.length}.` : ''}`,
+  });
+  const abiertas = [];
+  for (const c of r.cambios.filter((x) => !wasSeen(state, x.clave)).slice(0, MAX_PROPUESTAS)) {
+    const body = propuestaDeRevision(c, { siteUrl: SITE_URL });
+    const title = `Revisar ${c.edicion === 'es' ? '/es' : ''}/${c.slug}/: la fuente ya no dice lo mismo`;
+    if (dry || !gh) {
+      await mkdir(join(ROOT, 'oficina-salida'), { recursive: true });
+      await writeFile(join(ROOT, 'oficina-salida', `fuente-cambiada-${c.slug}.md`), `# ${title}\n\n${body}\n`, 'utf8');
+      abiertas.push({ titulo: title });
+      continue;
+    }
+    await gh.ensureLabel(LABEL_FUENTE, 'd93f0b', 'Una fuente de un artículo publicado cambió: corrección o actualización');
+    const issue = await gh.createIssue({ title, body, labels: [LABEL, LABEL_MAINT, LABEL_FUENTE] });
+    markSeen(state, [c.clave]);
+    record(state, { dep: 'mantenimiento', tipo: 'aviso', msg: `Fuente cambiada en «${c.titulo}»: propuesta de revisión.`, pr: issue.number, url: issue.html_url });
+    abiertas.push({ titulo: title, numero: issue.number, url: issue.html_url });
+    state.revisiones = [...(state.revisiones ?? []), { numero: issue.number, titulo: c.titulo, url: issue.html_url, t: now.toISOString() }].slice(-10);
+  }
+  return { ...r, abiertas, vencen };
+}
+
 export async function mantenimiento({ seco = false } = {}) {
   const config = await loadConfig();
   const gh = github();
@@ -260,6 +306,7 @@ export async function mantenimiento({ seco = false } = {}) {
     const stale = staleness({ articles, trackers, config, now });
     const links = await deadLinks(articles);
     state.mantenimiento = {
+      ...(state.mantenimiento ?? {}),
       t: now.toISOString(),
       obsoletos: stale.map((s) => ({ slug: s.article.slug, titulo: s.article.title, motivo: s.motivo })),
       enlaces_rotos: links.dead,
@@ -269,6 +316,8 @@ export async function mantenimiento({ seco = false } = {}) {
       tipo: 'ok',
       msg: `${stale.length} artículos con datos desfasados; ${links.dead.length} enlaces rotos de ${links.checked} comprobados.`,
     });
+
+    await fuentesCambiadas({ gh, state, now, dry });
 
     if (gh) pendientes = await gh.openPullsWithLabel(LABEL);
     const openMaint = (pendientes ?? []).filter((p) => p.labels.some((l) => l.name === LABEL_MAINT));

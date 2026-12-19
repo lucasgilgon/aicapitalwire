@@ -8,13 +8,18 @@
  *      for review is published today, and says so.
  *   2. Once the page answers, IndexNow is told about it (Bing, Yandex and
  *      the other engines that share IndexNow; Google reads the sitemap).
- *   3. An issue "Para redes" with the post for X and for LinkedIn, ready to
- *      copy, with UTM-tagged links: those two Lucas posts by hand.
- *   4. Bluesky and the Telegram channel, which cost nothing, get the article
- *      by themselves once the page answers (lib/redes.mjs), each once, and
- *      only where the account and its secret exist.
+ *   3. An issue "Para redes" with every post ready: X and LinkedIn to copy,
+ *      and the Bluesky post and Telegram message the office can send.
+ *   4. Sending stays with Lucas (`distribucion.redes.envio: "manual"`, the
+ *      default): nothing goes out until he reads the issue, edits the texts
+ *      in it if he wants and puts the label `oficina:enviar` on it. Then this
+ *      script runs again (`--enviar N`), checks the label was put there by
+ *      the reviewer, sends what the issue says now, once per network, and
+ *      answers in the issue with the links. With "automatico" the old
+ *      behaviour comes back: it sends once the page answers.
  *
  *   node scripts/oficina/distribucion.mjs --antes SHA --despues SHA
+ *   node scripts/oficina/distribucion.mjs --enviar 123 --actor lucasgilgon
  */
 
 import { readFile, writeFile } from 'node:fs/promises';
@@ -29,11 +34,16 @@ import { configureBotIdentity, git, github } from './lib/github.mjs';
 import { articlePath, articleUrl, contentDir, SITE_URL } from './lib/contenido.mjs';
 import { arr, ask, obj, str } from './lib/llm.mjs';
 import { clip, htmlToText } from './lib/texto.mjs';
-import { blueskyPost, clipGraphemes, estadoRedes, redesDe, telegramPost, telegramText } from './lib/redes.mjs';
+import { blueskyPost, clipGraphemes, estadoRedes, graphemes, redesDe, telegramPost, telegramText } from './lib/redes.mjs';
 import { LABEL } from './publicacion.mjs';
 import { renderDashboard, runUrl, stepSummary } from './direccion.mjs';
 
 export const LABEL_SOCIAL = 'oficina:redes';
+/** The label Lucas puts on a «Para redes» issue to have Bluesky and Telegram sent. */
+export const LABEL_ENVIAR = 'oficina:enviar';
+const MARCA_REDES = /<!-- redes:([A-Za-z0-9+/=]+) -->/;
+/** Sending to the networks is Lucas's call unless the config says otherwise. */
+export const envioManual = (config) => (config.distribucion?.redes?.envio ?? 'manual') !== 'automatico';
 const SOCIAL_BODY_CHARS = 8000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -122,20 +132,33 @@ export async function socialCopy({ config, budget, slug, data, body, edicion = '
   return { ...json, claude: true, usd };
 }
 
-export function socialIssueBody({ slug, data, copy, edicion = 'en' }) {
+export function socialIssueBody({ slug, data, copy, edicion = 'en', manual = true, redes = [], telegram = '' }) {
+  const enviables = redes.map((r) => (r === 'bluesky' ? 'Bluesky' : 'Telegram'));
   const lines = [
     `Publicado: ${articleUrl(slug, edicion)}`,
     '',
-    'X y LinkedIn no se publican solos: cópialo, retócalo si quieres, publícalo y cierra el issue. Bluesky y Telegram los publica la oficina sola cuando la página ya responde (si tienen cuenta y secreto; mira el tablero).',
-    '',
-    '### X (hilo)',
+    'X y LinkedIn no se publican solos: cópialo, retócalo si quieres, publícalo y cierra el issue.',
     '',
   ];
+  if (manual && enviables.length) {
+    lines.push(
+      `**${enviables.join(' y ')}: no sale nada hasta que tú lo digas.** Lee los textos de abajo, cámbialos aquí mismo si quieres (editando el issue, dentro de los bloques) y pon la etiqueta \`${LABEL_ENVIAR}\`. La oficina envía lo que diga el issue en ese momento, una sola vez por red, y te contesta aquí con los enlaces.`,
+      '',
+    );
+  } else if (enviables.length) {
+    lines.push(`${enviables.join(' y ')}: la oficina los publica sola cuando la página ya responde («envio»: "automatico").`, '');
+  } else {
+    lines.push('Bluesky y Telegram: sin cuenta o sin secreto para esta edición (mira el tablero).', '');
+  }
+  lines.push('### X (hilo)', '');
   copy.x_hilo.forEach((post, i) => {
     const n = xLength(post);
     lines.push(`**${i + 1}/${copy.x_hilo.length}** · ${n} caracteres${n > 280 ? ' ⚠️ se pasa de 280' : ''}`, '', '```', post, '```', '');
   });
   lines.push('### LinkedIn', '', '```', copy.linkedin, '```', '');
+  if (redes.includes('bluesky')) lines.push(`### Bluesky`, '', `${graphemes(copy.bluesky).length} de 280 caracteres; debajo sale la tarjeta del artículo.`, '', '```', copy.bluesky, '```', '');
+  if (redes.includes('telegram') && telegram) lines.push('### Telegram', '', 'HTML de Telegram: <b>negrita</b>; el enlace abre la vista previa.', '', '```', telegram, '```', '');
+  lines.push(`<!-- redes:${Buffer.from(JSON.stringify({ slug, edicion })).toString('base64')} -->`);
   lines.push(`<sub>${copy.claude ? 'Redactado por la oficina con Claude a partir del artículo.' : 'Versión sin Claude: título, descripción y puntos clave del artículo.'} Imagen para acompañar: ${SITE_URL}${data.image ?? ''}</sub>`);
   return lines.join('\n');
 }
@@ -237,7 +260,9 @@ export async function distribuir({ config, gh, state, slugs: changedItems, recie
     }
     copy ??= plainSocial({ slug, data, body: content, campaign: config.distribucion.utm_campaign, edicion });
     paraRedes.push({ slug, edicion, data, body: content, copy });
-    const issueBody = socialIssueBody({ slug, data, copy, edicion });
+    const redes = redesDe(config, edicion).map((r) => r.red);
+    const telegram = telegramText({ title: data.title, description: data.description, points: takeawaysOf(content), link: utm(slug, 'telegram', config.distribucion.utm_campaign, edicion) });
+    const issueBody = socialIssueBody({ slug, data, copy, edicion, manual: envioManual(config), redes, telegram });
     if (gh) {
       await gh.ensureLabel(LABEL_SOCIAL, '1d76db', 'Textos listos para publicar en redes');
       const title = `Para redes${edicion === 'es' ? ' (español)' : ''}: ${data.title}`;
@@ -247,7 +272,12 @@ export async function distribuir({ config, gh, state, slugs: changedItems, recie
         labels: [LABEL, LABEL_SOCIAL],
         assignees: config.revisor ? [config.revisor] : [],
       }).catch(() => gh.createIssue({ title, body: issueBody, labels: [LABEL, LABEL_SOCIAL] }));
-      record(state, { dep: 'distribucion', tipo: 'ok', msg: `Textos para redes de «${data.title}».`, pr: issue.number, url: issue.html_url, ...(copy.usd ? { usd: copy.usd } : {}) });
+      const espera = envioManual(config) && redes.length ? ` Bluesky/Telegram esperan tu etiqueta ${LABEL_ENVIAR}.` : '';
+      if (espera) {
+        state.redes ??= {};
+        state.redes.esperando = [...(state.redes.esperando ?? []).filter((e) => e.numero !== issue.number), { numero: issue.number, titulo: data.title, url: issue.html_url, t: new Date().toISOString() }].slice(-10);
+      }
+      record(state, { dep: 'distribucion', tipo: 'ok', msg: `Textos para redes de «${data.title}».${espera}`, pr: issue.number, url: issue.html_url, ...(copy.usd ? { usd: copy.usd } : {}) });
     } else {
       console.log(issueBody);
     }
@@ -271,7 +301,9 @@ export async function distribuir({ config, gh, state, slugs: changedItems, recie
   state.redes ??= {};
   state.redes.estado = estadoRedes(config);
   const conRedes = paraRedes.filter((p) => redesDe(config, p.edicion).length);
-  if (conRedes.length) {
+  if (conRedes.length && envioManual(config)) {
+    notes.push(`Bluesky/Telegram: ${conRedes.length} artículo(s) esperando la etiqueta ${LABEL_ENVIAR}.`);
+  } else if (conRedes.length) {
     live ??= await waitForPage(articleUrl(conRedes[0].slug, conRedes[0].edicion));
     if (!live) {
       record(state, { dep: 'distribucion', tipo: 'aviso', msg: 'La página no respondía: Bluesky y Telegram, sin publicar.' });
@@ -319,7 +351,7 @@ export async function publicarEnRedes({ config, state, items, env = process.env,
           url = await telegramPost({
             token: red.token,
             chat: red.chat,
-            text: telegramText({ title: data.title, description: data.description, points: takeawaysOf(body), link }),
+            text: copy.telegram || telegramText({ title: data.title, description: data.description, points: takeawaysOf(body), link }),
             link,
             fetchFn,
           });
@@ -337,9 +369,105 @@ export async function publicarEnRedes({ config, state, items, env = process.env,
   return notes;
 }
 
+/**
+ * What a «Para redes» issue says now: which article, and the Bluesky and
+ * Telegram texts as they stand in the issue (Lucas may have edited them).
+ */
+export function leerIssueRedes(body = '') {
+  const text = String(body).replace(/\r\n/g, '\n');
+  const m = MARCA_REDES.exec(text);
+  if (!m) return null;
+  let ref;
+  try {
+    ref = JSON.parse(Buffer.from(m[1], 'base64').toString('utf8'));
+  } catch {
+    return null;
+  }
+  if (!ref?.slug || !/^[a-z0-9-]+$/.test(ref.slug)) return null;
+  const bloque = (titulo) => {
+    const at = text.indexOf(`### ${titulo}\n`);
+    if (at < 0) return null;
+    const b = /```\n([\s\S]*?)\n```/.exec(text.slice(at));
+    return b ? b[1].trim() : null;
+  };
+  return { slug: ref.slug, edicion: ref.edicion === 'es' ? 'es' : 'en', bluesky: bloque('Bluesky'), telegram: bloque('Telegram') };
+}
+
+/**
+ * Sends the Bluesky post and the Telegram message of one «Para redes» issue,
+ * because Lucas put the label on it. Refuses when the label was put by anyone
+ * else, when the article is a draft or when the page does not answer; sends
+ * each network once (state.redes.publicados), and says what happened in the
+ * issue. Takes the label off afterwards, so putting it again retries only
+ * what failed.
+ */
+export async function enviarAprobados({ config, gh, state, numero, actor, env = process.env, fetchFn = fetch, esperar = waitForPage, leer = readFile }) {
+  const notes = [];
+  const issue = await gh.getIssue(numero);
+  const labels = (issue.labels ?? []).map((l) => (typeof l === 'string' ? l : l.name));
+  if (!labels.includes(LABEL_ENVIAR) || !labels.includes(LABEL_SOCIAL)) return ['El issue no lleva las etiquetas de redes: nada que enviar.'];
+  const decir = async (msg) => {
+    notes.push(msg);
+    await gh.comment(numero, msg).catch(() => {});
+  };
+  try {
+    if (!config.revisor || actor !== config.revisor) {
+      record(state, { dep: 'distribucion', tipo: 'aviso', msg: `La etiqueta ${LABEL_ENVIAR} del #${numero} no la puso el revisor: no se envía nada.` });
+      await decir(`No envío nada: la etiqueta \`${LABEL_ENVIAR}\` la tiene que poner @${config.revisor || 'el revisor'}.`);
+      return notes;
+    }
+    const pedido = leerIssueRedes(issue.body);
+    if (!pedido) {
+      await decir('No encuentro a qué artículo corresponde este issue (falta la marca de la oficina): no envío nada.');
+      return notes;
+    }
+    const raw = await leer(join(ROOT, contentDir(pedido.edicion), `${pedido.slug}.md`), 'utf8').catch(() => null);
+    if (!raw) {
+      await decir(`El artículo «${pedido.slug}» no está en main: no envío nada.`);
+      return notes;
+    }
+    const { data, content } = matter(raw);
+    if (data.draft) {
+      await decir('El artículo sigue en borrador: no envío nada.');
+      return notes;
+    }
+    const redes = redesDe(config, pedido.edicion, env);
+    if (!redes.length) {
+      await decir('Esta edición no tiene Bluesky ni Telegram con cuenta y secreto: nada que enviar.');
+      return notes;
+    }
+    const url = articleUrl(pedido.slug, pedido.edicion);
+    if (!(await esperar(url))) {
+      await decir(`${url} no responde: no envío nada. Vuelve a poner la etiqueta cuando la página esté en línea.`);
+      return notes;
+    }
+    const bluesky = pedido.bluesky ? clipGraphemes(pedido.bluesky.replace(/https?:\/\/\S+/g, '').trim(), 280) : '';
+    const copy = { bluesky: bluesky || `${data.title}. ${data.description}`, telegram: pedido.telegram || '' };
+    const antes = new Set(state.redes?.publicados ?? []);
+    const hechas = await publicarEnRedes({ config, state, items: [{ slug: pedido.slug, edicion: pedido.edicion, data, body: content, copy }], env, fetchFn });
+    const ya = redes.filter((r) => antes.has(`${r.red}:${pedido.edicion}:${pedido.slug}`)).map((r) => (r.red === 'bluesky' ? 'Bluesky' : 'Telegram'));
+    const lineas = [...hechas.map((h) => `- ${h}`), ...ya.map((n) => `- ${n}: ya estaba enviado, no lo repito.`)];
+    await decir(`Enviado como estaba en el issue:\n\n${lineas.join('\n') || '- Nada nuevo que enviar.'}`);
+    return notes;
+  } finally {
+    await gh.removeLabel(numero, LABEL_ENVIAR).catch(() => {});
+    // Once every network of the edition has it, the issue no longer waits for Lucas.
+    const pedido = leerIssueRedes(issue.body);
+    if (pedido && state.redes?.esperando) {
+      const todas = redesDe(config, pedido.edicion, env).every((r) => (state.redes.publicados ?? []).includes(`${r.red}:${pedido.edicion}:${pedido.slug}`));
+      if (todas) state.redes.esperando = state.redes.esperando.filter((e) => e.numero !== numero);
+    }
+  }
+}
+
 async function main() {
   const { values } = parseArgs({
-    options: { antes: { type: 'string', default: '' }, despues: { type: 'string', default: 'HEAD' } },
+    options: {
+      antes: { type: 'string', default: '' },
+      despues: { type: 'string', default: 'HEAD' },
+      enviar: { type: 'string', default: '' },
+      actor: { type: 'string', default: '' },
+    },
   });
   const config = await loadConfig();
   const gh = github();
@@ -347,6 +475,12 @@ async function main() {
   const { state } = store;
   let exitCode = 0;
   try {
+    if (values.enviar) {
+      if (!gh) throw new Error('Enviar a redes necesita GITHUB_TOKEN y GITHUB_REPOSITORY.');
+      const notes = await enviarAprobados({ config, gh, state, numero: Number(values.enviar), actor: values.actor || process.env.ETIQUETA_DE || '' });
+      await stepSummary(`# Envío a redes (#${values.enviar})\n\n${notes.join('\n')}`);
+      return;
+    }
     const changes = changedArticles(values.antes || process.env.ANTES, values.despues || process.env.DESPUES || 'HEAD');
     const nuevos = [];
     for (const c of changes.filter((c) => c.status === 'A')) {

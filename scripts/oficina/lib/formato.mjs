@@ -59,6 +59,7 @@ Markers, each on its own line:
 - [chart:TRACKER-SLUG] embeds one of our trackers, when the brief names one. Put it after the opening section.
 - [tv:EXCHANGE:TICKER] embeds a live price chart, e.g. [tv:NASDAQ:NVDA]. At most two, for the main tickers.
 - [grafico] embeds the official data chart, only when the brief offers one. Once at most.
+- [visual] embeds the analysis desk's table, bars, relations map or timeline, only when the brief offers one. Once at most.
 
 Internal links: link two to four of our existing articles where they genuinely help the reader, as relative links like [our guide to AI ETFs](/best-ai-etfs/). Only slugs from the list you are given.
 `.trim();
@@ -155,6 +156,7 @@ Marcadores, cada uno en su línea:
 - [chart:SLUG-DEL-TRACKER] inserta uno de nuestros trackers, si el plan lo nombra.
 - [tv:BOLSA:TICKER] inserta un gráfico de cotización, p. ej. [tv:NASDAQ:NVDA]. Dos como mucho.
 - [grafico] inserta el gráfico de datos oficiales, solo si el encargo lo ofrece. Una vez como mucho.
+- [visual] inserta la tabla, las barras, el mapa de relaciones o la cronología del análisis, solo si el encargo lo ofrece. Una vez como mucho.
 
 Enlaces internos: enlaza de uno a tres artículos nuestros de la lista que recibes cuando de verdad ayuden al lector, con enlaces relativos como [nuestra pieza sobre …](/es/slug/). Si enlazas uno de la edición en inglés, añade «(en inglés)».
 `.trim();

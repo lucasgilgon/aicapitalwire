@@ -2,12 +2,18 @@ name: Oficina · Distribución
 
 # Cuando un artículo llega a main (has fusionado su PR): fija la fecha de
 # publicación al momento de la fusión, avisa a IndexNow cuando la página ya
-# responde, publica en Bluesky y en Telegram (si tienen cuenta y secreto) y
-# abre un issue «Para redes» con los textos de X y LinkedIn listos para copiar.
+# responde y abre un issue «Para redes» con todos los textos listos.
+#
+# A redes no sale nada solo: cuando tú pones la etiqueta «oficina:enviar» en
+# ese issue, este mismo workflow envía a Bluesky y Telegram lo que diga el
+# issue en ese momento (si lo has retocado, lo retocado), una vez por red, y
+# te contesta en el issue. Si la etiqueta la pone otra persona, no envía.
 on:
   push:
     branches: [main]
     paths: ['content/articles/**', 'content/es/**']
+  issues:
+    types: [labeled]
   workflow_dispatch:
 
 permissions:
@@ -21,6 +27,7 @@ concurrency:
 
 jobs:
   distribuir:
+    if: github.event_name != 'issues'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -40,6 +47,31 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
+          BLUESKY_APP_PASSWORD_ES: ${{ secrets.BLUESKY_APP_PASSWORD_ES }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+
+  enviar:
+    # Solo la etiqueta de envío, puesta por el revisor; el script lo vuelve a comprobar.
+    if: github.event_name == 'issues' && github.event.label.name == 'oficina:enviar' && github.event.sender.login == 'lucasgilgon'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Enviar a redes
+        run: node scripts/oficina/distribucion.mjs --enviar "$NUMERO"
+        env:
+          NUMERO: ${{ github.event.issue.number }}
+          ETIQUETA_DE: ${{ github.event.sender.login }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
           BLUESKY_APP_PASSWORD_ES: ${{ secrets.BLUESKY_APP_PASSWORD_ES }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}

@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
-import { embedCharts, embedGraficos, embedTradingView } from '@/lib/embeds';
+import { embedCharts, embedGraficos, embedTradingView, embedVisuales } from '@/lib/embeds';
 import { getGraficosFor } from '@/lib/graficos';
+import { getVisualesFor } from '@/lib/visuales';
 import TradingViewEmbeds from '@/components/TradingViewEmbeds';
 import { getTrackers } from '@/lib/trackers';
 import {
@@ -142,7 +143,8 @@ async function ArticleView({ article }: { article: Article }) {
   const category = categoryMap[article.category];
   const trackers = new Map((await getTrackers()).map((t) => [t.slug, t]));
   const graficos = await getGraficosFor(article.body);
-  const html = embedTradingView(embedGraficos(embedCharts(renderBody(article.body), trackers), graficos));
+  const visuales = await getVisualesFor(article.body);
+  const html = embedTradingView(embedVisuales(embedGraficos(embedCharts(renderBody(article.body), trackers), graficos), visuales));
   const faq = extractFaq(html);
 
   const related = (await getArticles())

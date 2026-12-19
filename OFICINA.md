@@ -32,18 +32,31 @@ La tirada (`scripts/oficina/tirada.mjs`, todos los días a las 06:17 UTC; `redac
 | --- | --- | --- |
 | **Radar** | Lee fuentes primarias de los últimos días. En inglés: SEC EDGAR (8-K, 10-Q, 10-K, 6-K, 20-F de los tickers de la config), Federal Register (BIS, USTR, OFAC y órdenes presidenciales que mueven mercados), Reserva Federal, EIA, USTR y nuestros trackers. En español: el **BOE** (leyes, reales decretos-ley y reales decretos de la sección I), **La Moncloa** (Consejo de Ministros), el **INE** (IPC, EPA, PIB, vivienda…), el **Banco de España** (y las decisiones del BCE) y la **Comisión Europea**. De IA, para las dos: los blogs de **OpenAI, Google DeepMind y Google** y los **papers más votados** del día en Hugging Face. Y el **radar social** (Bluesky y X, abajo). Quita lo ya visto y lo ordena con la **criba**. | No |
 | **Criba** | Puntúa cada candidato por lo que es (una ley orgánica pesa más que un real decreto de subvenciones; una decisión de tipos, más que un discurso; un lanzamiento de modelo, más que un caso de cliente) y por **cuántos medios cuentan lo mismo a la vez**. Planificación ve primero lo mejor puntuado; los posts flojos ni le llegan. | No |
-| **Planificación** | Elige como mucho una historia **y su edición** (inglesa o española), o ninguna («hoy no hay nada que merezca la pena» es una respuesta válida). Apunta a que `ediciones.parte_es` de los artículos (la mitad) sean en español, pero gana la mejor historia del día. No repite lo que ya cubre el archivo ni lo que está esperando tu revisión. **Ritmo:** si el mes va por delante de su parte del tope (lo gastado frente a 20 $ × día/días del mes, más un artículo de margen), ese día no escribe, para que el tope llegue a fin de mes. | Sí (esfuerzo medio) |
+| **Planificación** | Puntúa la mejor candidata en cinco criterios (encaje, novedad, valor, evidencia, seguimiento; de 1 a 5 cada uno) y por debajo de `planificacion.umbral` (13 de 25) responde **«sin historia»**. Decide si es nueva, una **actualización** de una pieza nuestra o un **seguimiento futuro** (se apunta el próximo dato y su fecha, y no se escribe hoy). Tus encargos van marcados como tuyos y pasan por la misma Mesa y la misma Verificación. Elige como mucho una historia **y su edición** (inglesa o española), o ninguna («hoy no hay nada que merezca la pena» es una respuesta válida). Apunta a que `ediciones.parte_es` de los artículos (la mitad) sean en español, pero gana la mejor historia del día. No repite lo que ya cubre el archivo ni lo que está esperando tu revisión. **Ritmo:** si el mes va por delante de su parte del tope (lo gastado frente a 20 $ × día/días del mes, más un artículo de margen), ese día no escribe, para que el tope llegue a fin de mes. | Sí (esfuerzo medio) |
+| **Mesa de evidencias** | Antes de encargar nada, **abre el documento del emisor** (BOE, SEC, Fed, comunicado del laboratorio…) y busca en él la afirmación central del titular: guarda URL, emisor, fecha, sección y párrafo, el pasaje y la afirmación. Un tracker o un post son **pistas**: la Mesa los confirma con el documento primario (el comunicado de la Fed para un tipo de FRED) o la historia queda **pendiente de evidencia**, con lo que falta, sin gastar en investigar. Tras dos intentos sin documento se deja. | No |
+| **Seguimiento** | Antes de planificar, cruza los candidatos con el archivo, los expedientes y las fichas de empresa (`content/infra/entidades.json`): Planificación ve lo que ya contamos y lo que dijimos que vendría. Una actualización añade una nota fechada a la pieza vieja, que conserva su texto y sus fuentes. | No |
 | **Investigación** | Descarga el documento primario (gratis), investiga con **3 búsquedas y 2 páginas como mucho** y monta la **ficha**: cada hecho con su URL y la frase exacta que lo respalda. Un hecho cuya URL no se consultó de verdad se tira. Menos de 5 hechos comprobables = no se escribe. | Sí (medio; la ficha, bajo) |
+| **Análisis** | Cinco mesas en una llamada barata (Sonnet), con la ficha y nada más: **impacto** (qué empresas cotizadas toca y por qué mecanismo, separando lo documentado de la hipótesis y del dato pendiente), **contabilidad y capex** (cada importe con moneda, periodo, alcance y tipo: ejecutado, compromiso, financiación o anuncio; el código comprueba que la cifra es la del hecho, las monedas, los periodos y el doble conteo, y marca qué es comparable), **cadena de suministro** (operador, fabricante, cliente, energía y financiador, con tipo, fecha, estado y fuente; un «contrato firmado» que los hechos no llaman firmado baja a acuerdo preliminar, y una relación sin hecho no se dibuja), **contraste** (la evidencia en contra, la explicación alternativa, el dato que lo decidirá y cambios concretos al titular, la conclusión y la certeza) y **periodismo visual** (una tabla, barras, mapa de relaciones o cronología con filas que salen de hechos, cada una con su fuente). Si el Radar conoce la versión anterior del documento (en la SEC, el anterior del mismo formulario), **Investigación documental** da el antes y el después de lo que cambió, con fecha, pasaje y referencia de los dos. | Sí (Sonnet, medio) |
 | **Redacción** | Escribe desde la ficha, sin acceso a la web, con la voz y los bloques de la casa. En inglés: Key Takeaways, bull/bear, tabla de impacto con «Net impact», FAQ, fuentes. En español, con reglas escritas en español: Puntos clave, «Los argumentos de cada lado», tabla de efectos, preguntas frecuentes, fuentes; cifras a la española (1.234, 2,5 %, mil millones), titulares con mayúscula solo al principio y **política sin bando** (cada postura con nombre, cargo y partido; la otra parte con el mismo espacio; sin adjetivos de trinchera fuera de una cita; nunca pedir el voto). | Sí (medio) |
-| **Verificación** | Comprobaciones por código: cada cifra contra la ficha (también cifras españolas: «1.200 millones de euros» se comprueba contra «€1.2 billion»), cada enlace contra lo consultado o contra páginas nuestras que existan, bloques obligatorios, frases prohibidas (consejo personal, BUY/SELL, «risk-free», «vota al…», adjetivos de trinchera fuera de cita…), marcadores de gráficos, enlaces vivos. Y un verificador aparte (en español para la edición española) que lee el borrador afirmación por afirmación; un hecho que solo sostiene un post de redes no tiene respaldo. Un problema **grave** → una ronda de corrección; si sigue, el artículo va **bloqueado**. | Sí (alto: es el freno) |
+| **Verificación** | Comprobaciones por código: cada cifra contra la ficha (también cifras españolas: «1.200 millones de euros» se comprueba contra «€1.2 billion»), cada enlace contra lo consultado o contra páginas nuestras que existan, bloques obligatorios, frases prohibidas (consejo personal, BUY/SELL, «risk-free», «vota al…», adjetivos de trinchera fuera de cita…), marcadores de gráficos, enlaces vivos. Y un verificador aparte (en español para la edición española) que lee el borrador afirmación por afirmación; un hecho que solo sostiene un post de redes no tiene respaldo. Además **reabre los originales** de lo que sostiene el titular, la entradilla y las conclusiones, y su informe enlaza cada pasaje con cálculos, unidades, fechas, alcance y certeza: un titular cuyo pasaje no está en el original es grave aunque todo compile. Un problema **grave** → una ronda de corrección; si sigue, el artículo va **bloqueado**. | Sí (Sonnet; es el freno) |
 | **SEO** | Slug único, etiquetas con la ortografía del archivo, índice con anclas que funcionan, portada tipográfica con la marca (no imágenes generadas), front matter con el aviso de IA. Compila la web con el artículo dentro. | No |
-| **Publicación** | Rama `oficina/<slug>` y PR con resumen en español, tabla de verificación, avisos, lagunas y fuentes. Los de la edición española van a `content/es/` (se publican en `/es/<slug>/`) y llevan la etiqueta `oficina:es`. Vercel hace la vista previa. Te pide revisión y te lo asigna. | No |
+| **Publicación** | **Control de publicación:** solo abre como listo la versión exacta que Verificación aprobó (su huella) y que compila; si SEO u otra cosa cambia el texto después, se vuelve a verificar, y el bloqueo editorial manda sobre el build y sobre todo lo demás. Rama `oficina/<slug>` y PR que empieza por **«En breve»**: por qué publicarlo, qué encontró ACW, interpretaciones e hipótesis, las fuentes del titular con su pasaje, y qué modifica al fusionar (con el diff de la pieza vieja si es actualización). Debajo, la tabla de verificación, lo que sostiene el titular, importes y relaciones, avisos, lagunas y fuentes. Reintentar no duplica: si ya hay PR para esa rama, lo reutiliza. Los de la edición española van a `content/es/` (se publican en `/es/<slug>/`) y llevan la etiqueta `oficina:es`. Vercel hace la vista previa. Te pide revisión y te lo asigna. | No |
 
 Un artículo **bloqueado** también te llega, con `⛔` en el título y `draft: true` en el front matter: aunque lo fusiones por error, no se publica. Si lo arreglas tú, cambia `draft: true` por `draft: false` antes de fusionar.
 
 Si hay 3 PR esperando (`redaccion.max_prs_abiertos`), la oficina no escribe otro.
 
 **Fines de semana.** La tirada sale también sábado y domingo (`redaccion.dias` = 0…6). Con los mercados cerrados, Planificación prefiere actualidad en español, IA o una pieza de fondo antes que un movimiento de mercado. No sube el gasto: el ritmo del tope de 20 $ reparte los artículos por todo el mes, sea el día que sea. Para volver a solo laborables, `"dias": [1, 2, 3, 4, 5]`.
+
+### Seguir una historia de la evidencia al PR
+
+Cada historia tiene en el tablero (y en la sala Editorial de ROIBlaze) un **estado principal** —pendiente de evidencia, en curso, bloqueada, lista, en seco, seguimiento, descartada o error—, la **siguiente acción** y lo que hizo cada fase (radar, planificación, mesa, seguimiento, investigación, documental, impacto, capex, cadena, redacción, contraste, verificación, visual, SEO, publicación). El expediente del artículo (`oficina/expedientes/<slug>.json`, versión 2) guarda todo eso con la evidencia de la Mesa, la aprobación y su huella, el control de publicación y el análisis.
+
+**Editor de guardia:** arriba del tablero, «Lo que necesita tu decisión»: PR listos y cuántos días llevan, bloqueados con el motivo exacto, textos para redes esperando tu etiqueta, fuentes cambiadas, seguimientos que vencen, fallos recuperables, fuentes que fallan y gasto. **Recuperación:** si una tirada se corta (presupuesto, error, respuesta cortada), guarda un punto en un comentario oculto del tablero y la siguiente **retoma la fase que faltaba** (redacción o SEO) con lo ya pagado, sin repetir lo anterior; como mucho dos intentos en 36 horas. Una respuesta cortada de Planificación se reintenta una vez con la mitad de candidatos y salida estructurada, dentro de lo que queda de su parte.
+
+**Radar:** cada fuente sale con uno de cuatro estados (consultada con novedades, sin novedades, falla, desactivada) y la hora de la última lectura válida, y los candidatos se deduplican por documento, por suceso y por historia previa antes de que los vea ningún modelo.
+
+**Insignia semanal** (`planificacion.insignia_semanal`): una vez por semana, si la evidencia es fuerte (4 o 5) y el mes no ha gastado más del 70 % del tope, Planificación puede marcar la pieza del día como insignia: una investigación reutilizable, mejor sobre quién financia y construye la infraestructura de IA. Lo demás, piezas cortas diarias. Cuesta lo mismo: el tope de 2 $ no cambia.
 
 ### Gráficos con datos oficiales
 
@@ -96,12 +109,14 @@ Al llegar un artículo a `main` («Oficina · Distribución»):
 
 - Fija `pubDate` al momento de la fusión (si el PR esperó dos días, se publica hoy y lo dice).
 - Cuando la página responde, avisa a **IndexNow** (Bing y compañía; Google lee el sitemap). La clave está en `public/3cec4450d5cebe086468d5013c260393.txt`.
-- Abre un issue **«Para redes»** con el hilo de X y el post de LinkedIn listos para copiar, con enlaces UTM. No publica en ninguna red.
+- Abre un issue **«Para redes»** con todo listo: el hilo de X y el post de LinkedIn para copiar, y el post de Bluesky y el mensaje de Telegram que puede enviar la oficina, con enlaces UTM.
+- **El envío es tuyo** (`distribucion.redes.envio: "manual"`): a Bluesky y Telegram no sale nada hasta que pones la etiqueta **`oficina:enviar`** en ese issue. Antes puedes editar los textos dentro de los bloques del issue: se envía lo que diga en ese momento, una vez por red, y la oficina te contesta en el issue con los enlaces. Si la etiqueta la pone otra persona, no envía. Con `"automatico"` vuelve a publicar sola cuando la página responde.
 
 ## Mantenimiento (domingos)
 
 - **Datos desfasados:** artículos con un tracker incrustado cuyo dato se ha movido mucho desde que se escribieron (`mantenimiento.umbral_cambio`, 20 % por defecto; para tipos e inflación, el doble del umbral en puntos) y con más de 45 días sin revisar. Propone **una** actualización por semana como PR, al estilo del artículo del petróleo: nota fechada arriba, sección «Update, <fecha>» antes de las FAQ, el texto original intacto. Si los datos nuevos contradicen la tesis, te lo avisa para que decidas si va también al registro de correcciones.
 - **Enlaces rotos:** comprueba todos los enlaces externos del archivo y lista en el tablero los que dan 404/410. Se arreglan a mano.
+- **Fuentes cambiadas:** reabre los documentos en los que se apoyan las piezas de los últimos 120 días (los pasajes que guardó la Mesa). Si un documento ahora da otras cifras o ya no dice lo mismo, abre un issue **«Revisar …: la fuente ya no dice lo mismo»** (etiqueta `oficina:fuente-cambiada`) con el antes y el después, cada uno con fecha, pasaje y referencia, y te propone corrección o actualización con el tema listo para encargarla. No toca la web. Dos por semana como mucho; los seguimientos que vencen salen en el tablero.
 
 ## Dirección y el tablero
 
@@ -142,7 +157,10 @@ Entonces firma **AI Capital Wire Data Desk** (no una persona), lleva `automated:
 | `trackers.umbral*` | Cuánto tiene que moverse un tracker para proponer una nota de datos. |
 | `mantenimiento.*` | Umbral de dato desfasado y días mínimos desde la última revisión. |
 | `autopublicacion.*` | El interruptor y la racha mínima. |
-| `distribucion.*` | Campaña UTM e IndexNow. |
+| `distribucion.*` | Campaña UTM, IndexNow y redes. `distribucion.redes.envio`: `"manual"` (envías tú con la etiqueta `oficina:enviar`) o `"automatico"`. |
+| `planificacion.umbral` | Puntos mínimos (de 25) para escribir; por debajo, «sin historia». Tus encargos no lo necesitan. |
+| `planificacion.insignia_semanal` | Permitir una pieza insignia a la semana. |
+| `mesa.agencias_en_ultima_hora` | `false` (lo normal): la última hora también necesita el documento del emisor. `true`: en última hora vale una agencia (Reuters, AP, EFE, Europa Press, AFP) como evidencia. |
 
 La fuente **Defensa** (contratos del Pentágono) está apagada: war.gov bloquea a los bots y la oficina no se disfraza de navegador para saltárselo.
 
@@ -152,7 +170,7 @@ La fuente **Defensa** (contratos del Pentágono) está apagada: war.gov bloquea 
 | --- | --- |
 | Oficina · Redacción | Todos los días 06:17 UTC (los de `redaccion.dias`), o a mano (en seco, tema, forzar). |
 | Oficina · Vigía | Cada hora, al minuto 41, de 05 a 22 UTC (el horario fino lo pone la config), o a mano (en seco). |
-| Oficina · Distribución | Al llegar artículos a `main`. |
+| Oficina · Distribución | Al llegar artículos a `main`; y al poner tú la etiqueta `oficina:enviar` en un issue «Para redes». |
 | Oficina · Mantenimiento | Domingos 07:41 UTC, o a mano. |
 | Oficina · Dirección | Lunes 08:23 UTC, o a mano. |
 | Oficina · Pruebas | Al cambiar el código de la oficina. Gratis. |
@@ -172,10 +190,11 @@ Comparten grupo de concurrencia `oficina`: nunca escriben el tablero a la vez.
 | Ficha | 0,19 $ | Como Planificación; no vuelve a recibir los documentos, y se queda en 18 hechos como mucho con citas cortas. |
 | Redacción | 0,36 $ | Como Planificación. De modelo de estilo recibe solo el principio de un artículo del archivo, y la ficha sin sangrías: así casi toda su parte es para pensar y escribir. |
 | Verificación (×2 si hay corrección) | 0,20 $ cada una | Como Planificación; apunta solo lo que falla, no cada frase que está bien. |
-| Corrección | 0,30 $ | Esfuerzo bajo: arregla una lista, no reescribe. Solo si el tope aún paga la corrección **y** la segunda verificación; si no, el artículo llega bloqueado con la lista de problemas. |
+| Análisis | 0,12 $ | Sonnet, esfuerzo medio, solo con la ficha. Si no cabe o falla, el artículo sigue sin análisis. |
+| Corrección | 0,18 $ | Esfuerzo bajo: arregla una lista, no reescribe. Solo si el tope aún paga la corrección **y** la segunda verificación; si no, el artículo llega bloqueado con la lista de problemas. |
 | Textos para redes | 0,06 $ | Con el principio del artículo, no entero. |
 
-Suman 1,99 $. Lo único que no se puede acotar al céntimo antes de llamar es la investigación, porque las páginas se releen en cada búsqueda: por eso va con esos límites y con el freno entre tandas. Tampoco empieza un artículo si al mes no le queda para uno entero.
+Suman 1,99 $ (con las dos verificaciones). Los reintentos y las verificaciones repetidas cuentan dentro del mismo tope: un reintento solo gasta lo que le queda a su paso. Lo único que no se puede acotar al céntimo antes de llamar es la investigación, porque las páginas se releen en cada búsqueda: por eso va con esos límites y con el freno entre tandas. Tampoco empieza un artículo si al mes no le queda para uno entero.
 
 Lo normal debería quedar bastante por debajo, hacia 1 $ por artículo. Datos reales de las pruebas en seco del 18-dic-2026: una nota de datos completa, 0,51 $; una noticia que se cortó en la ficha, 0,84 $ hasta ahí; otra que se cortó en Redacción, 1,03 $ hasta ahí (planificar 0,10 $, investigar y hacer la ficha 0,63 $). Después de esas dos se rehízo el reparto de arriba, y la cuarta prueba escribió la noticia entera de la subida de la Fed (comunicado, rueda de prensa, «dots» y reacción del mercado) por 1,30 $; quedó bloqueada por dos frases sin respaldo que una segunda ronda de corrección habría arreglado. Una tirada que decide no escribir cuesta céntimos. Un mes con artículo cada laborable costaría 45 $ como mucho; con el tope en 20 $, la oficina para al llegar y no escribe más hasta el mes siguiente. La cifra que vale es la de la consola de Anthropic; el tablero lleva la estimación de la oficina, que cobra cada respuesta al precio del modelo más caro entre el pedido y el que respondió.
 
@@ -188,13 +207,14 @@ Con 20 $ al mes salen **unos 16–18 artículos al mes entre las dos ediciones**
 ## Lo que no hace, a propósito
 
 - No publica artículos (salvo notas de datos con el interruptor y la racha).
-- No publica en redes: te deja los textos.
+- No publica en redes sin ti: te deja los textos y envía Bluesky y Telegram solo cuando pones la etiqueta.
 - No inventa autores: los artículos los firma quien los aprueba; las notas automáticas, el Data Desk.
 - No genera imágenes: portadas tipográficas, con el crédito «Graphic: AI Capital Wire».
 - No se salta bloqueos de bots ni usa fuentes que no sean primarias para originar una historia. RTVE y la web de Europa Press bloquean a los bots: no se las salta (Europa Press y EFE entran por sus cuentas oficiales de Bluesky).
 - No lee X sin la API oficial y tu clave: nada de scraping.
 - No toma partido: no pide el voto ni usa adjetivos de trinchera, y da a cada parte su sitio.
-- No toca el texto publicado salvo para añadir actualizaciones fechadas que tú fusionas.
+- No toca el texto publicado salvo para añadir actualizaciones fechadas que tú fusionas. Una fuente que cambia se te propone como issue, no se corrige sola.
+- No da por hecho lo que no está documentado: lo que el análisis no puede respaldar va como hipótesis o como dato pendiente, y en la web lo que no se sabe pone «desconocido».
 
 ## Pruebas y comandos
 
@@ -216,6 +236,10 @@ npm run oficina:radar
 - `scripts/oficina/{mantenimiento,distribucion,direccion}.mjs` — los semanales y el de después de publicar.
 - `scripts/oficina/lib/` — config, memoria (`estado`), gasto, cliente de Claude (`llm`), GitHub, fuentes, radar social (`social`), criba, cifras (en inglés y en español), verificación, formato de la casa (con sus reglas en español).
 - `scripts/oficina/lib/lectores.mjs` — Search Console: el resumen de lo que se lee para Planificación y el tablero.
+- `scripts/oficina/mesa.mjs` y `lib/evidencia.mjs` — la Mesa de evidencias, el pasaje en el documento, la huella de la versión aprobada y el control de publicación.
+- `scripts/oficina/analisis.mjs`, `lib/importes.mjs`, `lib/documental.mjs` — impacto, capex, cadena, contraste y visual; importes por código; antes y después de un documento.
+- `lib/historias.mjs` (historias, fases y Editor de guardia), `lib/punto.mjs` (punto de recuperación), `lib/seguimiento.mjs` (antecedentes, seguimientos, fuentes cambiadas), `lib/dedupe.mjs` (deduplicado y estados de fuente), `lib/entidades.mjs` (registro de empresas), `lib/diff.mjs`.
+- `src/lib/visuales.ts` y `embedVisuales` en `src/lib/embeds.ts` — el visual del análisis en la web (`[visual:slug]`, `content/visuales/<slug>.json`).
 - `scripts/oficina/lib/series.mjs` — el catálogo de series oficiales y su descarga; `src/lib/graficos.ts` y `embedGraficos` en `src/lib/embeds.ts` las dibujan.
 - `oficina/config.json` — los interruptores. `oficina/expedientes/` — el expediente de cada artículo (plan, ficha, verificación), que llega con su PR.
 - Web: `src/lib/articles.ts` (campos `aiAssisted`, `automated`, `imageCredit`, `breaking`; artículos en inglés en `content/articles/`, en español en `content/es/`), `src/app/(en)/[slug]/page.tsx` (aviso, firma Data Desk), `src/app/(en)/editorial-policy/page.tsx` (sección «Use of AI»), `src/app/(es)/` (la edición española: portada, secciones, artículo, archivo, RSS y política editorial), `src/lib/es.ts` (secciones y textos de la edición). La edición española no se indexa en buscadores hasta que tiene 3 artículos.

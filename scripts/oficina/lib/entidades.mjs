@@ -29,5 +29,11 @@ export async function cargarEntidades(dir = INFRA_DIR) {
 export function entidadDe(entidades, ref) {
   const r = String(ref ?? '').trim();
   if (!r) return null;
-  return entidades.find((e) => e.id === r || (e.ticker && e.ticker.toUpperCase() === r.toUpperCase())) ?? null;
+  const lower = r.toLowerCase();
+  return (
+    entidades.find((e) => e.id === r || (e.ticker && e.ticker.toUpperCase() === r.toUpperCase())) ??
+    // The exact company name (any case) is also a match; a partial one is not.
+    entidades.find((e) => e.nombre && e.nombre.toLowerCase() === lower) ??
+    null
+  );
 }

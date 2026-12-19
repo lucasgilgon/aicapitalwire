@@ -10,7 +10,7 @@
 
 import { CATEGORIES, EDICIONES, SECCION_EQUIVALENTE, SECCIONES, categoriasDe } from './lib/contenido.mjs';
 import { modeloDe } from './lib/config.mjs';
-import { arr, ask, int, obj, oneOf, str, TruncatedError } from './lib/llm.mjs';
+import { TruncatedError, arr, ask, bool, int, obj, oneOf, str } from './lib/llm.mjs';
 import { lectoresParaPlan } from './lib/lectores.mjs';
 import { SERIES_IDS, catalogoParaPlan } from './lib/series.mjs';
 
@@ -59,7 +59,7 @@ Decide whether it deserves a breaking piece now (decision "write", tipo "urgente
 Answer in JSON. motivo_es is for Lucas, in Spanish, one or two sentences: he gets a phone notification if you write.
 `.trim();
 
-export function planSchema(trackerSlugs, { urgente = false } = {}) {
+export function planSchema(trackerSlugs, { urgente = false, insignia = false } = {}) {
   return obj({
     decision: oneOf(['write', 'skip']),
     motivo_es: str('Por qué, en español, para Lucas'),
@@ -88,6 +88,7 @@ export function planSchema(trackerSlugs, { urgente = false } = {}) {
     fuentes_primarias: arr(str(), 'URLs of the primary documents to research, taken from the candidates'),
     preguntas: arr(str(), 'Questions the research must answer'),
     enlaces_internos: arr(str(), 'Slugs of existing articles worth linking'),
+    ...(insignia && !urgente ? { insignia: bool("true only for the week's flagship: a long, reusable investigation with evidence score 4 or 5") } : {}),
     pisa_a: str('Slug of an existing article covering the same ground, or ""'),
     descartadas: arr(str()),
   });
@@ -99,7 +100,7 @@ const clip = (text, n) => {
 };
 
 /** A candidate as the planner reads it: short fields, empty ones left out, so 40 of them fit with room to answer. */
-const forPrompt = ({ clave, fuente, titulo, url, fecha, t, resumen, tickers, categoria, tipo, tracker, edicion, alerta, puntos, motivo, grupo, post_url }) => {
+const forPrompt = ({ clave, fuente, titulo, url, fecha, t, resumen, tickers, categoria, tipo, tracker, edicion, alerta, puntos, motivo, grupo, post_url, tambien_en }) => {
   const out = {
     clave,
     fuente,
@@ -115,6 +116,8 @@ const forPrompt = ({ clave, fuente, titulo, url, fecha, t, resumen, tickers, cat
     ...(alerta ? { alerta, post_url } : {}),
     ...(puntos !== undefined ? { puntos: Math.round(puntos * 10) / 10, motivo: clip(motivo, 90) } : {}),
     ...(grupo?.length > 1 ? { grupo: grupo.filter((k) => k !== clave).slice(0, 6) } : {}),
+    // Outlets telling the same story, merged into this candidate by the Radar.
+    ...(tambien_en?.length ? { tambien_en: tambien_en.map((x) => x.fuente).slice(0, 4) } : {}),
   };
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined && v !== null && v !== ''));
 };
@@ -142,6 +145,7 @@ export async function planificar({
   antecedentes = '',
   seguimientos = [],
   pendientesEvidencia = [],
+  insignia = false,
 }) {
   const trackerSlugs = trackers.map((t) => t.slug);
   const coverage = articles
@@ -171,6 +175,9 @@ export async function planificar({
     `Official data series we can chart (grafico):\n${catalogoParaPlan(spanishOn ? 'es' : 'en')}`,
     antecedentes ? `Our earlier coverage related to the candidates (archive, company sheets, previous files):\n${antecedentes}` : '',
     seguimientos?.length ? `Follow-ups we set ourselves (due first):\n${seguimientos.map((s) => `- ${s.fecha || 'sin fecha'}: ${s.tema} — next datum: ${s.proximo_dato}`).join('\n')}` : '',
+    insignia && !urgente
+      ? "No flagship yet this week. If today's best story deserves it, mark it as the week's flagship (insignia: true): a long, reusable investigation, ideally on who finances and builds AI infrastructure and who gets paid, or a major policy or regulatory document, with the issuer's own documents (evidence 4 or 5). Otherwise false: a short daily piece is fine."
+      : '',
     pendientesEvidencia?.length ? `Stories waiting for their primary evidence (choose one again only if a candidate now brings that document):\n${pendientesEvidencia.map((p) => `- ${p.clave}: ${p.titulo} — falta: ${p.falta}`).join('\n')}` : '',
     `Already waiting for review — do not duplicate:\n${pendientes.length ? pendientes.map((t) => `- ${t}`).join('\n') : '(nothing)'}`,
     `Recent office work:\n${recientes.length ? recientes.map((r) => `- ${r}`).join('\n') : '(none yet)'}`,
@@ -195,7 +202,7 @@ export async function planificar({
         system: urgente ? SYSTEM_URGENTE : SYSTEM,
         user: userFor(lista),
         effort: reintentos ? 'low' : 'medium',
-        schema: planSchema(trackerSlugs, { urgente }),
+        schema: planSchema(trackerSlugs, { urgente, insignia }),
         maxUsd: budget.share('planificacion') - usd,
         maxTokens: 8000,
       });
@@ -210,8 +217,22 @@ export async function planificar({
     }
   }
 
-  const plan = validatePlan(json, { candidatos: lista, articles, trackerSlugs, tema, urgente, spanishOn, umbral: config.planificacion?.umbral ?? 0 });
+  const plan = validatePlan(json, { candidatos: lista, articles, trackerSlugs, tema, urgente, spanishOn, umbral: config.planificacion?.umbral ?? 0, insignia });
   return { plan: reintentos ? { ...plan, reintentos } : plan, usd };
+}
+
+/**
+ * Whether this run may propose the week's flagship: switched on in the config,
+ * none in the last seven days (state.insignias, the dates flagships opened as
+ * PRs), and at most 70 % of the month's budget spent, so the long piece never
+ * eats the daily ones.
+ */
+export function insigniaPermitida(state, config, { now = new Date(), spent = 0 } = {}) {
+  if (!config.planificacion?.insignia_semanal) return false;
+  const cap = config.gasto?.tope_mensual_usd ?? 0;
+  if (cap <= 0 || spent > cap * 0.7) return false;
+  const semana = now.getTime() - 7 * 864e5;
+  return !(state.insignias ?? []).some((t) => Date.parse(t) > semana);
 }
 
 /** The five scores, clamped to 1–5, and their total out of 25. */
@@ -222,7 +243,7 @@ export function puntuar(p = {}) {
 }
 
 /** The model proposes; these rules decide what of the proposal stands. */
-export function validatePlan(plan, { candidatos, articles, trackerSlugs, tema, urgente = false, spanishOn = true, umbral = 0 }) {
+export function validatePlan(plan, { candidatos, articles, trackerSlugs, tema, urgente = false, spanishOn = true, umbral = 0, insignia = false }) {
   const slugs = new Set(articles.map((a) => a.slug));
   const byKey = new Map(candidatos.map((c) => [c.clave, c]));
   const candidateUrls = new Set(candidatos.flatMap((c) => [c.url, c.post_url].filter(Boolean)));
@@ -255,6 +276,8 @@ export function validatePlan(plan, { candidatos, articles, trackerSlugs, tema, u
   out.seguimiento = ['nueva', 'actualizacion', 'seguimiento_futuro'].includes(plan.seguimiento) ? plan.seguimiento : 'nueva';
   if (out.seguimiento === 'actualizacion' && !out.pisa_a) out.seguimiento = 'nueva';
   out.proximo_dato_fecha = /^\d{4}-\d{2}-\d{2}$/.test(plan.proximo_dato_fecha ?? '') ? plan.proximo_dato_fecha : '';
+  // One flagship a week, and only on strong evidence: the code decides, not the proposal.
+  out.insignia = Boolean(insignia && !urgente && plan.insignia === true && ['news', 'evergreen'].includes(out.tipo) && out.puntuacion.evidencia >= 4);
   if (out.decision === 'skip') return out;
   if (!urgente && !out.encargo && umbral > 0 && out.puntuacion.total < umbral) {
     return { ...out, decision: 'skip', motivo_es: `Sin historia: la mejor candidata puntúa ${out.puntuacion.total} de 25 y el mínimo es ${umbral}. ${out.motivo_es}` };

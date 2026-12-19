@@ -96,6 +96,14 @@ export function github(env = process.env) {
       request('PUT', `${r}/pulls/${number}/merge`, { merge_method: 'squash', commit_title: title }),
 
     createIssue: (issue) => request('POST', `${r}/issues`, issue),
+    getIssue: (number) => request('GET', `${r}/issues/${number}`),
+    async removeLabel(number, label) {
+      try {
+        await request('DELETE', `${r}/issues/${number}/labels/${encodeURIComponent(label)}`);
+      } catch (err) {
+        if (err.status !== 404) throw err;
+      }
+    },
     updateIssue: (number, patch) => request('PATCH', `${r}/issues/${number}`, patch),
     comment: (number, body) => request('POST', `${r}/issues/${number}/comments`, { body }),
     issueComments: (number) => request('GET', `${r}/issues/${number}/comments?per_page=100`),

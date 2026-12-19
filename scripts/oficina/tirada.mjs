@@ -31,6 +31,7 @@ import { aprobar, huellaEditorial, puertaDePublicacion } from './lib/evidencia.m
 import { estadoHistoria, fase, guardia, historia } from './lib/historias.mjs';
 import { puntos, puntoVigente } from './lib/punto.mjs';
 import { bloqueDif } from './lib/diff.mjs';
+import { conDuplicados } from './lib/dedupe.mjs';
 import { cargarEntidades } from './lib/entidades.mjs';
 import {
   antecedentesDe,
@@ -41,10 +42,13 @@ import {
   seguimientosVigentes,
 } from './lib/seguimiento.mjs';
 import { apuntarPendiente, mesaDeEvidencias, quitarPendiente } from './mesa.mjs';
+import { analizar, hechosDocumentales, visualFile } from './analisis.mjs';
+import { compararVersiones } from './lib/documental.mjs';
+import { RefusalError, TruncatedError } from './lib/llm.mjs';
 import { bajarSerie } from './lib/series.mjs';
 import { refrescarLectores } from './lib/lectores.mjs';
 import { radar } from './radar.mjs';
-import { planificar, withinPace } from './planificacion.mjs';
+import { insigniaPermitida, planificar, withinPace } from './planificacion.mjs';
 import { enoughFacts, investigar, MIN_FACTS } from './investigacion.mjs';
 import { corregir, redactar } from './redaccion.mjs';
 import { verificar } from './verificacion.mjs';
@@ -170,10 +174,11 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
       found = await radar({ config, state, trackers, now });
       state.salud = found.salud;
       const broken = Object.entries(found.salud).filter(([, v]) => v.ok === false).map(([k]) => k);
+      const dup = found.descartes?.length ?? 0;
       record(state, {
         dep: 'radar',
         tipo: broken.length ? 'aviso' : 'ok',
-        msg: `${found.candidatos.length} candidatos nuevos${broken.length ? `; fallan: ${broken.join(', ')}` : ''}.`,
+        msg: `${found.candidatos.length} candidatos nuevos${dup ? ` (${dup} duplicados o ya cubiertos fuera)` : ''}${broken.length ? `; fallan: ${broken.join(', ')}` : ''}.`,
       });
       note(`Radar: ${found.candidatos.length} candidatos nuevos (de ${found.total}).`);
     }
@@ -240,8 +245,11 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
     let research;
     let grafico = null;
     let mesa;
+    let analisis = null;
+    const entidades = await cargarEntidades();
     if (punto) {
       ({ plan, ficha, grafico, mesa } = punto);
+      analisis = punto.analisis ?? null;
       research = { ficha, urls: new Set(punto.urls ?? []), notas: punto.notas ?? '', usd: 0 };
       // The per-article cap counts what the failed attempt already spent on this piece.
       budget.spentRun = punto.gastado ?? 0;
@@ -270,7 +278,7 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
         const lectura = await refrescarLectores({ state, articles, now });
         if (lectura) note(lectura);
       }
-      const antecedentes = antecedentesDe({ candidatos: found.candidatos, articles, expedientes: await cargarExpedientes(), entidades: await cargarEntidades() });
+      const antecedentes = antecedentesDe({ candidatos: found.candidatos, articles, expedientes: await cargarExpedientes(), entidades });
       const planned = await planificar({
         config,
         budget,
@@ -287,10 +295,11 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
         antecedentes: antecedentesParaPlan(antecedentes),
         seguimientos: urgente ? [] : seguimientosVigentes(state, now),
         pendientesEvidencia: urgente ? [] : (state.pendientes_evidencia ?? []),
+        insignia: !urgente && insigniaPermitida(state, config, { now, spent: spentThisMonth(state, now) }),
       });
       plan = planned.plan;
       // A breaking story the desk turned down may still be tomorrow's considered piece: only the daily desk discards.
-      if (!dry && !urgente) markSeen(state, plan.descartadas);
+      if (!dry && !urgente) markSeen(state, conDuplicados(plan.descartadas, found.candidatos));
       if (plan.decision === 'skip') throw new Stop(urgente ? 'vigia' : 'planificacion', 'nada', `${urgente ? 'Última hora descartada: ' : ''}${plan.motivo_es}`);
       // One story, one pull request: a story whose PR is still open is not written again.
       const abierta = (state.historias ?? []).find((x) => x.id === plan.clave && x.pr && (pendientes ?? []).some((p) => p.number === x.pr));
@@ -302,7 +311,7 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
       estadoHistoria(h, 'en_curso', { siguiente: 'Mesa de evidencias', motivo: '' });
       fase(h, 'radar', { nota: urgente ? 'Señalada por la Vigía.' : `${found.candidatos.length} candidatos nuevos.`, now });
       fase(h, 'planificacion', {
-        nota: `${plan.puntuacion.total}/25 · ${plan.seguimiento}${plan.encargo ? ' · encargo de Lucas' : ''}${plan.reintentos ? ' · respuesta cortada, reintentada con la mitad de candidatos' : ''}. ${plan.motivo_es}`,
+        nota: `${plan.puntuacion.total}/25 · ${plan.seguimiento}${plan.encargo ? ' · encargo de Lucas' : ''}${plan.insignia ? ' · insignia de la semana' : ''}${plan.reintentos ? ' · respuesta cortada, reintentada con la mitad de candidatos' : ''}. ${plan.motivo_es}`,
         usd: planned.usd,
         now,
       });
@@ -329,7 +338,7 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
             fuentes: plan.fuentes_primarias,
             now,
           });
-          markSeen(state, [plan.clave]);
+          markSeen(state, conDuplicados([plan.clave], found.candidatos));
         }
         estadoHistoria(h, 'seguimiento', { siguiente: `Volver ${plan.proximo_dato_fecha ? `el ${plan.proximo_dato_fecha}` : 'cuando salga el dato'}: ${plan.proximo_dato}`, motivo: plan.que_cambia || plan.motivo_es });
         throw new Stop('planificacion', 'nada', `Seguimiento, no artículo: «${plan.titulo_provisional}» vuelve con ${plan.proximo_dato || 'el próximo dato'}${plan.proximo_dato_fecha ? ` (${plan.proximo_dato_fecha})` : ''}.`);
@@ -340,7 +349,7 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
       mesa = await mesaDeEvidencias({ plan, trackers, now, agencias: config.mesa.agencias_en_ultima_hora });
       fase(h, 'mesa', { estado: mesa.estado === 'pendiente' ? 'pendiente' : 'ok', nota: mesa.estado === 'pendiente' ? mesa.falta : mesa.motivo, now });
       if (mesa.estado === 'pendiente') {
-        if (!dry && apuntarPendiente(state, { plan, falta: mesa.falta, now })) markSeen(state, [plan.clave]);
+        if (!dry && apuntarPendiente(state, { plan, falta: mesa.falta, now })) markSeen(state, conDuplicados([plan.clave], found.candidatos));
         estadoHistoria(h, 'pendiente_evidencia', { siguiente: 'Esperar el documento del emisor, o pasar su URL con «tema»', motivo: mesa.falta });
         throw new Stop('mesa', 'aviso', `Pendiente de fuente: «${plan.titulo_provisional}». ${mesa.falta}`);
       }
@@ -365,7 +374,7 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
       research = await investigar({ config, budget, plan, trackers, today, grafico, documentos: mesa.documentos?.length ? mesa.documentos : null });
       ({ ficha } = research);
       if (!enoughFacts(ficha)) {
-        if (!dry) markSeen(state, [plan.clave]);
+        if (!dry) markSeen(state, conDuplicados([plan.clave], found.candidatos));
         estadoHistoria(h, 'bloqueada', { siguiente: 'Nada: no se escribe salvo que pases más fuentes con «tema»', motivo: `Solo ${ficha.hechos.length} hechos con fuente comprobable (mínimo ${MIN_FACTS}).` });
         throw new Stop(
           'investigacion',
@@ -381,13 +390,42 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
         usd: research.usd,
       });
       note(`Investigación: ${ficha.hechos.length} hechos.`);
+
+      // Investigación documental: the earlier version of the document, compared by code.
+      const documental = plan.tipo === 'nota-de-datos' ? null : await compararVersiones(plan, mesa.documentos).catch(() => null);
+      if (documental) fase(h, 'documental', { nota: `${documental.cambios.length} cambios con cifras frente a la versión del ${documental.anterior.fecha}.`, now });
+
+      // Análisis: impact, amounts, supply chain, the case against and the visual. Without it the piece goes on.
+      if (plan.tipo !== 'nota-de-datos' && isOn(config, 'analisis') && budget.canAfford('analisis', 'redaccion', 'verificacion')) {
+        enCurso = 'analisis';
+        try {
+          const r = await analizar({ config, budget, plan, ficha, entidades, documental });
+          analisis = r.analisis;
+          if (analisis.cambios_documento.length) {
+            ficha.hechos.push(...hechosDocumentales(analisis.cambios_documento));
+            for (const c of analisis.cambios_documento) for (const u of [c.antes?.url, c.despues.url]) if (u) research.urls.add(u);
+            fase(h, 'documental', { nota: `${analisis.cambios_documento.length} cambios materiales: ${analisis.cambios_documento.map((c) => c.por_que).join('; ')}`, now });
+          }
+          const docu = analisis.impacto.filter((i) => i.base === 'documentado').length;
+          fase(h, 'impacto', { nota: `${analisis.impacto.length} empresas (${docu} documentadas, ${analisis.impacto.length - docu} hipótesis o pendientes).`, usd: r.usd, now });
+          fase(h, 'capex', { estado: analisis.avisos.length ? 'pendiente' : 'ok', nota: `${analisis.importes.length} importes${analisis.avisos.length ? `; ${analisis.avisos[0]}` : ''}`, now });
+          fase(h, 'cadena', { nota: `${analisis.relaciones.length} relaciones (${analisis.relaciones.filter((x) => x.estado === 'contrato_firmado').length} contratos firmados).`, now });
+          if (analisis.contraste) fase(h, 'contraste', { nota: `Certeza ${analisis.contraste.certeza}. ${analisis.contraste.dato_decisivo}`, now });
+          fase(h, 'visual', { estado: analisis.visual ? 'ok' : 'omitido', nota: analisis.visual ? `${analisis.visual.tipo}: «${analisis.visual.titulo}»` : 'Sin visual.', now });
+          record(state, { dep: 'analisis', tipo: 'ok', msg: `${analisis.impacto.length} empresas, ${analisis.importes.length} importes, ${analisis.relaciones.length} relaciones${analisis.visual ? `, visual (${analisis.visual.tipo})` : ''}.`, usd: r.usd });
+        } catch (err) {
+          if (!(err instanceof BudgetError) && !(err instanceof TruncatedError) && !(err instanceof RefusalError)) throw err;
+          fase(h, 'impacto', { estado: 'omitido', nota: `Sin análisis: ${err.message}`, now });
+          note(`Análisis: ${err.message}; la pieza sigue sin él.`);
+        }
+      }
       // Paid for: a failure from here on resumes from this sheet.
-      puntoGuardado = await guardarPunto({ siguiente: 'redaccion', plan, ficha, research, grafico, mesa });
+      puntoGuardado = await guardarPunto({ siguiente: 'redaccion', plan, ficha, research, grafico, mesa, analisis });
     }
 
     // Redacción + Verificación, with the correction rounds.
     if (!isOn(config, 'verificacion')) throw new Stop('verificacion', 'parado', 'Verificación apagada: sin ella la oficina no entrega artículos.');
-    const ctx = { config, budget, plan, ficha, articles, today, grafico };
+    const ctx = { config, budget, plan, ficha, articles, today, grafico, analisis, mesa };
     let borrador;
     let verificacion;
     let rondas = 0;
@@ -445,9 +483,10 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
         grafico,
         mesa,
         borrador,
-        verificacion: { problemas: verificacion.problemas, graves: verificacion.graves, verificador: verificacion.verificador },
+        verificacion: { problemas: verificacion.problemas, graves: verificacion.graves, verificador: verificacion.verificador, informe: verificacion.informe },
         rondas,
         aprobacion,
+        analisis,
       });
     }
 
@@ -459,9 +498,10 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
     // SEO, files and the build.
     if (!isOn(config, 'seo')) throw new Stop('seo', 'parado', 'SEO apagado.');
     enCurso = 'seo';
-    const s = await seo({ borrador, plan, articles, now, automated: provisional.ok && !dry, ejecucion, grafico: Boolean(grafico) });
-    // The chart file is kept only if the article shows it.
+    const s = await seo({ borrador, plan, articles, now, automated: provisional.ok && !dry, ejecucion, grafico: Boolean(grafico), visual: Boolean(analisis?.visual) });
+    // The chart and visual files are kept only if the article shows them.
     const graficoFile = s.body.includes(`[grafico:${s.slug}]`) ? grafico : null;
+    const visual = s.body.includes(`[visual:${s.slug}]`) ? visualFile(analisis, { slug: s.slug, edicion: plan.edicion, now }) : null;
     const files = filesFor(s.slug, plan.edicion);
     // What the reader will read, as it leaves SEO: the gate compares it with what Verification approved.
     const final = { titulo: s.data.title, descripcion: s.data.description, cuerpo: s.body };
@@ -507,10 +547,11 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
         mesa,
         aprobacion,
         puerta,
+        analisis,
         historia: h,
       });
     const write = () =>
-      writeArticleFiles({ slug: s.slug, markdown: toMarkdown(s.body, s.data), expedienteJson: exp(), edicion: plan.edicion, grafico: graficoFile });
+      writeArticleFiles({ slug: s.slug, markdown: toMarkdown(s.body, s.data), expedienteJson: exp(), edicion: plan.edicion, grafico: graficoFile, visual });
     await write();
     const build = buildSite();
     puerta = puertaDePublicacion({ aprobacion, final, build });
@@ -537,6 +578,7 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
     const modifica = [];
     if (actualizacion) modifica.push({ ruta: actualizacion.ruta, que: 'una nota de actualización en el artículo anterior', dif: bloqueDif(actualizacion.antes, actualizacion.despues) });
     if (graficoFile) modifica.push({ ruta: files.grafico, que: 'los datos del gráfico', dif: '' });
+    if (visual) modifica.push({ ruta: files.visual, que: `el visual «${visual.titulo}»`, dif: '' });
     fase(h, 'seo', { estado: build.ok ? 'ok' : 'bloqueado', nota: build.ok ? `${articlePath(s.slug, plan.edicion)} compila.` : 'El build falla con el artículo.', now });
     await write();
     record(state, {
@@ -560,11 +602,12 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
       mesa,
       puerta,
       modifica,
+      analisis,
     });
 
     // Publicación.
     if (dry || !isOn(config, 'publicacion')) {
-      const dir = await writeDryRun({ slug: s.slug, markdown: toMarkdown(s.body, s.data), expedienteJson: exp(), body, coverPath: s.image, grafico: graficoFile });
+      const dir = await writeDryRun({ slug: s.slug, markdown: toMarkdown(s.body, s.data), expedienteJson: exp(), body, coverPath: s.image, grafico: graficoFile, visual });
       if (actualizacion) await writeFile(join(dir, `actualiza-${plan.pisa_a}.md`), actualizacion.despues, 'utf8');
       for (const f of Object.values(files)) await rm(join(ROOT, f), { force: true });
       await restaurar();
@@ -607,8 +650,10 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
       edicion: plan.edicion,
       urgente: plan.tipo === 'urgente',
     });
-    markSeen(state, [plan.clave, ...(urgente ? urgente.candidatos.map((c) => c.clave) : [])]);
+    markSeen(state, conDuplicados([plan.clave, ...(urgente ? urgente.candidatos.map((c) => c.clave) : [])], found.candidatos));
     if (urgente && !opened.reutilizado) vigiaHoy(state, now).piezas += 1;
+    // The week's flagship counts from the day its PR opens, blocked or not: one attempt a week.
+    if (plan.insignia && !opened.reutilizado) state.insignias = [...(state.insignias ?? []), now.toISOString()].slice(-8);
     const target = opened.pull ?? opened.issue;
     estadoHistoria(h, bloqueado ? 'bloqueada' : 'lista', {
       siguiente: bloqueado ? 'Leer el motivo en el PR: arreglarlo a mano o cerrarlo' : 'Revisar y fusionar (publicar) o cerrar (descartar)',

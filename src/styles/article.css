@@ -220,6 +220,181 @@
   margin: 0;
 }
 
+/* Update note: added on top of an older piece when we publish newer reporting */
+
+.update-note {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--a-rule);
+  border-left: 3px solid var(--a-accent);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+}
+
+.update-note p {
+  margin: 0;
+}
+
+/* Analysis visual ----------------------------------------------------- */
+
+/*
+ * The one table, bar list, relations map or timeline the analysis step wrote
+ * for a piece (src/lib/embeds.ts, embedVisuales). Every row carries its date
+ * and source link; bars sit on top of the written figure, one hue, anchored
+ * at the left, with a rounded data end. On a phone the table rows stack so
+ * nothing needs a sideways scroll to read.
+ */
+.article > figure.visual {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+}
+
+.article figure.visual figcaption .eyebrow {
+  margin: 0 0 0.5em;
+}
+
+.article .visual-unknown {
+  color: var(--a-muted);
+  font-style: italic;
+}
+
+.article .visual-tabla th[scope='row'] {
+  font-weight: 600;
+  text-align: left;
+}
+
+.article .visual-valor {
+  min-width: 9rem;
+}
+
+.article .visual-con-barras .visual-valor {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.article .visual-barra {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: calc(var(--w) * 0.6);
+  max-width: 60%;
+  height: 0.625rem;
+  background: var(--a-accent);
+  border-radius: 0 4px 4px 0;
+}
+
+.article .visual-cifra {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--a-heading);
+}
+
+.article .visual-relaciones,
+.article .visual-relaciones ul,
+.article .visual-cronologia {
+  list-style: none;
+  padding-left: 0;
+}
+
+.article .visual-relaciones > li + li {
+  margin-top: 1rem;
+}
+
+.article .visual-origen {
+  margin: 0 0 0.25rem;
+  font-weight: 600;
+  color: var(--a-heading);
+}
+
+.article .visual-relaciones ul > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  padding: 0.4rem 0 0.4rem 0.75rem;
+  border-left: 2px solid var(--a-rule);
+}
+
+.article .visual-detalle {
+  color: var(--a-muted);
+}
+
+.article .visual-estado {
+  padding: 0 0.35em;
+  border: 1px solid var(--a-rule);
+  border-radius: 3px;
+  color: var(--a-heading);
+}
+
+.article .visual-estado-inferencia {
+  border-style: dashed;
+}
+
+.article .visual-cronologia > li {
+  position: relative;
+  padding: 0 0 0.9rem 1.25rem;
+  border-left: 2px solid var(--a-rule);
+}
+
+.article .visual-cronologia > li::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 0.35em;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--a-accent);
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.article .visual-cronologia p {
+  margin: 0.15rem 0 0;
+}
+
+.article .visual-cronologia time {
+  font-variant-numeric: tabular-nums;
+  color: var(--a-muted);
+}
+
+.article figure.visual[data-sintetico] {
+  outline: 2px dashed var(--a-bad);
+  outline-offset: 0.5rem;
+}
+
+@media (max-width: 40rem) {
+  .article .visual-tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .article .visual-tabla,
+  .article .visual-tabla tbody,
+  .article .visual-tabla tr,
+  .article .visual-tabla th,
+  .article .visual-tabla td {
+    display: block;
+    width: 100%;
+  }
+
+  .article .visual-tabla tr {
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--a-rule);
+  }
+
+  .article .visual-tabla td,
+  .article .visual-tabla th {
+    padding: 0.1rem 0;
+    border: 0;
+  }
+
+  .article .visual-tabla td[data-label]::before {
+    content: attr(data-label) ': ';
+    color: var(--a-muted);
+  }
+}
+
 /* Single big number ---------------------------------------------------- */
 
 /*
