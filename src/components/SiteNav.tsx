@@ -14,6 +14,12 @@ interface NavItem {
 const trim = (path: string) => (path.length > 1 ? path.replace(/\/+$/, '') : path);
 
 /**
+ * ACW://TERMINAL is a static app in public/, outside the router: it gets a
+ * plain link and a full page load.
+ */
+const outsideRouter = (href: string) => href === '/terminal';
+
+/**
  * The section navigation, and the disclosure that holds it on small screens.
  *
  * On a phone it is a push-down panel rather than an overlay, so there is no
@@ -124,13 +130,19 @@ export default function SiteNav({
         <ul className="-mx-3 flex flex-col md:flex-row md:flex-wrap md:items-center">
           {items.map((item) => (
             <li key={item.href} className="border-b border-rule md:border-0">
-              <Link
-                href={item.href}
-                className="nav-link"
-                aria-current={current(item.href) ? 'page' : undefined}
-              >
-                {item.label}
-              </Link>
+              {outsideRouter(item.href) ? (
+                <a href={`${item.href}/`} className="nav-link">
+                  {item.label}
+                </a>
+              ) : (
+                <Link
+                  href={item.href}
+                  className="nav-link"
+                  aria-current={current(item.href) ? 'page' : undefined}
+                >
+                  {item.label}
+                </Link>
+              )}
             </li>
           ))}
         </ul>

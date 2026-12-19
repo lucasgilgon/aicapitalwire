@@ -1,4 +1,5 @@
 import Logo from '@/components/Logo';
+import MarketTicker from '@/components/MarketTicker';
 import SiteNav from '@/components/SiteNav';
 import { getArticles, getArticulos } from '@/lib/articles';
 import { edicion } from '@/lib/es';
@@ -36,6 +37,7 @@ export default async function Header() {
           sectionOf={sectionOf}
         />
       </div>
+      <MarketTicker />
     </header>
   );
 }

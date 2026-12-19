@@ -452,7 +452,9 @@ function servesPath(pathname: string): boolean {
       articleSlugs.has(slug) ||
       isCategorySlug(slug) ||
       REDIRECTED.has(slug) ||
-      hasRoute(slug)
+      hasRoute(slug) ||
+      // A static app in public/, such as the terminal, served from its index.html.
+      existsSync(fromRoot('public', slug, 'index.html'))
     );
   }
   if (parts.length === 2 && parts[0] === 'trackers') return trackerSlugs.has(parts[1]);

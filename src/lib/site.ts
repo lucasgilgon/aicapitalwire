@@ -152,6 +152,7 @@ export const homeTrackers = [
 export const nav = [
   ...categories.map((c) => ({ href: `/${c.slug}`, label: c.short })),
   { href: '/trackers', label: 'Trackers' },
+  { href: '/terminal', label: 'Terminal' },
   { href: '/archive', label: 'Archive' },
 ];
 
