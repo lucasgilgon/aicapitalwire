@@ -1,23 +1,16 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
-import { Inter, Source_Serif_4 } from 'next/font/google';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import JsonLd from '@/components/JsonLd';
+import { inter, serif } from '@/lib/fonts';
 import { adsenseId, author, site } from '@/lib/site';
-import './globals.css';
+import '../globals.css';
 
-// Serif sets the journalism, sans sets the furniture — kickers, bylines,
-// datelines, navigation. A single geometric sans doing both is what makes a
-// publication read as a product page.
-const serif = Source_Serif_4({
-  variable: '--font-serif',
-  subsets: ['latin'],
-  display: 'swap',
-  style: ['normal', 'italic'],
-});
-
-const inter = Inter({ variable: '--font-inter', subsets: ['latin'], display: 'swap' });
+/*
+ * Root layout of the English edition. The Spanish edition, under /es/, has
+ * its own in app/(es), so each page carries the right <html lang>.
+ */
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),

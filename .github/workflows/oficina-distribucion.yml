@@ -7,7 +7,7 @@ name: Oficina · Distribución
 on:
   push:
     branches: [main]
-    paths: ['content/articles/**']
+    paths: ['content/articles/**', 'content/es/**']
   workflow_dispatch:
 
 permissions:

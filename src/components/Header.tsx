@@ -1,6 +1,7 @@
 import Logo from '@/components/Logo';
 import SiteNav from '@/components/SiteNav';
-import { getArticles } from '@/lib/articles';
+import { getArticles, getArticulos } from '@/lib/articles';
+import { edicion } from '@/lib/es';
 import { nav, site, utilityNav } from '@/lib/site';
 
 /**
@@ -18,6 +19,11 @@ import { nav, site, utilityNav } from '@/lib/site';
 export default async function Header() {
   const articles = await getArticles();
   const sectionOf = Object.fromEntries(articles.map((a) => [a.slug, `/${a.category}`]));
+  // The Spanish edition is linked once it has something to read.
+  const spanish = (await getArticulos()).length >= edicion.minimoParaIndexar;
+  const utility = spanish
+    ? [...utilityNav, { href: '/es', label: 'Español', lang: 'es' }]
+    : [...utilityNav];
 
   return (
     <header className="border-b-2 border-rule-strong bg-paper">
@@ -26,7 +32,7 @@ export default async function Header() {
           logo={<Logo />}
           tagline={site.tagline}
           items={nav}
-          utility={utilityNav}
+          utility={utility}
           sectionOf={sectionOf}
         />
       </div>

@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
-import { chartHtml } from '@/lib/chart';
+import { embedCharts, embedTradingView } from '@/lib/embeds';
 import TradingViewEmbeds from '@/components/TradingViewEmbeds';
-import { getTrackers, latestChange, observationFormatter, type Tracker } from '@/lib/trackers';
+import { getTrackers, latestChange, observationFormatter } from '@/lib/trackers';
 import {
   extractFaq,
   extractHeadings,
@@ -18,7 +18,7 @@ import {
   type Article,
 } from '@/lib/articles';
 import { correctionsFor } from '@/lib/corrections';
-import { daysSince, differentDay, formatDate, formatDateLong, plural } from '@/lib/format';
+import { daysSince, differentDay, formatDateLong, plural } from '@/lib/format';
 import { pageMetadata } from '@/lib/seo';
 import {
   articleDisclaimer,
@@ -244,91 +244,13 @@ async function CategoryArchive({ slug }: { slug: CategorySlug }) {
 
 // --- Article -------------------------------------------------------------
 
-const escapeHtml = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-
-/**
- * Replaces `[chart:tracker-slug]` in the body with the tracker's own chart.
- *
- * Splicing HTML rather than interleaving React keeps the article's children
- * as direct descendants of `.article`, which is what the `> * + *` spacing and
- * the full-bleed rules in article.css select on. An unknown slug is dropped
- * rather than left as literal text.
- *
- * The chart is live: it carries the tracker's current series, not the one the
- * author saw. When its data runs past the article's publication date the
- * caption says so, so a reader does not take a December number for a figure
- * the March text was written against.
- */
-function embedCharts(html: string, trackers: Map<string, Tracker>, pubDate: string): string {
-  return html.replace(/<p>\s*\[chart:([a-z0-9-]+)\]\s*<\/p>/g, (_match, slug: string) => {
-    const tracker = trackers.get(slug);
-    if (!tracker) return '';
-    const last = tracker.series[tracker.series.length - 1];
-    const observed = observationFormatter(tracker.series);
-    const live =
-      Date.parse(last.date) > Date.parse(pubDate)
-        ? ` The chart updates with the tracker: its data runs to ${observed(last.date)}, ` +
-          `after this article was published on ${formatDate(pubDate)}.`
-        : ` Data to ${observed(last.date)}.`;
-
-    return (
-      `<div class="chart-block">` +
-      `<p class="eyebrow">${escapeHtml(tracker.title)}</p>` +
-      chartHtml({
-        series: tracker.series,
-        unit: tracker.unit,
-        label: tracker.title,
-        reference: tracker.reference,
-        referenceLabel: tracker.referenceLabel,
-      }) +
-      `<p class="meta">Source: ${escapeHtml(tracker.source.name)}.${live} ` +
-      `<a href="/trackers/${tracker.slug}/">Method and full series</a>.</p>` +
-      `</div>`
-    );
-  });
-}
-
-/**
- * Replaces `[tv:EXCHANGE:SYMBOL]` with a live TradingView chart the reader has
- * to ask for.
- *
- * Nothing from tradingview.com is fetched until the button is pressed, so the
- * embed cannot set third-party storage on a reader who never wanted it, and it
- * stays off the critical path. Without JavaScript the placeholder degrades to
- * a link to the symbol on TradingView, which also satisfies the attribution
- * their terms require.
- */
-function embedTradingView(html: string): string {
-  return html.replace(
-    /<p>\s*\[tv:([A-Z0-9]+:[A-Z0-9._-]+)\]\s*<\/p>/g,
-    (_match, symbol: string) => {
-      const href = `https://www.tradingview.com/symbols/${symbol.replace(':', '-')}/`;
-
-      return (
-        `<figure class="tv" data-tv-symbol="${symbol}">` +
-        `<div class="tv-slot" data-tv-slot>` +
-        `<p class="eyebrow">Live chart · ${symbol}</p>` +
-        `<p class="tv-note">Interactive daily chart from TradingView. It loads only when you ` +
-        `ask for it, because doing so sets cookies from tradingview.com.</p>` +
-        `<button type="button" class="tv-load" data-tv-load>Load live chart</button>` +
-        `</div>` +
-        `<figcaption class="meta">Chart by ` +
-        `<a href="${href}" target="_blank" rel="noopener">TradingView</a>. ` +
-        `Prices are indicative and may be delayed.</figcaption>` +
-        `</figure>`
-      );
-    },
-  );
-}
-
 /** An analysis this old is still worth reading, but its prices are not today's. */
 const DATED_AFTER_DAYS = 90;
 
 async function ArticleView({ article }: { article: Article }) {
   const category = categoryMap[article.category];
   const trackers = new Map((await getTrackers()).map((t) => [t.slug, t]));
-  const html = embedTradingView(embedCharts(renderBody(article.body), trackers, article.pubDate));
+  const html = embedTradingView(embedCharts(renderBody(article.body), trackers, 'en', article.pubDate));
   const faq = extractFaq(html);
   const headings = extractHeadings(html);
   const showContents = headings.length >= 4 && article.readingMinutes >= 6;

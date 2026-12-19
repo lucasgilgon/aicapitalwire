@@ -11,6 +11,8 @@ import matter from 'gray-matter';
 import { ROOT } from './config.mjs';
 
 export const ARTICLES_DIR = join(ROOT, 'content/articles');
+/** The Spanish edition, served under /es/ (src/lib/articles.ts reads the same folder). */
+export const ARTICULOS_DIR = join(ROOT, 'content/es');
 export const TRACKERS_DIR = join(ROOT, 'content/trackers');
 
 export const CATEGORIES = [
@@ -20,10 +22,45 @@ export const CATEGORIES = [
   'ai-tools-reviews',
 ];
 
+/** The Spanish edition's sections (src/lib/es.ts). */
+export const SECCIONES = ['inteligencia-artificial', 'politica', 'economia', 'internacional'];
+
+/** Paths the Spanish edition already uses: an article may not take them as its slug. */
+export const RESERVADOS_ES = [...SECCIONES, 'archivo', 'politica-editorial', 'feed-xml'];
+
+export const EDICIONES = ['en', 'es'];
+
+/** The nearest section of the other edition, for a plan that names the wrong one. */
+export const SECCION_EQUIVALENTE = {
+  'artificial-intelligence': 'inteligencia-artificial',
+  'ai-tools-reviews': 'inteligencia-artificial',
+  'finance-markets': 'economia',
+  'geopolitics-markets': 'internacional',
+  'inteligencia-artificial': 'artificial-intelligence',
+  economia: 'finance-markets',
+  internacional: 'geopolitics-markets',
+  politica: 'geopolitics-markets',
+};
+
+export const categoriasDe = (edicion) => (edicion === 'es' ? SECCIONES : CATEGORIES);
+
 export const SITE_URL = 'https://aicapitalwire.com';
 
-export async function loadArticles(dir = ARTICLES_DIR) {
-  const files = (await readdir(dir)).filter((f) => f.endsWith('.md'));
+/** "/slug/" in English, "/es/slug/" in Spanish. */
+export const articlePath = (slug, edicion = 'en') => `${edicion === 'es' ? '/es' : ''}/${slug}/`;
+export const articleUrl = (slug, edicion = 'en') => `${SITE_URL}${articlePath(slug, edicion)}`;
+
+/** Folder of an article file, relative to the repo root. */
+export const contentDir = (edicion = 'en') => (edicion === 'es' ? 'content/es' : 'content/articles');
+
+export async function loadArticles(dir = ARTICLES_DIR, edicion = dir === ARTICULOS_DIR ? 'es' : 'en') {
+  let files;
+  try {
+    files = (await readdir(dir)).filter((f) => f.endsWith('.md'));
+  } catch {
+    // The Spanish edition starts empty; a missing folder is an empty edition.
+    return [];
+  }
   const articles = await Promise.all(
     files.map(async (f) => {
       const raw = await readFile(join(dir, f), 'utf8');
@@ -31,6 +68,7 @@ export async function loadArticles(dir = ARTICLES_DIR) {
       const slug = f.replace(/\.md$/, '');
       return {
         slug,
+        edicion,
         path: join(dir, f),
         raw,
         title: data.title ?? slug,
@@ -50,6 +88,12 @@ export async function loadArticles(dir = ARTICLES_DIR) {
     }),
   );
   return articles.sort((a, b) => Date.parse(b.pubDate) - Date.parse(a.pubDate));
+}
+
+/** Both editions, newest first. Each article carries `edicion`. */
+export async function loadAllArticles() {
+  const [en, es] = await Promise.all([loadArticles(ARTICLES_DIR, 'en'), loadArticles(ARTICULOS_DIR, 'es')]);
+  return [...en, ...es].sort((a, b) => Date.parse(b.pubDate) - Date.parse(a.pubDate));
 }
 
 export async function loadTrackers(dir = TRACKERS_DIR) {

@@ -19,6 +19,7 @@ export function pageMetadata({
   image,
   imageAlt,
   article,
+  languages,
   noindex = false,
 }: {
   title?: string;
@@ -35,6 +36,8 @@ export function pageMetadata({
     section?: string;
     tags?: string[];
   };
+  /** The same page in each edition, for hreflang: e.g. `{ en: '/', es: '/es/' }`. */
+  languages?: Record<string, string>;
   noindex?: boolean;
 }): Metadata {
   const url = `${site.url}${path}`;
@@ -51,7 +54,11 @@ export function pageMetadata({
     ...(title ? { title: title.length > 55 ? { absolute: title } : title } : {}),
     description,
     // `alternates` is replaced wholesale too, so the feed link is restated.
-    alternates: { canonical: path, types: { 'application/rss+xml': `${site.url}/feed.xml` } },
+    alternates: {
+      canonical: path,
+      ...(languages ? { languages } : {}),
+      types: { 'application/rss+xml': `${site.url}/feed.xml` },
+    },
     openGraph: {
       type,
       siteName: site.name,

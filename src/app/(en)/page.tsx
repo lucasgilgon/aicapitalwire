@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { getArticles, getFeatured, lastChanged, type Article } from '@/lib/articles';
+import { getArticles, getArticulos, getFeatured, lastChanged, type Article } from '@/lib/articles';
 import { corrections } from '@/lib/corrections';
+import { edicion } from '@/lib/es';
 import { getTrackers } from '@/lib/trackers';
 import { pageMetadata } from '@/lib/seo';
 import { author, categories, homeTrackers, site } from '@/lib/site';
@@ -9,13 +10,18 @@ import { plural } from '@/lib/format';
 import ArticleListing, { ArticleRow } from '@/components/ArticleListing';
 import TrackerSummary from '@/components/TrackerSummary';
 
-export const metadata: Metadata = pageMetadata({
-  description: site.description,
-  path: '/',
-});
-
 const LATEST = 6;
 const GUIDES = 6;
+
+/** The two front pages are the two editions of one publication; once the Spanish one has content, each points at the other. */
+export async function generateMetadata(): Promise<Metadata> {
+  const spanish = (await getArticulos()).length >= edicion.minimoParaIndexar;
+  return pageMetadata({
+    description: site.description,
+    path: '/',
+    languages: spanish ? { en: '/', es: '/es/', 'x-default': '/' } : undefined,
+  });
+}
 
 /**
  * The front page, in the order a reader needs it: what this is, what the desk

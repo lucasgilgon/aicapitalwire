@@ -28,39 +28,84 @@ const FORBIDDEN = [
   [/\bnot financial advice\b.*\bbut\b/i, 'descargo seguido de consejo'],
 ];
 
+// The Spanish edition's rules of tone: the same promises, in Spanish.
+const FORBIDDEN_ES = [
+  [/\brentabilidad(?:es)? garantizada/i, 'promete rentabilidad'],
+  [/\b(?:no|nunca) (?:se )?(?:puede|puedes|podrás) perder\b/i, 'promete que no se pierde'],
+  [/\bsin (?:ningún )?riesgo\b/i, '«sin riesgo»'],
+  [/\b(?:deberías|debería|debes|te conviene|le conviene) (?:comprar|vender|invertir)/i, 'consejo personal'],
+  [/\b(?:compra|vende|compre|venda|comprad|vended)\s+(?:ya|ahora|hoy)\b/i, 'llamada a comprar o vender ya'],
+  [/\b(?:te|le|os|les) (?:recomendamos|aconsejamos) (?:comprar|vender|invertir|votar)/i, 'recomendación al lector'],
+  [/(?<!«[^»]{0,200})\b[Vv]ot(?:a|ad|ar|e) (?:a|al|por) (?:el |la |los |las )?(?:PSOE|PP|Vox|Sumar|Podemos|Junts|ERC|PNV|Bildu)\b/, 'pide el voto para un partido'],
+  [/\|\s*\**\s*(?:COMPRAR|VENDER|BUY|SELL)\b/, 'veredicto de compra o venta en una tabla'],
+  [/\bcomo (?:una )?(?:IA|inteligencia artificial)(?: que soy|,)/i, 'frase de asistente'],
+  [/\b(?:tenemos|tengo|hemos comprado|he comprado|hemos vendido) (?:acciones|posiciones|una posición)\b/i, 'afirma tener posiciones'],
+  // Trench words: only inside a quotation.
+  [/(?<!«[^»]{0,200})\b(?:fachas?|rojos de mierda|golpistas?|ultraderechistas? radicales|filoetarras?|bolivarianos?)\b/i, 'adjetivo de trinchera fuera de una cita'],
+];
+
 const LENGTH = {
   news: [900, 2200],
   evergreen: [1200, 3000],
   'nota-de-datos': [350, 1000],
+  urgente: [350, 1100],
 };
+
+// Spanish is wordier than English and the edition's pieces are shorter.
+const LENGTH_ES = {
+  news: [600, 1600],
+  evergreen: [1100, 2900],
+  urgente: [280, 950],
+};
+
+/** The paths an article of the Spanish edition may link to inside the site. */
+export function internalPathsEs(articles) {
+  return new Set([
+    '/es/',
+    '/es/archivo/',
+    '/es/politica-editorial/',
+    ...['inteligencia-artificial', 'politica', 'economia', 'internacional'].map((s) => `/es/${s}/`),
+    ...articles.filter((a) => a.edicion === 'es').map((a) => `/es/${a.slug}/`),
+  ]);
+}
 
 /**
  * @param {object} o
  * @param {string} o.body        article Markdown body
  * @param {string} o.title
  * @param {string} o.description
- * @param {'news'|'evergreen'|'nota-de-datos'} o.kind
+ * @param {'news'|'evergreen'|'nota-de-datos'|'urgente'} o.kind
+ * @param {'en'|'es'} [o.edicion]
  * @param {string[]} o.evidence  strings from the fact sheet and trackers
  * @param {Set<string>} o.allowedUrls  sources the research actually retrieved
  * @param {Set<string>} o.internalPaths  "/slug/" paths that exist on the site
  * @param {Set<string>} o.trackerSlugs
  */
-export function checkDraft({ body, title, description, kind, evidence, allowedUrls, internalPaths, trackerSlugs }) {
+export function checkDraft({ body, title, description, kind, evidence, allowedUrls, internalPaths, trackerSlugs, edicion = 'en' }) {
   const problems = [];
+  const es = edicion === 'es';
   const text = articleText(stripSources(body));
   const allowed = new Set([...allowedUrls].map(normalizeUrl));
+  // A breaking piece carries the two sides only when there already are two sides.
+  const needsCaseAgainst = kind !== 'nota-de-datos' && kind !== 'urgente';
 
   // Structure: the blocks the archive and the policy require.
-  if (!/class="takeaways"/.test(body)) problems.push(problem('grave', 'formato', 'Falta el bloque «Key Takeaways» (div.takeaways).'));
-  if (kind !== 'nota-de-datos' && !/class="bullbear"/.test(body)) {
-    problems.push(problem('grave', 'caso en contra', 'Falta el bloque bull/bear: la política exige publicar el caso en contra.'));
+  if (!/class="takeaways"/.test(body)) {
+    problems.push(problem('grave', 'formato', `Falta el bloque «${es ? 'Puntos clave' : 'Key Takeaways'}» (div.takeaways).`));
+  }
+  if (needsCaseAgainst && !/class="bullbear"/.test(body)) {
+    problems.push(
+      problem('grave', 'caso en contra', es
+        ? 'Falta el bloque «Los argumentos de cada lado»: la política exige dar la otra parte.'
+        : 'Falta el bloque bull/bear: la política exige publicar el caso en contra.'),
+    );
   }
   if (!/class="sources"/.test(body)) problems.push(problem('grave', 'fuentes', 'Falta el bloque de fuentes (div.sources).'));
-  if (kind !== 'nota-de-datos' && !/class="faq"/.test(body)) problems.push(problem('aviso', 'formato', 'No tiene preguntas frecuentes.'));
-  if (/table of contents/i.test(body)) problems.push(problem('aviso', 'formato', 'Trae índice propio; lo genera SEO.'));
+  if (needsCaseAgainst && !/class="faq"/.test(body)) problems.push(problem('aviso', 'formato', 'No tiene preguntas frecuentes.'));
+  if (/table of contents|^\*\*Índice\*\*/im.test(body)) problems.push(problem('aviso', 'formato', 'Trae índice propio; lo genera SEO.'));
   if (/^#\s/m.test(body)) problems.push(problem('grave', 'formato', 'Usa un H1 dentro del cuerpo; el título ya es el H1.'));
 
-  for (const [re, why] of FORBIDDEN) {
+  for (const [re, why] of es ? [...FORBIDDEN_ES, ...FORBIDDEN] : FORBIDDEN) {
     const m = re.exec(text) ?? re.exec(body);
     if (m) problems.push(problem('grave', 'tono', `${why}: «${m[0]}»`));
   }
@@ -89,19 +134,21 @@ export function checkDraft({ body, title, description, kind, evidence, allowedUr
     }
   }
   const internalCount = linksIn(body).filter((h) => h.startsWith('/') || h.startsWith(SITE_URL)).length;
-  if (kind !== 'nota-de-datos' && internalCount < 2) {
-    problems.push(problem('aviso', 'enlaces internos', `Solo ${internalCount} enlace(s) a otros artículos; se piden 2 o más.`));
+  // The Spanish edition starts with an empty archive: one link is enough.
+  const wanted = es ? 1 : 2;
+  if (kind !== 'nota-de-datos' && kind !== 'urgente' && internalCount < wanted) {
+    problems.push(problem('aviso', 'enlaces internos', `Solo ${internalCount} enlace(s) a otros artículos; se piden ${wanted} o más.`));
   }
 
   // Every figure must come from the fact sheet.
-  for (const f of unsupportedFigures(text, evidence)) {
+  for (const f of unsupportedFigures(text, evidence, { locale: es ? 'es' : 'en' })) {
     const strict = kind === 'nota-de-datos' ? 'grave' : f.gravedad;
     problems.push(problem(strict, 'cifra sin fuente', `${f.cifra} — «${f.contexto}»`));
   }
 
   // Length and metadata.
   const words = wordCount(body);
-  const [min, max] = LENGTH[kind] ?? LENGTH.news;
+  const [min, max] = (es ? LENGTH_ES[kind] : LENGTH[kind]) ?? (es ? LENGTH_ES.news : LENGTH.news);
   if (words < min || words > max) problems.push(problem('aviso', 'longitud', `${words} palabras (se piden ${min}–${max}).`));
   if (title.length > 110) problems.push(problem('aviso', 'título', `El título tiene ${title.length} caracteres.`));
   if (description.length < 70 || description.length > 170) {

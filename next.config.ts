@@ -5,6 +5,12 @@ const nextConfig: NextConfig = {
   // existing rankings with it.
   trailingSlash: true,
 
+  // Two root layouts (app/(en) and app/(es)) leave no single layout to build
+  // the 404 from, so unmatched URLs get app/global-not-found.tsx.
+  experimental: {
+    globalNotFound: true,
+  },
+
   /**
    * Every article slug survived the migration unchanged. These four pages did
    * not, so they get permanent redirects rather than 404s, which would throw

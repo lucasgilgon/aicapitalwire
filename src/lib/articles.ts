@@ -5,8 +5,11 @@ import matter from 'gray-matter';
 import { Marked } from 'marked';
 import * as cheerio from 'cheerio';
 import { isCategorySlug, type CategorySlug } from './site';
+import { isSeccionSlug, type SeccionSlug } from './es';
 
 const ARTICLES_DIR = join(process.cwd(), 'content/articles');
+/** The Spanish edition's articles, served under /es/. A folder of their own, so they can never leak into the English listings. */
+const ARTICULOS_DIR = join(process.cwd(), 'content/es');
 
 /**
  * What kind of piece this is. It changes how the page is framed, not what it
@@ -71,6 +74,8 @@ export interface Article {
   aiAssisted: boolean;
   /** Published by the office without an editor's review: data notes only, byline Data Desk. */
   automated: boolean;
+  /** Breaking news: the listings flag it, and the Spanish front page leads its rail with it. */
+  breaking: boolean;
   /** Whole minutes at 220wpm, counted from the body text with markup removed. */
   readingMinutes: number;
   /** Markdown body, mixing prose with the design-system HTML blocks. */
@@ -159,6 +164,7 @@ function parse(slug: string, raw: string): Article {
     draft: data.draft === true,
     aiAssisted: data.aiAssisted === true,
     automated: data.automated === true,
+    breaking: data.breaking === true,
     readingMinutes: Math.max(1, Math.round(words / 220)),
     body: content,
     keyTakeaways: stringList(data.keyTakeaways),
@@ -192,28 +198,27 @@ export function isPublished(article: Article, now = Date.now()): boolean {
   return !article.draft && Date.parse(article.pubDate) <= now;
 }
 
-let warnedScheduled = false;
+const warnedScheduled = new Set<string>();
 
-async function readAll(): Promise<Article[]> {
-  const files = await readdir(ARTICLES_DIR);
-  return Promise.all(
+/** Published articles in one edition's folder, newest first by publication date. */
+async function readAll(dir: string): Promise<Article[]> {
+  let files: string[];
+  try {
+    files = await readdir(dir);
+  } catch {
+    return [];
+  }
+  const all = await Promise.all(
     files
       .filter((f) => f.endsWith('.md'))
-      .map(async (f) =>
-        parse(f.replace(/\.md$/, ''), await readFile(join(ARTICLES_DIR, f), 'utf8')),
-      ),
+      .map(async (f) => parse(f.replace(/\.md$/, ''), await readFile(join(dir, f), 'utf8'))),
   );
-}
-
-/** Published articles, newest first by publication date. */
-export async function getArticles(): Promise<Article[]> {
-  const all = await readAll();
   const now = Date.now();
 
-  if (!warnedScheduled && !isDev) {
+  if (!warnedScheduled.has(dir) && !isDev) {
     const scheduled = all.filter((a) => !a.draft && Date.parse(a.pubDate) > now);
     if (scheduled.length) {
-      warnedScheduled = true;
+      warnedScheduled.add(dir);
       console.warn(
         `[articles] ${scheduled.length} article(s) dated in the future were left out of this ` +
           `build as scheduled: ${scheduled.map((a) => `${a.slug} (${a.pubDate})`).join(', ')}`,
@@ -226,17 +231,37 @@ export async function getArticles(): Promise<Article[]> {
     .sort((a, b) => Date.parse(b.pubDate) - Date.parse(a.pubDate));
 }
 
-export async function getArticle(slug: string): Promise<Article | null> {
+async function readOne(dir: string, slug: string): Promise<Article | null> {
   try {
-    const article = parse(slug, await readFile(join(ARTICLES_DIR, `${slug}.md`), 'utf8'));
+    const article = parse(slug, await readFile(join(dir, `${slug}.md`), 'utf8'));
     return isPublished(article) ? article : null;
   } catch {
     return null;
   }
 }
 
+/** Published articles, newest first by publication date. */
+export async function getArticles(): Promise<Article[]> {
+  return readAll(ARTICLES_DIR);
+}
+
+export async function getArticle(slug: string): Promise<Article | null> {
+  return readOne(ARTICLES_DIR, slug);
+}
+
+/** An article of the Spanish edition: the same shape, with its own sections. */
+export type Articulo = Omit<Article, 'category'> & { category: SeccionSlug };
+
+export async function getArticulos(): Promise<Articulo[]> {
+  return (await readAll(ARTICULOS_DIR)) as unknown as Articulo[];
+}
+
+export async function getArticulo(slug: string): Promise<Articulo | null> {
+  return (await readOne(ARTICULOS_DIR, slug)) as unknown as Articulo | null;
+}
+
 /** The most recent date the piece changed: its update date if it has one. */
-export const lastChanged = (a: Article) => a.updatedDate ?? a.pubDate;
+export const lastChanged = (a: Pick<Article, 'pubDate' | 'updatedDate'>) => a.updatedDate ?? a.pubDate;
 
 /**
  * The front-page selection: articles with an explicit `featured` rank, in
@@ -360,34 +385,74 @@ function missingLocalImage(href: string): boolean {
 const REDIRECTED = new Set(['about-us', 'privacy-policy', 'track-record', 'newsletter']);
 
 let articleSlugs: Set<string> | undefined;
+let articuloSlugs: Set<string> | undefined;
 let trackerSlugs: Set<string> | undefined;
+let appRoots: string[] | undefined;
 
-const slugsIn = (dir: string) =>
-  new Set(
-    readdirSync(join(/*turbopackIgnore: true*/ process.cwd(), dir))
-      .filter((f) => f.endsWith('.md'))
-      .map((f) => f.replace(/\.md$/, '')),
+const fromRoot = (...parts: string[]) => join(/*turbopackIgnore: true*/ process.cwd(), ...parts);
+
+const slugsIn = (dir: string) => {
+  try {
+    return new Set(
+      readdirSync(fromRoot(dir))
+        .filter((f) => f.endsWith('.md'))
+        .map((f) => f.replace(/\.md$/, '')),
+    );
+  } catch {
+    return new Set<string>();
+  }
+};
+
+/**
+ * Where routes live: `src/app` itself and each route group in it, such as
+ * `(en)` and `(es)`. A group's name is not part of the URL.
+ */
+const routeRoots = () =>
+  (appRoots ??= [
+    'src/app',
+    ...readdirSync(fromRoot('src/app'), { withFileTypes: true })
+      .filter((d) => d.isDirectory() && /^\(.+\)$/.test(d.name))
+      .map((d) => `src/app/${d.name}`),
+  ]);
+
+/** A page or route handler for this path, in any route group. */
+const hasRoute = (pathname: string) =>
+  routeRoots().some(
+    (root) =>
+      existsSync(fromRoot(root, pathname, 'page.tsx')) ||
+      existsSync(fromRoot(root, pathname, 'route.ts')),
   );
 
 /** Whether a root-relative path is something this site serves. */
 function servesPath(pathname: string): boolean {
   if (pathname === '/') return true;
   if (/\.[a-z0-9]+$/i.test(pathname)) {
+    // A file in public/, an app file such as icon.png, or a route like feed.xml/.
     return (
-      existsSync(join(/*turbopackIgnore: true*/ process.cwd(), 'public', pathname)) ||
-      existsSync(join(/*turbopackIgnore: true*/ process.cwd(), 'src/app', pathname))
+      existsSync(fromRoot('public', pathname)) ||
+      routeRoots().some((root) => existsSync(fromRoot(root, pathname)))
     );
   }
   const parts = pathname.split('/').filter(Boolean);
   articleSlugs ??= slugsIn('content/articles');
+  articuloSlugs ??= slugsIn('content/es');
   trackerSlugs ??= slugsIn('content/trackers');
+  if (parts[0] === 'es') {
+    // The Spanish edition: its front page, its sections, its articles and its own pages.
+    if (parts.length === 1) return hasRoute('es');
+    if (parts.length === 2) {
+      const [, slug] = parts;
+      return articuloSlugs.has(slug) || isSeccionSlug(slug) || hasRoute(`es/${slug}`);
+    }
+    return false;
+  }
   if (parts.length === 1) {
     const [slug] = parts;
     return (
       articleSlugs.has(slug) ||
       isCategorySlug(slug) ||
       REDIRECTED.has(slug) ||
-      existsSync(join(/*turbopackIgnore: true*/ process.cwd(), 'src/app', slug, 'page.tsx'))
+      hasRoute(slug)
     );
   }
   if (parts.length === 2 && parts[0] === 'trackers') return trackerSlugs.has(parts[1]);
@@ -532,7 +597,7 @@ interface FaqEntry {
   answer: string;
 }
 
-const FAQ_HEADING = /^(faq|frequently asked questions)\b/i;
+const FAQ_HEADING = /^(faq|frequently asked questions|preguntas frecuentes)\b/i;
 
 /**
  * Pulls the question/answer pairs out of an article so the page can emit

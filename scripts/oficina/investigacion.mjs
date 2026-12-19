@@ -31,7 +31,7 @@ const PAGES = 2;
 const RESEARCH_SYSTEM = `
 You are the research desk of AI Capital Wire, an investor publication on AI, markets and geopolitics. You do not write the article. You gather the facts a writer will need, from the best sources, and you record exactly where each came from.
 
-Order of preference: the primary document itself (filing, regulator's notice, official statistics, the company's own release) > other primary sources (the regulator's or company's own pages, earnings materials, official data) > established financial press for context, reaction and market prices. Never use content farms, forums, or AI-written summaries.
+Order of preference: the primary document itself (filing, regulator's notice, official statistics, the company's own release) > other primary sources (the regulator's or company's own pages, earnings materials, official data such as FRED series for yields) > established news organisations for context, reaction and market prices (Reuters, AP, Bloomberg, the Financial Times, the Wall Street Journal, CNBC, the major national papers), read at the original rather than a site that reposts it. Never use newsletters or personal blogs (Substack, Medium, Beehiiv and the like), content farms, forums, or AI-written summaries; if a figure only appears there, leave it out.
 
 For each fact, note: the claim, the figure with its unit and the date it refers to, the URL, and the sentence from the page that supports it, quoted exactly. Market prices, market capitalisations and multiples must carry the date they were taken.
 
@@ -40,8 +40,21 @@ Look deliberately for the case against: who disputes the obvious reading, what c
 Do not speculate. Do not make up numbers, quotes, probabilities or consensus estimates. If something the brief asks cannot be found, say so — that is useful.
 `.trim();
 
+/** What changes when the piece is for the Spanish edition. */
+const RESEARCH_ES = `
+This piece is for the Spanish edition, for readers in Spain. Write your notes in Spanish; quotes stay in the language of the source, word for word.
+
+Sources in Spain, in the same order of preference: the BOE, La Moncloa and the ministries, the Congreso and the Senado, the courts, the INE, the Banco de España, the CNMV, the European Commission and the ECB > established outlets for context and reaction: EFE, Europa Press, RTVE, El País, El Mundo, ABC, La Vanguardia, elDiario.es, El Confidencial, Expansión, Cinco Días, and the international ones above. A poll only if published by a pollster or the CIS, attributed and dated.
+
+Politics without a side: for a political story, find the stated position of the Government and of each main party concerned (PSOE, PP, Vox, Sumar and the others the story involves: partners, regional governments, unions, employers), each from their own statements or from an established outlet that reports them, with the person's name and post. If a side has said nothing yet, note that.
+
+Social posts: a post on X or Bluesky is the record of what its author said, and may be quoted as that (its URL is the source); it is never the source of a fact about the world. Confirm the facts behind it in the document or in established outlets.
+`.trim();
+
 const STRUCTURE_SYSTEM = `
-You turn a researcher's notes into the fact sheet of AI Capital Wire. Every fact you list must be in the notes, with the URL the notes give for it, and "cita" must be the supporting sentence copied from the notes, word for word. Do not add facts that are not in the notes. Do not round figures: keep them exactly as the source states them.
+You turn a researcher's notes into the fact sheet of AI Capital Wire. Every fact you list must be in the notes, with the URL the notes give for it, and "cita" must be the supporting passage copied from the notes, word for word: the shortest exact sentence or part of a sentence that carries the fact, 40 words at most. Do not add facts that are not in the notes. Do not round figures: keep them exactly as the source states them.
+
+Keep the sheet to what an article needs: 18 facts at most, the strongest and most specific first; merge duplicates.
 
 "calculos" are simple, checkable calculations from facts you listed (a percentage change, a ratio, a sum), with the formula written out and the ids of the facts used. Only include a calculation if every input is a listed fact.
 
@@ -50,9 +63,9 @@ You turn a researcher's notes into the fact sheet of AI Capital Wire. Every fact
 "lagunas" lists, in English, what the brief asked for that the research could not establish.
 `.trim();
 
-const factSchema = obj({
+const factSchema = (edicion) => obj({
   id: str('f1, f2, …'),
-  afirmacion: str('The fact, in one English sentence'),
+  afirmacion: str(edicion === 'es' ? 'El hecho, en una frase en español' : 'The fact, in one English sentence'),
   cifra: str('The figure with its unit exactly as the source gives it, or ""'),
   fecha_dato: str('Date the fact or figure refers to, YYYY-MM-DD or YYYY-MM or ""'),
   fuente_url: str(),
@@ -61,8 +74,8 @@ const factSchema = obj({
   cita: str('Supporting sentence, verbatim'),
 });
 
-export const FICHA_SCHEMA = obj({
-  hechos: arr(factSchema),
+export const fichaSchema = (edicion = 'en') => obj({
+  hechos: arr(factSchema(edicion)),
   calculos: arr(
     obj({
       id: str('c1, c2, …'),
@@ -76,12 +89,33 @@ export const FICHA_SCHEMA = obj({
   lagunas: arr(str()),
   fecha_precios: str('Date of the market prices used, YYYY-MM-DD, or ""'),
 });
+export const FICHA_SCHEMA = fichaSchema('en');
+
+/** A social post as a document: we read it through the network's API, so it is the record of what its author said. */
+export function postDocument(c) {
+  const s = c.social;
+  return {
+    url: c.post_url,
+    titulo: `Post de @${s.cuenta} en ${s.red === 'x' ? 'X' : 'Bluesky'}`,
+    texto: `${c.fuente}, ${c.t ?? c.fecha}:\n\n${c.resumen}\n\n(${s.likes} me gusta, ${s.reposts} compartidos${c.url !== c.post_url ? `; enlaza a ${c.url}` : ''})`,
+  };
+}
 
 /** Downloads what the Radar pointed at, so research starts from the document, not a search result. */
 export async function primaryDocuments(plan) {
   const docs = [];
   const c = plan.candidato;
-  if (c && c.tipo !== 'nota-de-datos') {
+  if (c?.social) {
+    docs.push(postDocument(c));
+    // What the post links to: usually the outlet's own story.
+    if (c.url !== c.post_url) {
+      try {
+        docs.push({ url: c.url, titulo: c.titulo, texto: clip(htmlToText(await get(c.url)), OTHER_PRIMARY_CHARS) });
+      } catch (err) {
+        docs.push({ url: c.url, titulo: c.titulo, texto: '', error: err.message });
+      }
+    }
+  } else if (c && c.tipo !== 'nota-de-datos') {
     try {
       let text;
       if (c.clave.startsWith('sec:')) text = await filingText(c);
@@ -92,7 +126,7 @@ export async function primaryDocuments(plan) {
       docs.push({ url: c.url, titulo: c.titulo, texto: '', error: err.message });
     }
   }
-  for (const url of plan.fuentes_primarias.filter((u) => u !== c?.url).slice(0, 2)) {
+  for (const url of plan.fuentes_primarias.filter((u) => u !== c?.url && u !== c?.post_url).slice(0, 2)) {
     try {
       docs.push({ url, titulo: url, texto: clip(htmlToText(await get(url)), OTHER_PRIMARY_CHARS) });
     } catch (err) {
@@ -134,20 +168,26 @@ export function trackerFacts(tracker, { prefix = 't' } = {}) {
   return out;
 }
 
-/** Deterministic change figures, so the writer never has to compute one. */
+/**
+ * Deterministic change figures, so the writer never has to compute one: the
+ * last move, the change on a year, and how far the reading sits from the
+ * series' high and low (first tirada, 18-dic-2026: «1.25 points below the
+ * 2023 high» was right but blocked, because nobody had done the sum).
+ */
 export function trackerCalcs(tracker) {
   const s = tracker?.series ?? [];
   if (s.length < 2) return [];
   const last = s.at(-1);
   const prev = s.at(-2);
-  const d = last.value - prev.value;
+  const unit = tracker.unit;
   const round = (x, n = 2) => Math.round(x * 10 ** n) / 10 ** n;
+  const d = last.value - prev.value;
   const out = [
     {
       id: 'tc1',
       descripcion: `Change in ${tracker.title} between the last two readings`,
       formula: `${last.value} - ${prev.value}`,
-      resultado: `${round(d)} ${tracker.unit}`,
+      resultado: `${round(d)} ${unit}`,
       basado_en: ['t1', 't2'],
     },
   ];
@@ -159,6 +199,40 @@ export function trackerCalcs(tracker) {
       resultado: `${round((d / Math.abs(prev.value)) * 100, 1)}%`,
       basado_en: ['t1', 't2'],
     });
+  }
+  // The same readings trackerFacts lists as t3 (a year ago), t4 (low) and t5 (high).
+  const yearAgo = valueAt(s, new Date(Date.parse(last.date) - 365 * 864e5).toISOString());
+  if (yearAgo && yearAgo !== last) {
+    out.push({
+      id: 'tc3',
+      descripcion: `Change in ${tracker.title} over the year to the latest reading (${yearAgo.date} to ${last.date})`,
+      formula: `${last.value} - ${yearAgo.value}`,
+      resultado: `${round(last.value - yearAgo.value)} ${unit}`,
+      basado_en: ['t1', 't3'],
+    });
+  }
+  if (s.length > 2) {
+    const values = s.map((p) => p.value);
+    const min = s.find((p) => p.value === Math.min(...values));
+    const max = s.find((p) => p.value === Math.max(...values));
+    if (max.value !== last.value) {
+      out.push({
+        id: 'tc4',
+        descripcion: `How far the latest reading is below the series high of ${max.date}`,
+        formula: `${max.value} - ${last.value}`,
+        resultado: `${round(max.value - last.value)} ${unit}`,
+        basado_en: ['t1', 't5'],
+      });
+    }
+    if (min.value !== last.value) {
+      out.push({
+        id: 'tc5',
+        descripcion: `How far the latest reading is above the series low of ${min.date}`,
+        formula: `${last.value} - ${min.value}`,
+        resultado: `${round(last.value - min.value)} ${unit}`,
+        basado_en: ['t1', 't4'],
+      });
+    }
   }
   return out;
 }
@@ -217,11 +291,12 @@ export async function investigar({ config, budget, plan, trackers, today }) {
     .filter(Boolean)
     .join('\n\n');
 
+  const es = plan.edicion === 'es';
   const research = await ask({
     label: 'Investigación',
     model: config.modelo,
     budget,
-    system: RESEARCH_SYSTEM,
+    system: es ? `${RESEARCH_SYSTEM}\n\n${RESEARCH_ES}` : RESEARCH_SYSTEM,
     user: brief,
     effort: 'medium',
     tools: [WEB_SEARCH(SEARCHES), WEB_FETCH(PAGES)],
@@ -238,7 +313,9 @@ export async function investigar({ config, budget, plan, trackers, today }) {
     label: 'Investigación (ficha)',
     model: config.modelo,
     budget,
-    system: STRUCTURE_SYSTEM,
+    system: es
+      ? `${STRUCTURE_SYSTEM.replace('"lagunas" lists, in English,', '"lagunas" lists, in Spanish,')}\n\nThe piece is for the Spanish edition: write each "afirmacion" and each "descripcion" in Spanish. "cita" stays word for word, in the language of the source.`
+      : STRUCTURE_SYSTEM,
     user: [
       `Brief: ${plan.titulo_provisional} — ${plan.angulo}`,
       `URLs actually retrieved during research (a fact may only cite one of these):\n${[...allowed].join('\n')}`,
@@ -247,7 +324,7 @@ export async function investigar({ config, budget, plan, trackers, today }) {
       .filter(Boolean)
       .join('\n\n'),
     effort: 'low',
-    schema: FICHA_SCHEMA,
+    schema: fichaSchema(plan.edicion),
     maxUsd: budget.share('ficha'),
     minOutputTokens: 3000,
   });

@@ -22,7 +22,8 @@ import { DEPARTMENT_NAMES, DEPARTMENTS, isOn, loadConfig } from './lib/config.mj
 import { openState, record, spentThisMonth } from './lib/estado.mjs';
 import { github } from './lib/github.mjs';
 import { loadArticles, SITE_URL } from './lib/contenido.mjs';
-import { LABEL, LABEL_AUTO, LABEL_BLOCKED, cleanStreak } from './publicacion.mjs';
+import { LABEL, LABEL_AUTO, LABEL_BLOCKED, LABEL_ES, LABEL_URGENT, cleanStreak } from './publicacion.mjs';
+import { xAllowance } from './lib/social.mjs';
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const MONTHS_LONG = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -42,6 +43,33 @@ export function departmentMode(config, dep, last) {
   if (last?.tipo === 'parado') return '🟠 parado';
   if (!last) return '🟢 encendido';
   return '🟢 trabaja solo';
+}
+
+/** X is paid apart from Claude, with its own cap: one line, only once it is in use. */
+export function xSpendLine(state, config, now = new Date()) {
+  const cfg = config.radar?.x;
+  if (!cfg || !config.radar.fuentes?.x) return [];
+  if (!state.x) {
+    return [`**X:** apagado hasta que exista el secreto \`X_BEARER_TOKEN\` (tope ${cfg.tope_mensual_usd} $ al mes, aparte de Claude).`, ''];
+  }
+  const a = xAllowance(state, cfg, now);
+  return [
+    `**X (aparte de Claude):** ${a.mes.toFixed(2)} $ de ${a.tope} $ este mes · hoy ${a.hoy.toFixed(2)} $, quedan ${a.quedaHoy.toFixed(2)} $ para hoy. La cifra buena está en la consola de desarrollador de X.`,
+    '',
+  ];
+}
+
+/** The breaking-news watch: when it last looked and what scored highest. */
+export function vigiaLine(state, config) {
+  const v = state.vigia;
+  const u = config.ultima_hora;
+  if (!u?.activo || !config.departamentos?.vigia) return [];
+  if (!v?.ultima) return [`**Vigía de última hora:** encendido (cada hora de ${u.desde} a ${u.hasta}, hora de Madrid); aún no ha mirado.`, ''];
+  const hoy = v.hoy ? ` · hoy ${v.hoy.piezas} de ${u.max_al_dia} piezas` : '';
+  const best = v.ultima.mejor
+    ? ` Lo más alto ahora: ${v.ultima.mejor.puntos} de ${u.umbral} puntos, «${v.ultima.mejor.titulo.replace(/\|/g, '/')}».`
+    : ' Nada reciente.';
+  return [`**Vigía de última hora:** miró ${shortTime(v.ultima.t)} UTC${hoy}.${best}`, ''];
 }
 
 /**
@@ -72,6 +100,8 @@ export function renderDashboard(state, config, { pendientes = null, ejecucionUrl
     '',
     `**Gasto de ${MONTHS_LONG[now.getUTCMonth()]}:** ${spent.toFixed(2)} $ de ${cap} $${cap > 0 ? ` (${Math.round((spent / cap) * 100)} %)` : ''} · ${calls} respuestas de Claude. Estimación de la oficina; la cifra buena está en la consola de Anthropic.`,
     '',
+    ...xSpendLine(state, config, now),
+    ...vigiaLine(state, config),
     '## Departamentos',
     '',
     '| Departamento | Modo | Último trabajo |',
@@ -91,8 +121,9 @@ export function renderDashboard(state, config, { pendientes = null, ejecucionUrl
     for (const p of pendientes) {
       const tags = p.labels.map((l) => l.name);
       const days = Math.floor((now - new Date(p.created_at)) / 864e5);
+      const icon = tags.includes(LABEL_BLOCKED) ? '⛔' : tags.includes(LABEL_URGENT) ? '🔴' : '📝';
       lines.push(
-        `- ${tags.includes(LABEL_BLOCKED) ? '⛔' : '📝'} [#${p.number} ${p.title.replace(/^⛔ \[bloqueado\] /, '')}](${p.html_url}) · ${days === 0 ? 'hoy' : `hace ${days} d`}`,
+        `- ${icon} [#${p.number} ${p.title.replace(/^⛔ \[bloqueado\] /, '')}](${p.html_url})${tags.includes(LABEL_ES) ? ' · 🇪🇸' : ''} · ${days === 0 ? 'hoy' : `hace ${days} d`}`,
       );
     }
   }

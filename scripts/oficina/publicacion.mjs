@@ -21,19 +21,28 @@ import { join } from 'node:path';
 import { ROOT } from './lib/config.mjs';
 import { configureBotIdentity, git, isBotCommit } from './lib/github.mjs';
 import { clip } from './lib/texto.mjs';
-import { SITE_URL } from './lib/contenido.mjs';
+import { articleUrl, contentDir } from './lib/contenido.mjs';
 
 export const LABEL = 'oficina';
 export const LABEL_BLOCKED = 'oficina:bloqueado';
 export const LABEL_AUTO = 'oficina:autopublicado';
 export const LABEL_DATA = 'oficina:nota-de-datos';
+export const LABEL_ES = 'oficina:es';
+export const LABEL_URGENT = 'oficina:urgente';
 
 /** Paths of the files one article adds, relative to the repo root. */
-export const filesFor = (slug) => ({
-  article: `content/articles/${slug}.md`,
+export const filesFor = (slug, edicion = 'en') => ({
+  article: `${contentDir(edicion)}/${slug}.md`,
   cover: `public/images/${slug}.webp`,
   expediente: `oficina/expedientes/${slug}.json`,
 });
+
+/** The pull request's title: what Lucas sees in the notification. */
+export function pullTitle({ titulo, bloqueado, urgente, edicion }) {
+  if (bloqueado) return `⛔ [bloqueado] ${titulo}`;
+  if (urgente) return `🔴 ${edicion === 'es' ? 'Última hora' : 'Breaking'}: ${titulo}`;
+  return titulo;
+}
 
 export function expediente({ slug, plan, ficha, verificacion, rondas, coste, modelo, ejecucion, notas, now }) {
   return {
@@ -55,9 +64,10 @@ export function expediente({ slug, plan, ficha, verificacion, rondas, coste, mod
   };
 }
 
-export async function writeArticleFiles({ slug, markdown, expedienteJson }) {
-  const f = filesFor(slug);
+export async function writeArticleFiles({ slug, markdown, expedienteJson, edicion = 'en' }) {
+  const f = filesFor(slug, edicion);
   await mkdir(join(ROOT, 'oficina/expedientes'), { recursive: true });
+  await mkdir(join(ROOT, contentDir(edicion)), { recursive: true });
   await writeFile(join(ROOT, f.article), markdown, 'utf8');
   await writeFile(join(ROOT, f.expediente), `${JSON.stringify(expedienteJson, null, 2)}\n`, 'utf8');
   return f;
@@ -80,7 +90,11 @@ export function prBody({ borrador, plan, ficha, verificacion, coste, slug, bloqu
   const primarias = ficha.hechos.filter((h) => h.primaria).length;
   const fuentes = [...new Map(ficha.hechos.map((h) => [h.fuente_url, h.fuente_nombre])).entries()];
   const problemas = verificacion.problemas;
+  const urgente = plan.tipo === 'urgente';
   const lines = [
+    urgente && !bloqueado
+      ? '> 🔴 **Última hora.** Una pieza corta sobre algo que acaba de pasar: cuanto antes la fusiones, más vale. Si llega tarde o no te convence, ciérrala.\n'
+      : '',
     bloqueado
       ? '> ⛔ **Bloqueado.** Verificación ha encontrado problemas graves que la ronda de corrección no ha resuelto. El artículo lleva `draft: true`: aunque lo fusiones, no se publica. Si lo arreglas tú, cambia `draft: true` por `draft: false` antes de fusionar, o cierra el PR.'
       : automated
@@ -95,14 +109,16 @@ export function prBody({ borrador, plan, ficha, verificacion, coste, slug, bloqu
     '',
     '| | |',
     '| --- | --- |',
-    `| Tipo | ${plan.tipo} · ${plan.categoria} |`,
-    plan.candidato ? `| Lo disparó | [${plan.candidato.titulo.replace(/\|/g, '/')}](${plan.candidato.url}) (${plan.candidato.fuente}) |` : `| Lo disparó | ${plan.clave === 'manual' ? 'Tema pedido a mano' : 'Idea propia de Planificación'} |`,
+    `| Tipo | ${plan.tipo} · ${plan.categoria} · edición ${plan.edicion === 'es' ? 'española (/es/)' : 'inglesa'} |`,
+    plan.candidato
+      ? `| Lo disparó | [${plan.candidato.titulo.replace(/\|/g, '/')}](${plan.candidato.post_url ?? plan.candidato.url}) (${plan.candidato.fuente})${plan.candidato.motivo ? ` — ${plan.candidato.motivo.replace(/\|/g, '/')}` : ''} |`
+      : `| Lo disparó | ${plan.clave === 'manual' ? 'Tema pedido a mano' : 'Idea propia de Planificación'} |`,
     `| Por qué hoy | ${plan.motivo_es.replace(/\|/g, '/')} |`,
     `| Ficha | ${ficha.hechos.length} hechos (${primarias} de fuente primaria), ${ficha.calculos.length} cálculos${ficha.descartados ? `, ${ficha.descartados} descartados por no tener fuente comprobable` : ''} |`,
     `| Verificación | ${verificacion.graves.length ? `⛔ ${verificacion.graves.length} graves` : '✅ sin graves'}, ${problemas.length - verificacion.graves.length} avisos |`,
     `| Build | ${build.ok ? '✅ compila' : '⛔ no compila'} |`,
     `| Coste | ${coste.toFixed(2)} $ |`,
-    `| URL al publicar | ${SITE_URL}/${slug}/ |`,
+    `| URL al publicar | ${articleUrl(slug, plan.edicion)} |`,
     '',
   ];
   if (!bloqueado && !automated) {
@@ -144,7 +160,7 @@ export function prBody({ borrador, plan, ficha, verificacion, coste, slug, bloqu
  * repository does not let Actions open pull requests, opens an issue with the
  * link to open it by hand instead — the branch is pushed either way.
  */
-export async function openPull({ gh, config, slug, files, borrador, body, bloqueado, nota }) {
+export async function openPull({ gh, config, slug, files, borrador, body, bloqueado, nota, edicion = 'en', urgente = false }) {
   const branch = `oficina/${slug}`;
   // Actions checks out the branch the workflow ran on; locally, whatever is checked out.
   const current = git(['rev-parse', '--abbrev-ref', 'HEAD']);
@@ -166,8 +182,16 @@ export async function openPull({ gh, config, slug, files, borrador, body, bloque
     await gh.ensureLabel(LABEL_DATA, '0e8a16', 'Nota de datos de un tracker');
     labels.push(LABEL_DATA);
   }
+  if (edicion === 'es') {
+    await gh.ensureLabel(LABEL_ES, 'c60b1e', 'Edición en español (/es/)');
+    labels.push(LABEL_ES);
+  }
+  if (urgente) {
+    await gh.ensureLabel(LABEL_URGENT, 'ff4d4d', 'Última hora: cuanto antes, mejor');
+    labels.push(LABEL_URGENT);
+  }
 
-  const title = `${bloqueado ? '⛔ [bloqueado] ' : ''}${borrador.titulo}`;
+  const title = pullTitle({ titulo: borrador.titulo, bloqueado, urgente, edicion });
   let pull;
   try {
     pull = await gh.createPull({ title, head: branch, base, body, draft: bloqueado, maintainer_can_modify: true });
@@ -195,6 +219,13 @@ export async function openPull({ gh, config, slug, files, borrador, body, bloque
       await gh.requestReviewers(pull.number, [config.revisor]);
     } catch {
       // The author of the repo cannot always be requested as reviewer of a bot PR; the label is enough.
+    }
+    // Assigned as well: an assignment notifies even where a review request
+    // cannot be made, which is what makes the phone ring for breaking news.
+    try {
+      await gh.addAssignees(pull.number, [config.revisor]);
+    } catch {
+      // Not fatal: the review request and the label are still there.
     }
   }
   return { pull, issue: null, branch };

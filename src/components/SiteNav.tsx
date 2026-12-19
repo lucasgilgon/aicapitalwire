@@ -7,6 +7,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 interface NavItem {
   href: string;
   label: string;
+  /** Set on a link to the other edition, so it is announced in its own language. */
+  lang?: string;
 }
 
 const trim = (path: string) => (path.length > 1 ? path.replace(/\/+$/, '') : path);
@@ -79,7 +81,7 @@ export default function SiteNav({
         <ul className="meta hidden items-center gap-5 md:flex">
           {utility.map((item) => (
             <li key={item.href}>
-              <Link href={item.href} className="hover:text-ink">
+              <Link href={item.href} lang={item.lang} hrefLang={item.lang} className="hover:text-ink">
                 {item.label}
               </Link>
             </li>
@@ -135,7 +137,7 @@ export default function SiteNav({
         <ul className="-mx-3 mt-2 flex flex-wrap md:hidden">
           {utility.map((item) => (
             <li key={item.href}>
-              <Link href={item.href} className="nav-link font-normal">
+              <Link href={item.href} lang={item.lang} hrefLang={item.lang} className="nav-link font-normal">
                 {item.label}
               </Link>
             </li>

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
-import { getArticles, getTags, lastChanged, tagSlug } from '@/lib/articles';
+import { getArticles, getArticulos, getTags, lastChanged, tagSlug } from '@/lib/articles';
+import { edicion, secciones } from '@/lib/es';
 import { getTrackers } from '@/lib/trackers';
 import { categories, legalNav, site } from '@/lib/site';
 
@@ -21,6 +22,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const newestArticle = articles[0]?.pubDate;
   const newestTracker = newestOf(trackers.map((t) => t.series[t.series.length - 1].date));
   const home = newestOf([newestArticle, newestTracker].filter((d): d is string => !!d));
+  // The Spanish edition is listed once it has enough in it to be worth a visit (the same rule its pages use for noindex).
+  const articulos = await getArticulos();
+  const es = articulos.length >= edicion.minimoParaIndexar;
+  const newestEs = articulos[0]?.pubDate;
 
   return [
     { url: `${site.url}/`, lastModified: home, changeFrequency: 'daily', priority: 1 },
@@ -62,6 +67,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'weekly' as const,
       priority: 0.4,
     })),
+    ...(es
+      ? [
+          { url: `${site.url}/es/`, lastModified: newestEs, changeFrequency: 'hourly' as const, priority: 1 },
+          { url: `${site.url}/es/archivo/`, lastModified: newestEs, changeFrequency: 'daily' as const, priority: 0.5 },
+          { url: `${site.url}/es/politica-editorial/`, changeFrequency: 'yearly' as const, priority: 0.3 },
+          ...secciones.map((s) => ({
+            url: `${site.url}/es/${s.slug}/`,
+            lastModified: articulos.find((a) => a.category === s.slug)?.pubDate,
+            changeFrequency: 'daily' as const,
+            priority: 0.8,
+          })),
+          ...articulos.map((a) => ({
+            url: `${site.url}/es/${a.slug}/`,
+            lastModified: newestOf([lastChanged(a), ...a.updateNotes.map((n) => n.date)]),
+            changeFrequency: a.type === 'evergreen' ? ('monthly' as const) : ('weekly' as const),
+            priority: a.type === 'evergreen' ? 0.9 : 0.7,
+          })),
+        ]
+      : []),
     ...legalNav.map((l) => ({
       url: `${site.url}${l.href}/`,
       changeFrequency: 'yearly' as const,
