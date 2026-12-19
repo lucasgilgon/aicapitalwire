@@ -15,6 +15,7 @@
  * is not written.
  */
 
+import { comoTracker } from './lib/series.mjs';
 import { filingText, get } from './lib/fuentes.mjs';
 import { arr, ask, bool, obj, str, WEB_FETCH, WEB_SEARCH } from './lib/llm.mjs';
 import { clip, htmlToText, normalizeUrl } from './lib/texto.mjs';
@@ -137,7 +138,7 @@ export async function primaryDocuments(plan) {
 }
 
 /** A tracker's own readings, as facts with our file as their source. */
-export function trackerFacts(tracker, { prefix = 't' } = {}) {
+export function trackerFacts(tracker, { prefix = 't', via = 'tracker' } = {}) {
   if (!tracker?.series?.length) return [];
   const s = tracker.series;
   const last = s.at(-1);
@@ -147,7 +148,7 @@ export function trackerFacts(tracker, { prefix = 't' } = {}) {
   const min = s.find((p) => p.value === Math.min(...values));
   const max = s.find((p) => p.value === Math.max(...values));
   const url = tracker.source?.url ?? '';
-  const name = `${tracker.source?.name ?? 'Source'} via AI Capital Wire tracker «${tracker.title}»`;
+  const name = via === 'tracker' ? `${tracker.source?.name ?? 'Source'} via AI Capital Wire tracker «${tracker.title}»` : `${tracker.source?.name ?? 'Source'}: «${tracker.title}»`;
   const f = (id, afirmacion, p) => ({
     id: `${prefix}${id}`,
     afirmacion,
@@ -174,7 +175,7 @@ export function trackerFacts(tracker, { prefix = 't' } = {}) {
  * series' high and low (first tirada, 18-dic-2026: «1.25 points below the
  * 2023 high» was right but blocked, because nobody had done the sum).
  */
-export function trackerCalcs(tracker) {
+export function trackerCalcs(tracker, { prefix = 't' } = {}) {
   const s = tracker?.series ?? [];
   if (s.length < 2) return [];
   const last = s.at(-1);
@@ -184,31 +185,31 @@ export function trackerCalcs(tracker) {
   const d = last.value - prev.value;
   const out = [
     {
-      id: 'tc1',
+      id: `${prefix}c1`,
       descripcion: `Change in ${tracker.title} between the last two readings`,
       formula: `${last.value} - ${prev.value}`,
       resultado: `${round(d)} ${unit}`,
-      basado_en: ['t1', 't2'],
+      basado_en: [`${prefix}1`, `${prefix}2`],
     },
   ];
   if (prev.value !== 0) {
     out.push({
-      id: 'tc2',
+      id: `${prefix}c2`,
       descripcion: `Percentage change in ${tracker.title} between the last two readings`,
       formula: `(${last.value} - ${prev.value}) / ${prev.value}`,
       resultado: `${round((d / Math.abs(prev.value)) * 100, 1)}%`,
-      basado_en: ['t1', 't2'],
+      basado_en: [`${prefix}1`, `${prefix}2`],
     });
   }
   // The same readings trackerFacts lists as t3 (a year ago), t4 (low) and t5 (high).
   const yearAgo = valueAt(s, new Date(Date.parse(last.date) - 365 * 864e5).toISOString());
   if (yearAgo && yearAgo !== last) {
     out.push({
-      id: 'tc3',
+      id: `${prefix}c3`,
       descripcion: `Change in ${tracker.title} over the year to the latest reading (${yearAgo.date} to ${last.date})`,
       formula: `${last.value} - ${yearAgo.value}`,
       resultado: `${round(last.value - yearAgo.value)} ${unit}`,
-      basado_en: ['t1', 't3'],
+      basado_en: [`${prefix}1`, `${prefix}3`],
     });
   }
   if (s.length > 2) {
@@ -217,20 +218,20 @@ export function trackerCalcs(tracker) {
     const max = s.find((p) => p.value === Math.max(...values));
     if (max.value !== last.value) {
       out.push({
-        id: 'tc4',
+        id: `${prefix}c4`,
         descripcion: `How far the latest reading is below the series high of ${max.date}`,
         formula: `${max.value} - ${last.value}`,
         resultado: `${round(max.value - last.value)} ${unit}`,
-        basado_en: ['t1', 't5'],
+        basado_en: [`${prefix}1`, `${prefix}5`],
       });
     }
     if (min.value !== last.value) {
       out.push({
-        id: 'tc5',
+        id: `${prefix}c5`,
         descripcion: `How far the latest reading is above the series low of ${min.date}`,
         formula: `${last.value} - ${min.value}`,
         resultado: `${round(last.value - min.value)} ${unit}`,
-        basado_en: ['t1', 't4'],
+        basado_en: [`${prefix}1`, `${prefix}4`],
       });
     }
   }
@@ -254,10 +255,12 @@ export function keepVerifiable(ficha, allowedUrls) {
   };
 }
 
-export async function investigar({ config, budget, plan, trackers, today }) {
+export async function investigar({ config, budget, plan, trackers, today, grafico = null }) {
   const tracker = trackers.find((t) => t.slug === plan.tracker);
+  // The official series to chart, downloaded by tirada.mjs: its readings are facts like a tracker's.
+  const serie = grafico ? comoTracker(grafico) : null;
   const docs = plan.tipo === 'nota-de-datos' ? [] : await primaryDocuments(plan);
-  const ownUrls = new Set([...docs.filter((d) => d.texto).map((d) => d.url), tracker?.source?.url].filter(Boolean));
+  const ownUrls = new Set([...docs.filter((d) => d.texto).map((d) => d.url), tracker?.source?.url, serie?.source?.url].filter(Boolean));
   let usd = 0;
 
   // A data note is written from our own series alone: no web research.
@@ -281,6 +284,9 @@ export async function investigar({ config, budget, plan, trackers, today }) {
     plan.tickers.length ? `Companies: ${plan.tickers.join(', ')}` : '',
     `Questions to answer:\n${plan.preguntas.map((q) => `- ${q}`).join('\n')}`,
     tracker ? `Our tracker on this, latest readings: ${tracker.series.slice(-4).map((p) => `${p.date} ${p.value} ${tracker.unit}`).join('; ')}` : '',
+    serie
+      ? `The article will carry a chart of «${serie.title}» (${serie.source.name}), already downloaded: ${serie.series.slice(-6).map((p) => `${p.date} ${p.value} ${serie.unit}`).join('; ')}. Do not research these readings again; use them for context.`
+      : '',
     docs.length
       ? `Primary documents, downloaded for you (you may also fetch them):\n\n${docs
           .map((d) => `<document url="${d.url}">\n${d.texto || `(could not download: ${d.error})`}\n</document>`)
@@ -334,6 +340,11 @@ export async function investigar({ config, budget, plan, trackers, today }) {
   if (tracker) {
     ficha.hechos.push(...trackerFacts(tracker));
     ficha.calculos.push(...trackerCalcs(tracker));
+  }
+  if (serie) {
+    ficha.hechos.push(...trackerFacts(serie, { prefix: 'g', via: 'serie' }));
+    // A percentage change of a rate (inflation up «20 %») misleads: for rates only the change in points.
+    ficha.calculos.push(...trackerCalcs(serie, { prefix: 'g' }).filter((c) => !(serie.unit.startsWith('%') && c.id === 'gc2')));
   }
   return { ficha, urls: allowed, docs, usd, notas: research.text };
 }

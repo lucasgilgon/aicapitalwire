@@ -123,6 +123,34 @@
   overflow-x: auto;
 }
 
+/*
+ * The numbers behind an official-data chart, folded under it: every value
+ * stays readable without the line, and the table does not lengthen the piece
+ * for readers who only want the picture.
+ */
+.article > details.datos {
+  max-width: none;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+}
+
+.article details.datos summary {
+  cursor: pointer;
+  color: var(--a-muted);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  text-decoration-color: var(--a-accent);
+}
+
+.article details.datos summary:hover,
+.article details.datos summary:focus-visible {
+  color: var(--a-heading);
+}
+
+.article details.datos[open] summary {
+  margin-bottom: 0.75em;
+}
+
 .article table {
   width: 100%;
   border-collapse: collapse;

@@ -6,9 +6,10 @@ name: Oficina · Redacción
 # paso y cómo se apaga: OFICINA.md.
 on:
   schedule:
-    # 06:17 UTC, laborables: después de que los trackers se actualicen (23:30)
+    # 06:17 UTC, todos los días (redaccion.dias decide cuáles escribe): después
+    # de que los trackers se actualicen (23:30)
     # y de que el Federal Register publique, antes de que abra Europa.
-    - cron: '17 6 * * 1-5'
+    - cron: '17 6 * * *'
   workflow_dispatch:
     inputs:
       seco:

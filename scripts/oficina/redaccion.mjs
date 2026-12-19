@@ -57,7 +57,7 @@ function tvMarkers(config, tickers) {
 }
 
 /** The Spanish edition's brief, in Spanish: the writer writes better Spanish when it is spoken to in Spanish. */
-function briefEs({ config, plan, ficha, articles, today }) {
+function briefEs({ config, plan, ficha, articles, today, grafico }) {
   const published = articles.filter((a) => !a.draft);
   const own = published.filter((a) => a.edicion === 'es');
   const english = published.filter((a) => a.edicion !== 'es').slice(0, 60);
@@ -77,6 +77,9 @@ function briefEs({ config, plan, ficha, articles, today }) {
     ficha.lagunas.length ? `La investigación no ha podido establecer: ${ficha.lagunas.join('; ')}. No rellenes esos huecos; donde importen, di que no se sabe.` : '',
     plan.tracker ? `Inserta nuestro tracker con [chart:${plan.tracker}].` : 'No hay tracker que insertar: no uses [chart:…].',
     markers.length ? `Gráficos de cotización que puedes insertar: ${markers.join(', ')}.` : 'Esta pieza no lleva gráficos de cotización.',
+    grafico
+      ? `Gráfico con datos oficiales: [grafico] dibuja «${grafico.titulo}» (${grafico.fuente.nombre}, ${grafico.puntos.length} datos hasta ${grafico.puntos.at(-1).date}), con su fuente y su tabla. Si ayuda al lector, ponlo una vez, en su propia línea, después del párrafo que da su último dato; sus lecturas son los hechos g… de la ficha. Si no encaja con la historia, no lo pongas.`
+      : 'No hay gráfico de datos oficiales: no uses [grafico].',
     linkable
       ? `Artículos nuestros que puedes enlazar:\n${linkable}\n${plan.enlaces_internos.length ? `Sugeridos por la planificación: ${plan.enlaces_internos.join(', ')}` : ''}\nCuando enlaces uno, descríbelo por su título o su tema («nuestra pieza sobre …»); el enlace es una referencia, así que no añadas en esa frase ningún dato nuevo.`
       : 'Aún no hay artículos nuestros que enlazar.',
@@ -86,8 +89,8 @@ function briefEs({ config, plan, ficha, articles, today }) {
     .join('\n\n');
 }
 
-function briefFor({ config, plan, ficha, articles, today }) {
-  if (edicionDe(plan) === 'es') return briefEs({ config, plan, ficha, articles, today });
+function briefFor({ config, plan, ficha, articles, today, grafico = null }) {
+  if (edicionDe(plan) === 'es') return briefEs({ config, plan, ficha, articles, today, grafico });
   const linkable = articles
     .filter((a) => !a.draft && a.edicion !== 'es')
     .map((a) => `- /${a.slug}/ — ${a.title}`)
@@ -106,6 +109,9 @@ function briefFor({ config, plan, ficha, articles, today }) {
     ficha.lagunas.length ? `The research could not establish: ${ficha.lagunas.join('; ')}. Do not fill these gaps; where they matter, say they are unknown.` : '',
     plan.tracker ? `Embed our tracker with [chart:${plan.tracker}].` : 'No tracker to embed: do not use [chart:…].',
     markers.length ? `Price charts you may embed: ${markers.join(', ')}.` : 'No price chart markers for this piece.',
+    grafico
+      ? `Official data chart: [grafico] draws "${grafico.titulo}" (${grafico.fuente.nombre}, ${grafico.puntos.length} readings to ${grafico.puntos.at(-1).date}) with its source and a data table. If it helps the reader, put it once, on its own line, after the paragraph that gives its latest reading; its readings are the g… facts in the fact sheet. If it does not fit the story, leave it out.`
+      : 'No official data chart: do not use [grafico].',
     `Our articles you may link:\n${linkable}\n${suggested}\nWhen you link one, describe it by its title or subject ("our earlier coverage of …"); the link is a pointer, so make no new claim of fact in that sentence.`,
     `Existing tags: ${tags}`,
   ]
@@ -113,13 +119,13 @@ function briefFor({ config, plan, ficha, articles, today }) {
     .join('\n\n');
 }
 
-export async function redactar({ config, budget, plan, ficha, articles, today }) {
+export async function redactar({ config, budget, plan, ficha, articles, today, grafico = null }) {
   const { json, usd } = await ask({
     label: 'Redacción',
     model: config.modelo,
     budget,
     system: systemPrompt({ articles, plan }),
-    user: briefFor({ config, plan, ficha, articles, today }),
+    user: briefFor({ config, plan, ficha, articles, today, grafico }),
     effort: 'medium',
     schema: draftSchema(edicionDe(plan)),
     maxUsd: budget.share('redaccion'),
@@ -129,7 +135,7 @@ export async function redactar({ config, budget, plan, ficha, articles, today })
 }
 
 /** One rewrite with Verification's list. The writer fixes; it does not argue. */
-export async function corregir({ config, budget, plan, ficha, articles, today, borrador, problemas }) {
+export async function corregir({ config, budget, plan, ficha, articles, today, borrador, problemas, grafico = null }) {
   const list = problemas.map((p, i) => `${i + 1}. [${p.gravedad}] ${p.regla}: ${p.detalle}`).join('\n');
   const { json, usd } = await ask({
     label: 'Redacción (corrección)',
@@ -137,7 +143,7 @@ export async function corregir({ config, budget, plan, ficha, articles, today, b
     budget,
     system: systemPrompt({ articles, plan }),
     user: [
-      briefFor({ config, plan, ficha, articles, today }),
+      briefFor({ config, plan, ficha, articles, today, grafico }),
       `<draft>\n# ${borrador.titulo}\n\n${borrador.cuerpo}\n</draft>`,
       edicionDe(plan) === 'es'
         ? `Verificación ha encontrado estos problemas:\n${list}\n\n` +

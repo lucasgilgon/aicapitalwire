@@ -80,8 +80,9 @@ export function internalPathsEs(articles) {
  * @param {Set<string>} o.allowedUrls  sources the research actually retrieved
  * @param {Set<string>} o.internalPaths  "/slug/" paths that exist on the site
  * @param {Set<string>} o.trackerSlugs
+ * @param {boolean} [o.grafico]  whether an official series was downloaded for this piece
  */
-export function checkDraft({ body, title, description, kind, evidence, allowedUrls, internalPaths, trackerSlugs, edicion = 'en' }) {
+export function checkDraft({ body, title, description, kind, evidence, allowedUrls, internalPaths, trackerSlugs, edicion = 'en', grafico = false }) {
   const problems = [];
   const es = edicion === 'es';
   const text = articleText(stripSources(body));
@@ -113,6 +114,12 @@ export function checkDraft({ body, title, description, kind, evidence, allowedUr
   // Markers.
   for (const m of body.matchAll(/\[chart:([^\]]+)\]/g)) {
     if (!trackerSlugs.has(m[1])) problems.push(problem('grave', 'gráfico', `[chart:${m[1]}] no es un tracker que exista.`));
+  }
+  const graficos = [...body.matchAll(/\[grafico(?::[^\]]*)?\]/g)];
+  if (graficos.length && !grafico) {
+    problems.push(problem('grave', 'gráfico', 'Usa [grafico], pero esta pieza no tiene serie oficial descargada: no habría gráfico que ver.'));
+  } else if (graficos.length > 1) {
+    problems.push(problem('aviso', 'gráfico', `[grafico] aparece ${graficos.length} veces; se deja el primero.`));
   }
   for (const m of body.matchAll(/\[tv:([^\]]+)\]/g)) {
     if (!/^[A-Z0-9]+:[A-Z0-9._-]+$/.test(m[1])) problems.push(problem('grave', 'gráfico', `[tv:${m[1]}] no tiene la forma BOLSA:TICKER.`));

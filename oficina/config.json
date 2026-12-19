@@ -34,7 +34,7 @@
     "hasta": 23
   },
   "redaccion": {
-    "dias": [1, 2, 3, 4, 5],
+    "dias": [0, 1, 2, 3, 4, 5, 6],
     "max_prs_abiertos": 3,
     "rondas_de_correccion": 2,
     "comprobar_enlaces": true

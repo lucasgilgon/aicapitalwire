@@ -26,7 +26,7 @@ Escribe en **dos ediciones**: la inglesa (aicapitalwire.com, IA, mercados y geop
 
 ## Un día de trabajo
 
-La tirada (`scripts/oficina/tirada.mjs`, laborables a las 06:17 UTC):
+La tirada (`scripts/oficina/tirada.mjs`, todos los días a las 06:17 UTC; `redaccion.dias` dice cuáles escribe):
 
 | Departamento | Qué hace | ¿Usa Claude? |
 | --- | --- | --- |
@@ -42,6 +42,14 @@ La tirada (`scripts/oficina/tirada.mjs`, laborables a las 06:17 UTC):
 Un artículo **bloqueado** también te llega, con `⛔` en el título y `draft: true` en el front matter: aunque lo fusiones por error, no se publica. Si lo arreglas tú, cambia `draft: true` por `draft: false` antes de fusionar.
 
 Si hay 3 PR esperando (`redaccion.max_prs_abiertos`), la oficina no escribe otro.
+
+**Fines de semana.** La tirada sale también sábado y domingo (`redaccion.dias` = 0…6). Con los mercados cerrados, Planificación prefiere actualidad en español, IA o una pieza de fondo antes que un movimiento de mercado. No sube el gasto: el ritmo del tope de 20 $ reparte los artículos por todo el mes, sea el día que sea. Para volver a solo laborables, `"dias": [1, 2, 3, 4, 5]`.
+
+### Gráficos con datos oficiales
+
+Cuando una historia va de un dato que publica una institución (IPC, paro, PIB, deuda, vivienda, tipos del BCE, Euríbor; de España o de la zona euro), Planificación elige la serie del catálogo (`scripts/oficina/lib/series.mjs`). La oficina la **descarga de la fuente oficial** (INE, Eurostat, BCE), no la escribe el modelo: sus lecturas entran en la ficha como hechos, y Redacción decide si pone el gráfico con el marcador `[grafico]`. En la web sale con el mismo diseño que los trackers: título, línea, último dato, enlace a la fuente, fecha de consulta y una tabla desplegable con los datos. El fichero viaja con el artículo en `content/graficos/<slug>.json` (lo que se descargó ese día, para que texto y gráfico digan lo mismo).
+
+Una serie cuyo último dato es demasiado viejo para presentarlo como actual se rechaza, y si la descarga falla la pieza sale sin gráfico. Para añadir una serie: una entrada más en `SERIES`, con su fuente.
 
 ### Pedir un tema concreto
 
@@ -126,7 +134,7 @@ La fuente **Defensa** (contratos del Pentágono) está apagada: war.gov bloquea 
 
 | Workflow | Cuándo |
 | --- | --- |
-| Oficina · Redacción | Laborables 06:17 UTC, o a mano (en seco, tema, forzar). |
+| Oficina · Redacción | Todos los días 06:17 UTC (los de `redaccion.dias`), o a mano (en seco, tema, forzar). |
 | Oficina · Vigía | Cada hora, al minuto 41, de 05 a 22 UTC (el horario fino lo pone la config), o a mano (en seco). |
 | Oficina · Distribución | Al llegar artículos a `main`. |
 | Oficina · Mantenimiento | Domingos 07:41 UTC, o a mano. |
@@ -191,5 +199,6 @@ npm run oficina:radar
 - `scripts/oficina/{radar,planificacion,investigacion,redaccion,verificacion,seo,publicacion}.mjs` — los departamentos de la tirada.
 - `scripts/oficina/{mantenimiento,distribucion,direccion}.mjs` — los semanales y el de después de publicar.
 - `scripts/oficina/lib/` — config, memoria (`estado`), gasto, cliente de Claude (`llm`), GitHub, fuentes, radar social (`social`), criba, cifras (en inglés y en español), verificación, formato de la casa (con sus reglas en español).
+- `scripts/oficina/lib/series.mjs` — el catálogo de series oficiales y su descarga; `src/lib/graficos.ts` y `embedGraficos` en `src/lib/embeds.ts` las dibujan.
 - `oficina/config.json` — los interruptores. `oficina/expedientes/` — el expediente de cada artículo (plan, ficha, verificación), que llega con su PR.
 - Web: `src/lib/articles.ts` (campos `aiAssisted`, `automated`, `imageCredit`, `breaking`; artículos en inglés en `content/articles/`, en español en `content/es/`), `src/app/(en)/[slug]/page.tsx` (aviso, firma Data Desk), `src/app/(en)/editorial-policy/page.tsx` (sección «Use of AI»), `src/app/(es)/` (la edición española: portada, secciones, artículo, archivo, RSS y política editorial), `src/lib/es.ts` (secciones y textos de la edición). La edición española no se indexa en buscadores hasta que tiene 3 artículos.

@@ -110,7 +110,7 @@ export function linkedArticles(body, articles) {
   return [...out.values()];
 }
 
-export async function verificar({ config, budget, plan, ficha, borrador, urls, articles, trackers }) {
+export async function verificar({ config, budget, plan, ficha, borrador, urls, articles, trackers, grafico = null }) {
   const es = plan.edicion === 'es';
   const internalPaths = new Set([
     '/',
@@ -134,6 +134,7 @@ export async function verificar({ config, budget, plan, ficha, borrador, urls, a
     internalPaths,
     trackerSlugs: new Set(trackers.map((t) => t.slug)),
     edicion: es ? 'es' : 'en',
+    grafico: Boolean(grafico),
   });
 
   if (config.redaccion.comprobar_enlaces) {

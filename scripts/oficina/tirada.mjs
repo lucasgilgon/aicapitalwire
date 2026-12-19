@@ -27,6 +27,7 @@ import { Budget, BudgetError } from './lib/gasto.mjs';
 import { git, github } from './lib/github.mjs';
 import { loadAllArticles, loadTrackers } from './lib/contenido.mjs';
 import { todayIso } from './lib/texto.mjs';
+import { bajarSerie } from './lib/series.mjs';
 import { radar } from './radar.mjs';
 import { planificar, withinPace } from './planificacion.mjs';
 import { enoughFacts, investigar, MIN_FACTS } from './investigacion.mjs';
@@ -211,10 +212,22 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
     });
     note(`Planificación: «${plan.titulo_provisional}» (${plan.tipo}, edición ${plan.edicion}). ${plan.motivo_es}`);
 
+    // The official series the planner chose, downloaded now so that the text
+    // and the chart come from the same readings. Without it the piece goes on.
+    let grafico = null;
+    if (plan.grafico) {
+      try {
+        grafico = await bajarSerie(plan.grafico, { edicion: plan.edicion, now });
+        note(`Gráfico: «${grafico.titulo}», ${grafico.puntos.length} datos de ${grafico.fuente.nombre} hasta ${grafico.puntos.at(-1).date}.`);
+      } catch (err) {
+        note(`Gráfico: no se ha podido bajar «${plan.grafico}» (${err.message}); la pieza va sin él.`);
+      }
+    }
+
     // Investigación.
     if (!isOn(config, 'investigacion')) throw new Stop('investigacion', 'parado', 'Investigación apagada.');
     enCurso = 'investigacion';
-    const research = await investigar({ config, budget, plan, trackers, today });
+    const research = await investigar({ config, budget, plan, trackers, today, grafico });
     const { ficha } = research;
     if (!enoughFacts(ficha)) {
       if (!dry) markSeen(state, [plan.clave]);
@@ -234,7 +247,7 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
 
     // Redacción + Verificación, with the correction rounds.
     if (!isOn(config, 'verificacion')) throw new Stop('verificacion', 'parado', 'Verificación apagada: sin ella la oficina no entrega artículos.');
-    const ctx = { config, budget, plan, ficha, articles, today };
+    const ctx = { config, budget, plan, ficha, articles, today, grafico };
     enCurso = 'redaccion';
     let { borrador } = await redactar(ctx);
     enCurso = 'verificacion';
@@ -280,11 +293,14 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
     // SEO, files and the build.
     if (!isOn(config, 'seo')) throw new Stop('seo', 'parado', 'SEO apagado.');
     enCurso = 'seo';
-    const s = await seo({ borrador, plan, articles, now, automated: provisional.ok && !dry, ejecucion });
+    const s = await seo({ borrador, plan, articles, now, automated: provisional.ok && !dry, ejecucion, grafico: Boolean(grafico) });
+    // The chart file is kept only if the article shows it.
+    const graficoFile = s.body.includes(`[grafico:${s.slug}]`) ? grafico : null;
     const files = filesFor(s.slug, plan.edicion);
     const exp = () =>
-      expediente({ slug: s.slug, plan, ficha, verificacion, rondas, coste, modelo: config.modelo, ejecucion, notas: research.notas, now });
-    const write = () => writeArticleFiles({ slug: s.slug, markdown: toMarkdown(s.body, s.data), expedienteJson: exp(), edicion: plan.edicion });
+      expediente({ slug: s.slug, plan, ficha, verificacion, rondas, coste, modelo: config.modelo, ejecucion, notas: research.notas, now, grafico: graficoFile });
+    const write = () =>
+      writeArticleFiles({ slug: s.slug, markdown: toMarkdown(s.body, s.data), expedienteJson: exp(), edicion: plan.edicion, grafico: graficoFile });
     await write();
     const build = buildSite();
     if (!build.ok) bloqueado = true;
@@ -316,7 +332,7 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
 
     // Publicación.
     if (dry || !isOn(config, 'publicacion')) {
-      const dir = await writeDryRun({ slug: s.slug, markdown: toMarkdown(s.body, s.data), expedienteJson: exp(), body, coverPath: s.image });
+      const dir = await writeDryRun({ slug: s.slug, markdown: toMarkdown(s.body, s.data), expedienteJson: exp(), body, coverPath: s.image, grafico: graficoFile });
       for (const f of Object.values(files)) await rm(join(ROOT, f), { force: true });
       record(state, {
         dep: 'publicacion',

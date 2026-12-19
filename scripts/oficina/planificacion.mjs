@@ -10,6 +10,7 @@
 
 import { CATEGORIES, EDICIONES, SECCION_EQUIVALENTE, SECCIONES, categoriasDe } from './lib/contenido.mjs';
 import { arr, ask, obj, oneOf, str } from './lib/llm.mjs';
+import { SERIES_IDS, catalogoParaPlan } from './lib/series.mjs';
 
 const EDITIONS = `
 AI Capital Wire has two editions.
@@ -35,6 +36,7 @@ Each working day you choose at most one article for the newsroom, for one editio
 Skip routine material: insider forms, routine anti-dumping reviews, procedural notices, appointments, subsidies to named bodies, holiday closures, minor personnel news, local crime, celebrity news, anything with no consequence for the edition's reader. Do not choose a story the site already covered unless the new document changes the picture — then say which article it overlaps (pisa_a). Never choose something that is already waiting for review.
 
 A data note (nota-de-datos, English edition only) is for one of our trackers moving meaningfully, and it is written from that tracker's series alone: no web research, no documents. Its angle can only describe what the series shows — the latest reading, the previous one, the change, a year ago, the series high and low. Choose it only when that is the whole story. If the story needs anything else — why it moved, who decided, a vote, a statement, the market reaction, other prices — plan it as news instead: take the primary document behind the move if the Radar found it (a central bank's statement, an agency's release), otherwise the tracker candidate itself, and set the tracker so it is embedded. Research then goes to the web for the rest. A central-bank rate decision is always news.
+A chart of official data makes a piece: when one of the series in the catalog below shows what the story is about (inflation for a price story, unemployment for a jobs story, the ECB rate or the Euribor for a mortgage story, public debt for a budget story), set grafico to its id. The office downloads it from the source and puts it in the article. Leave it "" when no series is plainly about the story: a loosely related chart is worse than none.
 An evergreen piece of your own (clave "propio") only when no news candidate is worth it and the archive has a clear gap; not more than one a week (see the recent office work).
 
 It is fine — often right — to publish nothing. Then decision is "skip".
@@ -65,6 +67,7 @@ export function planSchema(trackerSlugs, { urgente = false } = {}) {
     por_que_ahora: str(),
     tickers: arr(str()),
     tracker: oneOf(['', ...trackerSlugs], 'Tracker to embed, or ""'),
+    grafico: oneOf(['', ...SERIES_IDS], 'Official data series to chart in the article, or ""'),
     fuentes_primarias: arr(str(), 'URLs of the primary documents to research, taken from the candidates'),
     preguntas: arr(str(), 'Questions the research must answer'),
     enlaces_internos: arr(str(), 'Slugs of existing articles worth linking'),
@@ -118,6 +121,10 @@ export async function planificar({ config, budget, candidatos, articles, tracker
 
   const user = [
     `Today is ${today}${urgente ? `, ${now.toISOString().slice(11, 16)} UTC` : ''}.`,
+    // At weekends the markets are shut: a market wrap has nothing new, current affairs and considered pieces do.
+    !urgente && [0, 6].includes(now.getUTCDay())
+      ? `It is ${now.getUTCDay() === 6 ? 'Saturday' : 'Sunday'}: markets are closed, so prefer current affairs (the Spanish edition), AI, or a considered evergreen piece over a market move.`
+      : '',
     spanishOn
       ? `Last 30 days: ${mix.en} articles in English, ${mix.es} in Spanish. Aim over the month for about ${Math.round((config.ediciones.parte_es ?? 0.5) * 100)} % in Spanish; on any given day the better story wins.`
       : 'The Spanish edition is switched off: plan for the English edition only.',
@@ -126,6 +133,7 @@ export async function planificar({ config, budget, candidatos, articles, tracker
       : '',
     `${urgente ? 'The flagged story, and the candidates that tell the same story' : 'Candidates from the Radar, best scored first'} (JSON, one per line):\n${candidatos.map((c) => JSON.stringify(forPrompt(c))).join('\n')}`,
     `Our trackers: ${trackers.map((t) => `${t.slug} (${t.title}, ${t.category})`).join('; ')}`,
+    `Official data series we can chart (grafico):\n${catalogoParaPlan(spanishOn ? 'es' : 'en')}`,
     `Already waiting for review — do not duplicate:\n${pendientes.length ? pendientes.map((t) => `- ${t}`).join('\n') : '(nothing)'}`,
     `Recent office work:\n${recientes.length ? recientes.map((r) => `- ${r}`).join('\n') : '(none yet)'}`,
     `The archive (edition | slug | section | date | title | tags):\n${coverage}`,
@@ -173,6 +181,7 @@ export function validatePlan(plan, { candidatos, articles, trackerSlugs, tema, u
     descartadas: plan.descartadas.filter((k) => known.has(k)),
     enlaces_internos: plan.enlaces_internos.filter((s) => slugs.has(s)),
     tracker: trackerSlugs.includes(plan.tracker) ? plan.tracker : '',
+    grafico: SERIES_IDS.includes(plan.grafico) ? plan.grafico : '',
     pisa_a: slugs.has(plan.pisa_a) ? plan.pisa_a : '',
   };
   if (out.decision === 'skip') return out;
@@ -195,6 +204,7 @@ export function validatePlan(plan, { candidatos, articles, trackerSlugs, tema, u
     if (out.edicion !== 'en') out.tipo = 'news';
     else {
       out.tracker = out.candidato?.tracker ?? out.tracker;
+      out.grafico = ''; // a data note already charts its tracker
       if (!out.tracker) return { ...out, decision: 'skip', motivo_es: 'Una nota de datos necesita un tracker y no lo tiene.' };
     }
   }

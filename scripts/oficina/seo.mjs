@@ -208,7 +208,22 @@ export function frontMatter({ slug, borrador, plan, articles, image, now, automa
   };
 }
 
-export async function seo({ borrador, plan, articles, now, automated = false, ejecucion }) {
+/**
+ * The writer's `[grafico]` becomes `[grafico:slug]` on a paragraph of its
+ * own: the chart file is named after the article. Only the first one stays,
+ * and none does when no series was downloaded.
+ */
+export function placeGrafico(body, slug, grafico) {
+  let first = true;
+  const out = body.replace(/[ \t]*\[grafico(?::[^\]]*)?\][ \t]*/g, () => {
+    if (!grafico || !first) return '';
+    first = false;
+    return `\n\n[grafico:${slug}]\n\n`;
+  });
+  return out.replace(/\n{3,}/g, '\n\n').trim();
+}
+
+export async function seo({ borrador, plan, articles, now, automated = false, ejecucion, grafico = false }) {
   const es = plan.edicion === 'es';
   // Unique across both editions: the cover lives in one folder for both.
   const slug = uniqueSlug(borrador.titulo, articles, es ? RESERVADOS_ES : []);
@@ -220,7 +235,7 @@ export async function seo({ borrador, plan, articles, now, automated = false, ej
     breaking: plan.tipo === 'urgente' ? (es ? 'ÚLTIMA HORA' : 'BREAKING') : false,
   });
   const data = frontMatter({ slug, borrador, plan, articles, image, now, automated, ejecucion });
-  const body = withToc(borrador.cuerpo, es ? 'es' : 'en');
+  const body = withToc(placeGrafico(borrador.cuerpo, slug, grafico), es ? 'es' : 'en');
   const markdown = toMarkdown(body, data);
   return { slug, markdown, data, body, image };
 }

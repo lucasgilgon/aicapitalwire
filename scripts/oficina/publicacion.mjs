@@ -16,6 +16,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ROOT } from './lib/config.mjs';
@@ -35,6 +36,8 @@ export const filesFor = (slug, edicion = 'en') => ({
   article: `${contentDir(edicion)}/${slug}.md`,
   cover: `public/images/${slug}.webp`,
   expediente: `oficina/expedientes/${slug}.json`,
+  // Only when the piece has an official-data chart.
+  grafico: `content/graficos/${slug}.json`,
 });
 
 /** The pull request's title: what Lucas sees in the notification. */
@@ -44,7 +47,7 @@ export function pullTitle({ titulo, bloqueado, urgente, edicion }) {
   return titulo;
 }
 
-export function expediente({ slug, plan, ficha, verificacion, rondas, coste, modelo, ejecucion, notas, now }) {
+export function expediente({ slug, plan, ficha, verificacion, rondas, coste, modelo, ejecucion, notas, now, grafico = null }) {
   return {
     version: 1,
     slug,
@@ -60,16 +63,21 @@ export function expediente({ slug, plan, ficha, verificacion, rondas, coste, mod
       verificador: verificacion.verificador,
       rondas_de_correccion: rondas,
     },
+    grafico: grafico ? { serie: grafico.serie, fuente: grafico.fuente, consultado: grafico.consultado, ultimo: grafico.puntos.at(-1) } : null,
     notas_de_investigacion: clip(notas ?? '', 30000),
   };
 }
 
-export async function writeArticleFiles({ slug, markdown, expedienteJson, edicion = 'en' }) {
+export async function writeArticleFiles({ slug, markdown, expedienteJson, edicion = 'en', grafico = null }) {
   const f = filesFor(slug, edicion);
   await mkdir(join(ROOT, 'oficina/expedientes'), { recursive: true });
   await mkdir(join(ROOT, contentDir(edicion)), { recursive: true });
   await writeFile(join(ROOT, f.article), markdown, 'utf8');
   await writeFile(join(ROOT, f.expediente), `${JSON.stringify(expedienteJson, null, 2)}\n`, 'utf8');
+  if (grafico) {
+    await mkdir(join(ROOT, 'content/graficos'), { recursive: true });
+    await writeFile(join(ROOT, f.grafico), `${JSON.stringify(grafico, null, 2)}\n`, 'utf8');
+  }
   return f;
 }
 
@@ -167,7 +175,7 @@ export async function openPull({ gh, config, slug, files, borrador, body, bloque
   const base = current !== 'HEAD' ? current : process.env.GITHUB_REF_NAME || 'main';
   configureBotIdentity();
   git(['checkout', '-b', branch]);
-  git(['add', files.article, files.cover, files.expediente]);
+  git(['add', ...Object.values(files).filter((f) => existsSync(join(ROOT, f)))]);
   git(['commit', '-m', `${bloqueado ? '[bloqueado] ' : ''}Oficina: ${borrador.titulo}`]);
   git(['push', '-u', 'origin', branch]);
   git(['checkout', base]);
@@ -232,12 +240,13 @@ export async function openPull({ gh, config, slug, files, borrador, body, bloque
 }
 
 /** The dry-run equivalent: the same files and the PR body, in a folder the workflow uploads. */
-export async function writeDryRun({ slug, markdown, expedienteJson, body, coverPath }) {
+export async function writeDryRun({ slug, markdown, expedienteJson, body, coverPath, grafico = null }) {
   const dir = join(ROOT, 'oficina-salida', slug);
   await mkdir(dir, { recursive: true });
   await writeFile(join(dir, `${slug}.md`), markdown, 'utf8');
   await writeFile(join(dir, 'expediente.json'), `${JSON.stringify(expedienteJson, null, 2)}\n`, 'utf8');
   await writeFile(join(dir, 'PR.md'), body, 'utf8');
+  if (grafico) await writeFile(join(dir, 'grafico.json'), `${JSON.stringify(grafico, null, 2)}\n`, 'utf8');
   if (coverPath) execFileSync('cp', [join(ROOT, 'public', coverPath), join(dir, 'portada.webp')]);
   return dir;
 }

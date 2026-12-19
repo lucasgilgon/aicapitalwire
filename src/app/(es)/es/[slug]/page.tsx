@@ -5,7 +5,8 @@ import { notFound } from 'next/navigation';
 import TradingViewEmbeds from '@/components/TradingViewEmbeds';
 import JsonLd from '@/components/JsonLd';
 import Listado from '@/components/es/Listado';
-import { embedCharts, embedTradingView } from '@/lib/embeds';
+import { embedCharts, embedGraficos, embedTradingView } from '@/lib/embeds';
+import { getGraficosFor } from '@/lib/graficos';
 import { getTrackers } from '@/lib/trackers';
 import { extractFaq, getArticulo, getArticulos, renderBody, type Articulo } from '@/lib/articles';
 import {
@@ -137,7 +138,8 @@ async function SeccionEs({ slug }: { slug: SeccionSlug }) {
 async function ArticuloEs({ articulo: a }: { articulo: Articulo }) {
   const seccion = seccionMap[a.category];
   const trackers = new Map((await getTrackers()).map((t) => [t.slug, t]));
-  const html = embedTradingView(embedCharts(renderBody(a.body), trackers, 'es'), 'es');
+  const graficos = await getGraficosFor(a.body);
+  const html = embedTradingView(embedGraficos(embedCharts(renderBody(a.body), trackers, 'es'), graficos, 'es'), 'es');
   const faq = extractFaq(html);
 
   const relacionados = (await getArticulos())

@@ -24,8 +24,8 @@ const ESCAPES: Record<string, string> = {
  */
 const esc = (value: string) => value.replace(/[&<>"']/g, (c) => ESCAPES[c]);
 
-export const shortDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-GB', {
+export const shortDate = (iso: string, lang: 'en' | 'es' = 'en') =>
+  new Date(iso).toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-GB', {
     month: 'short',
     year: 'numeric',
     timeZone: 'UTC',
@@ -37,6 +37,8 @@ export interface ChartOptions {
   label: string;
   reference?: number;
   referenceLabel?: string;
+  /** Language of the date labels and the screen-reader description. */
+  lang?: 'en' | 'es';
 }
 
 /**
@@ -53,7 +55,7 @@ export interface ChartOptions {
  * crisp at any width and remains selectable, translatable and readable by a
  * screen reader.
  */
-export function chartHtml({ series, unit, label, reference, referenceLabel }: ChartOptions): string {
+export function chartHtml({ series, unit, label, reference, referenceLabel, lang = 'en' }: ChartOptions): string {
   const values = series.map((p) => p.value);
   // The threshold has to be inside the scale, or the line it explains is drawn
   // outside the frame and the chart quietly lies about the gap.
@@ -68,10 +70,15 @@ export function chartHtml({ series, unit, label, reference, referenceLabel }: Ch
   const line = `M${series.map((p, i) => `${x(i).toFixed(2)},${y(p.value).toFixed(2)}`).join('L')}`;
   const area = `${line}L${x(series.length - 1)},${H}L${x(0)},${H}Z`;
   const last = series[series.length - 1];
-  const from = shortDate(series[0].date);
-  const to = shortDate(last.date);
+  const from = shortDate(series[0].date, lang);
+  const to = shortDate(last.date, lang);
+  // Spanish writes the decimal comma.
+  const num = (v: number) => (lang === 'es' ? String(v).replace('.', ',') : String(v));
 
-  const alt = `${label}, ${from} to ${to}. Range ${min} to ${max} ${unit}.`;
+  const alt =
+    lang === 'es'
+      ? `${label}, de ${from} a ${to}. Entre ${num(min)} y ${num(max)} (${unit}).`
+      : `${label}, ${from} to ${to}. Range ${min} to ${max} ${unit}.`;
 
   const refLine =
     reference === undefined
@@ -85,7 +92,7 @@ export function chartHtml({ series, unit, label, reference, referenceLabel }: Ch
       ? ''
       : `<span class="ml-2 whitespace-nowrap"><span aria-hidden="true" class="mr-1">&#8212; &#8212;</span>${esc(
           referenceLabel,
-        )} (${reference})</span>`;
+        )} (${reference === undefined ? '' : num(reference)})</span>`;
 
   return (
     '<figure class="mt-6">' +
@@ -101,8 +108,8 @@ export function chartHtml({ series, unit, label, reference, referenceLabel }: Ch
     `<circle cx="${x(series.length - 1)}" cy="${y(last.value)}" r="4" fill="var(--color-accent)" />` +
     '</svg>' +
     // The extremes of the scale, so the line cannot mislead about its range.
-    `<span class="meta absolute right-0 top-0">${max}</span>` +
-    `<span class="meta absolute bottom-0 right-0">${min}</span>` +
+    `<span class="meta absolute right-0 top-0">${num(max)}</span>` +
+    `<span class="meta absolute bottom-0 right-0">${num(min)}</span>` +
     '</div>' +
     '<figcaption class="meta mt-2 flex justify-between border-t border-rule pt-2">' +
     `<span>${esc(from)}</span>` +
