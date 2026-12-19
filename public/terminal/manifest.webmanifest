@@ -1,0 +1,13 @@
+{
+  "name": "ACW://TERMINAL",
+  "short_name": "ACW TERM",
+  "description": "AI Capital Wire terminal-style market monitor. AI, capital and geopolitics — decoded for investors.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#050505",
+  "theme_color": "#050505",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

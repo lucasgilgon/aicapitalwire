@@ -20,6 +20,15 @@ const nextConfig: NextConfig = {
    * the nearest page that answers the same question — a reader who wanted the
    * track record wants to know when we were wrong.
    */
+  /**
+   * ACW://TERMINAL is a static app in public/terminal/ (its own HTML, CSS and
+   * JS, outside the site's layout). The folder has an index.html, which
+   * Next doesn't serve for a bare directory, so /terminal/ is mapped to it.
+   */
+  async rewrites() {
+    return [{ source: '/terminal', destination: '/terminal/index.html' }];
+  },
+
   async redirects() {
     return [
       // Both hostnames resolve to the same deployment, so without this every

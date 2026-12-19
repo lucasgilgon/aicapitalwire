@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Logo from '@/components/Logo';
+import MarketTicker from '@/components/MarketTicker';
 import { getArticles, getArticulos } from '@/lib/articles';
 import { edicion } from '@/lib/es';
 import { nav, site } from '@/lib/site';
@@ -68,17 +69,29 @@ export default async function Header() {
           <ul className="-mx-3 flex flex-wrap items-center py-2">
             {nav.map((item) => (
               <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className="block px-3 py-1 text-sm font-semibold text-ink-soft transition-colors hover:text-accent"
-                >
-                  {item.label}
-                </Link>
+                {item.href === '/terminal' ? (
+                  // The terminal is a static app in public/, outside the router: a plain link, full page load.
+                  // eslint-disable-next-line @next/next/no-html-link-for-pages
+                  <a
+                    href="/terminal/"
+                    className="block px-3 py-1 text-sm font-semibold text-ink-soft transition-colors hover:text-accent"
+                  >
+                    {item.label}
+                  </a>
+                ) : (
+                  <Link
+                    href={item.href}
+                    className="block px-3 py-1 text-sm font-semibold text-ink-soft transition-colors hover:text-accent"
+                  >
+                    {item.label}
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
         </nav>
       </div>
+      <MarketTicker />
     </header>
   );
 }
