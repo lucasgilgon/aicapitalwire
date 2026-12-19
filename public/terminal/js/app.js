@@ -111,7 +111,9 @@
   // Price: 2 decimals, thousands separator
   function fmtPrice(v) {
     if (!isNum(v)) return '—';
-    return v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    // Exchange rates such as EUR/USD 1.0704 need four decimals; nothing else on the board trades below 2.
+    var dp = Math.abs(v) < 2 ? 4 : 2;
+    return v.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
   }
 
   // Signed change % with 2 decimals
@@ -229,7 +231,7 @@
     var xLabel = is1Y
       ? '1Y · ' + points.length + ' weekly closes'
       : '1M · ' + points.length + ' daily closes';
-    var ariaLabel = is1Y ? '1 year weekly closes chart' : '1 month daily closes chart';
+    var ariaLabel = (is1Y ? '1 year weekly closes chart' : '1 month daily closes chart') + ' (' + xLabel + ')';
     var W = 720, H = 200, padL = 54, padR = 112, padT = 18, padB = 24;
     var iw = W - padL - padR, ih = H - padT - padB;
     var min = Math.min.apply(null, points);
@@ -279,9 +281,8 @@
     s += '<text x="' + (W - padR + 6) + '" y="' + (Y(last) + 4) + '" fill="' + col + '" font-size="11" ' +
          'font-weight="bold" font-family="inherit">LAST ' + fmtPrice(last) + '</text>';
 
-    // x label (anchored right to avoid colliding with MIN marker)
-    s += '<text x="' + (W - padR) + '" y="' + (H - 6) + '" fill="#5C5C5C" font-size="10" font-family="inherit" ' +
-         'text-anchor="end">' + xLabel + '</text>';
+    // The range (1M or 1Y, and how many closes) is in the accessible label and
+    // on the range buttons; drawn at the bottom it collided with the MIN marker.
 
     s += '</svg>';
     return s;
@@ -405,12 +406,17 @@
     return tr;
   }
 
+  // Levels whose rise is not a gain for holders (fear gauge, yield, dollar,
+  // exchange rate) are not "movers" in the gainers/losers sense.
+  var NOT_MOVERS = { '^VIX': 1, '^TNX': 1, 'DX-Y.NYB': 1, 'EURUSD=X': 1 };
+
   function renderMovers() {
     var all = Object.keys(DATA.quotes).map(function (k) { return DATA.quotes[k]; })
-      .filter(function (q) { return isNum(q.chgPct); });
+      .filter(function (q) { return isNum(q.chgPct) && !NOT_MOVERS[q.symbol]; });
     var sorted = all.slice().sort(function (a, b) { return b.chgPct - a.chgPct; });
-    var up = sorted.slice(0, 5);
-    var dn = sorted.slice(-5).reverse();
+    // A gainer has to be up and a loser down: on a broad rally there may be fewer than five of either.
+    var up = sorted.filter(function (q) { return q.chgPct > 0; }).slice(0, 5);
+    var dn = sorted.filter(function (q) { return q.chgPct < 0; }).slice(-5).reverse();
     var upT = $('movers-up'), dnT = $('movers-dn');
     upT.textContent = ''; dnT.textContent = '';
     up.forEach(function (q) { upT.appendChild(moverRow(q)); });
@@ -1827,8 +1833,17 @@
     var total = DATA ? Object.keys(DATA.quotes).length : 0;
     if (res.ok > 0 && res.source === 'endpoint') {
       var full = res.ok >= Math.ceil(total * 0.9);
-      badge.textContent = (full ? 'LIVE · DELAYED · ' : 'PARTIAL · ') + res.ok + '/' + total +
-        ' UPDATED · ' + liveRefreshSeconds() + 's';
+      // Say when Wall Street is shut: on a weekend the board shows Friday's close, not live prices.
+      var spx = DATA.quotes['^GSPC'];
+      var shut = spx && spx.state && spx.state !== 'REGULAR' && spx.state !== 'PRE' && spx.state !== 'POST';
+      var closeDay = shut && isNum(spx.time)
+        ? new Date(spx.time * 1000).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'America/New_York' }).toUpperCase()
+        : '';
+      badge.textContent = !full
+        ? 'PARTIAL · ' + res.ok + '/' + total + ' UPDATED · ' + liveRefreshSeconds() + 's'
+        : shut
+          ? 'US MARKET CLOSED · LAST CLOSE ' + closeDay + ' · ' + res.ok + '/' + total + ' FEEDS'
+          : 'DELAYED · ' + res.ok + '/' + total + ' UPDATED · ' + liveRefreshSeconds() + 's';
       badge.title = full
         ? 'Delayed quotes from Yahoo Finance, refreshed every ' + liveRefreshSeconds() + ' s. Press D for each instrument\'s time and source.'
         : (total - res.ok) + ' instruments were not updated in the last refresh and are dimmed. Press D for details.';
@@ -1891,7 +1906,7 @@
       bootEl.textContent = 'ACW://TERMINAL READY · ' + Object.keys(DATA.quotes).length +
         ' INSTRUMENTS · ' + (res.ok > 0
           ? (res.source === 'endpoint'
-              ? 'LIVE MODE (' + res.ok + ' FEEDS · ' + endpointUrl() + ')'
+              ? 'AUTO-REFRESH (' + res.ok + ' DELAYED FEEDS · ' + endpointUrl() + ')'
               : 'LIVE MODE (' + res.ok + '/' + LIVE_MAP.length + ' FEEDS OK · FINNHUB)')
           : 'LIVE FAILED · SNAPSHOT MODE');
       bootEl.classList.toggle('error', res.ok === 0);

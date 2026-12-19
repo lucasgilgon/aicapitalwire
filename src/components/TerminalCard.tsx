@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 type Item = { symbol: string; label: string; price: number; chgPct: number | null; points: boolean; sparkline: number[] };
 type Summary = {
   generatedUTC: string;
+  session?: { state: string | null; time: number | null } | null;
   gpr: { value: number; band: string } | null;
   quotes: Item[];
   gainers: Item[];
@@ -20,36 +21,35 @@ type Summary = {
 
 const copy = {
   en: {
-    kicker: 'Live market monitor',
+    kicker: 'Markets data, risk and official figures',
     gpr: 'Geopolitical risk',
     movers: 'Biggest moves',
     cta: 'Open the terminal',
     blurb: 'Indices, AI and chip stocks, defense, oil, Fed and ECB data, insider trades.',
-    delayed: 'Delayed data',
+    delayed: 'Quotes delayed up to 15 min',
+    lastClose: 'US prices: last close,',
+    open: 'Market open',
+    closed: 'Market closed',
     locale: 'en-US',
     bands: {} as Record<string, string>,
   },
   es: {
-    kicker: 'Monitor de mercados en directo',
+    kicker: 'Mercados, riesgo y cifras oficiales',
     gpr: 'Riesgo geopolítico',
     movers: 'Mayores movimientos',
     cta: 'Abrir el terminal',
     blurb: 'Índices, IA y chips, defensa, petróleo, datos de la Fed y el BCE, compras de directivos.',
-    delayed: 'Datos con retraso',
+    delayed: 'Cotizaciones con hasta 15 min de retraso',
+    lastClose: 'Precios de EE. UU.: último cierre,',
+    open: 'Mercado abierto',
+    closed: 'Mercado cerrado',
     locale: 'es-ES',
     bands: { CALM: 'CALMA', LOW: 'BAJO', ELEVATED: 'ELEVADO', HIGH: 'ALTO', EXTREME: 'EXTREMO' } as Record<string, string>,
   },
 };
 
-const BAND_COLOR: Record<string, string> = {
-  CALM: '#00c176',
-  LOW: '#a6ff00',
-  ELEVATED: '#f2b300',
-  HIGH: '#f86c00',
-  EXTREME: '#ff4d4d',
-};
-
-function Spark({ points, up }: { points: number[]; up: boolean }) {
+/** A month of closes in neutral grey: the colour belongs to the day's change beside it, not to the month. */
+function Spark({ points }: { points: number[] }) {
   if (points.length < 2) return null;
   const w = 56;
   const h = 16;
@@ -60,7 +60,7 @@ function Spark({ points, up }: { points: number[]; up: boolean }) {
     .join(' ');
   return (
     <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden="true" className="tcard-spark">
-      <polyline points={d} fill="none" stroke={up ? '#00c176' : '#ff4d4d'} strokeWidth="1.2" />
+      <polyline points={d} fill="none" stroke="#8b9097" strokeWidth="1.2" />
     </svg>
   );
 }
@@ -89,14 +89,20 @@ export default function TerminalCard({ lang = 'en' }: { lang?: 'en' | 'es' }) {
   }, []);
 
   const num = (v: number, dp = 2) =>
-    v.toLocaleString(t.locale, { minimumFractionDigits: dp, maximumFractionDigits: dp });
+    v.toLocaleString(t.locale, { minimumFractionDigits: dp, maximumFractionDigits: dp, useGrouping: 'always' } as Intl.NumberFormatOptions);
   const pct = (v: number | null) =>
     v === null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${num(Math.abs(v))}%`;
   const dir = (v: number | null) => (v === null || v === 0 ? '' : v > 0 ? 'up' : 'dn');
-  const price = (q: Item) => (q.points ? '' : '$') + num(q.price, q.price >= 10000 ? 0 : 2);
+  const price = (q: Item) => {
+    const v = num(q.price, q.price >= 10000 ? 0 : 2);
+    return q.points ? v : lang === 'es' ? `${v} $` : `$${v}`;
+  };
+  const open = data?.session?.state === 'REGULAR';
+  const closedAt = data?.session?.time
+    ? new Date(data.session.time * 1000).toLocaleDateString(t.locale, { weekday: 'short', day: 'numeric', month: 'short' })
+    : '';
 
   const gauge = data?.gpr;
-  const color = gauge ? BAND_COLOR[gauge.band] ?? '#a6ff00' : '#a6ff00';
 
   return (
     // A static app in public/, outside the router: a plain link.
@@ -104,27 +110,29 @@ export default function TerminalCard({ lang = 'en' }: { lang?: 'en' | 'es' }) {
     <a href="/terminal/" className="tcard" aria-label={`ACW://TERMINAL — ${t.cta}`}>
       <div className="tcard-head">
         <span className="tcard-brand">ACW://TERMINAL</span>
-        <span className="tcard-live">
-          <span className="tcard-dot" aria-hidden="true" />
-          LIVE
-        </span>
+        {data && (
+          <span className={`tcard-live${open ? '' : ' off'}`}>
+            <span className="tcard-dot" aria-hidden="true" />
+            {open ? t.open : t.closed}
+          </span>
+        )}
       </div>
       <p className="tcard-kicker">{t.kicker}</p>
 
       <div className="tcard-gpr">
         <div>
           <p className="tcard-label">{t.gpr}</p>
-          <p className="tcard-band" style={{ color }}>
+          <p className="tcard-band">
             {gauge ? (t.bands[gauge.band] ?? gauge.band) : '—'}
           </p>
         </div>
-        <p className="tcard-gauge" style={{ color }}>
+        <p className="tcard-gauge">
           {gauge ? gauge.value : '··'}
           <span>/100</span>
         </p>
       </div>
       <div className="tcard-meter" aria-hidden="true">
-        <span style={{ width: `${gauge?.value ?? 0}%`, background: color }} />
+        <span style={{ width: `${gauge?.value ?? 0}%` }} />
       </div>
 
       <ul className="tcard-quotes">
@@ -132,7 +140,7 @@ export default function TerminalCard({ lang = 'en' }: { lang?: 'en' | 'es' }) {
           q ? (
             <li key={q.symbol}>
               <span className="tcard-sym">{q.label}</span>
-              <Spark points={q.sparkline} up={(q.sparkline.at(-1) ?? 0) >= (q.sparkline[0] ?? 0)} />
+              <Spark points={q.sparkline} />
               <span className="tcard-px">{price(q)}</span>
               <span className={`tcard-chg ${dir(q.chgPct)}`}>{pct(q.chgPct)}</span>
             </li>
@@ -159,7 +167,7 @@ export default function TerminalCard({ lang = 'en' }: { lang?: 'en' | 'es' }) {
       <span className="tcard-cta">
         {t.cta} <span aria-hidden="true">→</span>
       </span>
-      <p className="tcard-foot">{t.delayed}</p>
+      <p className="tcard-foot">{data && !open && closedAt ? `${t.lastClose} ${closedAt}` : t.delayed}</p>
     </a>
   );
 }

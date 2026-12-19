@@ -127,7 +127,9 @@ export async function gpr() {
   const m = await market();
   const series: Record<string, number[]> = {};
   for (const s of ['^VIX', 'BZ=F', 'GC=F', 'DX-Y.NYB', 'ITA', '^GSPC']) {
-    if (m[s]) series[s] = weekly(m[s].closes).map(round2);
+    // Ending on the quote, not the last daily bar: a future's bar can lag its quote, and the
+    // terminal ranks the quote, so the front page and the terminal must read the same number.
+    if (m[s]) series[s] = weekly(chartSeries(m[s]).closes).map(round2);
   }
   // ITA and the S&P 500 have to line up week for week for the ratio to mean anything.
   if (series.ITA && series['^GSPC'] && series.ITA.length !== series['^GSPC'].length) {
@@ -179,7 +181,7 @@ const band = (v: number) =>
 
 const pct = (v: number | null) => (v === null ? 'n/a' : `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`);
 const money = (v: number) =>
-  v >= 10000 ? `$${(v / 1000).toFixed(1)}k` : `$${v.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+  v >= 10000 ? `$${(v / 1000).toFixed(1)}k` : `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const ordinal = (n: number) => {
   const r = Math.round(n);
   const s = r % 100 >= 11 && r % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][r % 10] ?? 'th';
@@ -190,6 +192,12 @@ const label = (s: string) => names[s]?.replace(/ \(.*\)$/, '') ?? s;
 const isPoints = (s: string) => /^\^|=X$/.test(s) || s === 'DX-Y.NYB';
 const level = (s: string, v: number) =>
   isPoints(s) ? v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : money(v);
+
+/** Which third of its 52-week range a price sits in. */
+const third = (p: number, lo: number, hi: number) => {
+  const x = (p - lo) / (hi - lo || 1);
+  return x < 1 / 3 ? 'lower third' : x < 2 / 3 ? 'middle third' : 'upper third';
+};
 
 /**
  * Six lines written from the numbers, not by a model: every figure in them is
@@ -202,13 +210,16 @@ export async function brief() {
   const q = (s: string) => m[s];
 
   // 1. The board's biggest move.
-  const movers = universe.map((s) => m[s]).filter((d): d is Daily => !!d && isNum(d.chgPct));
+  const board = universe.map((s) => m[s]).filter((d): d is Daily => !!d && isNum(d.chgPct));
+  const movers = board.filter((d) => !NOT_MOVERS.has(d.symbol));
   if (movers.length) {
     const top = [...movers].sort((a, b) => Math.abs(b.chgPct!) - Math.abs(a.chgPct!))[0];
-    const up = movers.filter((d) => d.chgPct! > 0).length;
+    const up = board.filter((d) => d.chgPct! > 0).length;
+    const vix = q('^VIX');
     lines.push(
-      `BIGGEST MOVE: ${label(top.symbol)} ${pct(top.chgPct)} to ${level(top.symbol, top.price)}, the largest move on the board. ` +
-        `Breadth: ${up} of ${movers.length} instruments higher.`,
+      `BIGGEST MOVE: ${label(top.symbol)} ${pct(top.chgPct)} to ${level(top.symbol, top.price)}. ` +
+        `Breadth: ${up} of ${board.length} instruments higher.` +
+        (vix && isNum(vix.chgPct) ? ` VIX ${pct(vix.chgPct)} to ${vix.price.toFixed(2)}.` : ''),
     );
   }
 
@@ -229,23 +240,23 @@ export async function brief() {
   const wti = q('CL=F');
   const brent = q('BZ=F');
   if (wti && brent) {
-    const rp = rankLast(weekly(brent.closes), brent.price);
     lines.push(
-      `OIL: WTI ${pct(wti.chgPct)} to ${money(wti.price)}, Brent ${pct(brent.chgPct)} to ${money(brent.price)}. ` +
-        `Brent is above ${Math.round(rp)}% of its weekly closes over the past year.`,
+      `OIL: WTI ${pct(wti.chgPct)} to ${money(wti.price)}, Brent ${pct(brent.chgPct)} to ${money(brent.price)}` +
+        (brent.w52Low && brent.w52High
+          ? `, in the ${third(brent.price, brent.w52Low, brent.w52High)} of its 52-week range (${money(brent.w52Low)}–${money(brent.w52High)}).`
+          : '.'),
     );
   }
 
   // 4. Defense: ITA's position and its 13-week change.
   const ita = q('ITA');
   if (ita && ita.closes.length > 66) {
-    const w = weekly(ita.closes);
     const chg13 = (ita.price / ita.closes[ita.closes.length - 66] - 1) * 100;
     const lmt = q('LMT');
     lines.push(
-      `DEFENSE: the ITA defense ETF is above ${Math.round(rankLast(w, ita.price))}% of its weekly closes over the past year, ` +
-        `${pct(chg13)} over 13 weeks.` +
-        (lmt ? ` Lockheed Martin ${pct(lmt.chgPct)} today.` : ''),
+      `DEFENSE: the ITA defense ETF is ${pct(chg13)} over 13 weeks` +
+        (ita.w52Low && ita.w52High ? `, in the ${third(ita.price, ita.w52Low, ita.w52High)} of its 52-week range.` : '.') +
+        (lmt ? ` Lockheed Martin ${pct(lmt.chgPct)} on the day.` : ''),
     );
   }
 
@@ -281,10 +292,15 @@ export async function brief() {
   }
 
   const now = new Date();
+  // Dated by the session the figures come from: on a Saturday that is Friday's close.
+  const spx = q('^GSPC');
+  const session = spx?.time ? new Date(spx.time * 1000) : now;
+  const shut = !!spx && spx.state !== 'REGULAR';
   const title =
     'ACW DAILY BRIEF — ' +
-    now
-      .toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
+    (shut ? 'US CLOSE ' : '') +
+    session
+      .toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', timeZone: 'America/New_York' })
       .replace(/,/g, '')
       .toUpperCase();
 
@@ -408,20 +424,59 @@ const settle = async <T,>(p: Promise<T>): Promise<T | null> => {
  * the latest official figures. The same data as the terminal, never a
  * different number.
  */
+/**
+ * Everything the front page shows to send readers into the terminal: the GPR
+ * gauge with its factors, six charted benchmarks, the desks as heat maps, and
+ * the latest official figures. The same data as the terminal, never a
+ * different number.
+ */
+/**
+ * Kept out of "biggest moves": levels whose rise is not a gain for holders
+ * (fear gauge, yields, currencies), and bitcoin, which trades at weekends and
+ * so measures its day over a different window from everything else.
+ */
+const NOT_MOVERS = new Set(['^VIX', '^TNX', 'DX-Y.NYB', 'EURUSD=X', 'BTC-USD']);
+
+/**
+ * The chart series with its last point set to the quote: the daily bar for a
+ * future can lag the quote (Brent's front month rolls), and a chart that ends
+ * on a different number than the one printed above it looks like an error.
+ */
+function chartSeries(d: Daily) {
+  const closes = d.closes.map(round2);
+  const times = [...d.times];
+  const lastDay = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
+  if (d.time && times.length && lastDay(times[times.length - 1]) === lastDay(d.time)) {
+    closes[closes.length - 1] = round2(d.price);
+  } else if (d.time) {
+    closes.push(round2(d.price));
+    times.push(d.time);
+  }
+  return { closes, times };
+}
+
+/**
+ * Everything the front page shows to send readers into the terminal: the GPR
+ * gauge with its factors, six charted benchmarks, the desks as heat maps, and
+ * the latest official figures. The same data as the terminal, never a
+ * different number.
+ */
 export async function terminalSummary() {
-  const [m, g0, off, cx] = await Promise.all([
+  const [m, g0, off, cx, arts] = await Promise.all([
     market(),
     gpr(),
     settle(Promise.all([macroBoard(), insiderTrades()])),
     settle(capex()),
+    settle(getArticles()),
   ]);
   const g = gaugeFrom(g0.series);
   // Last week's reading: every series one weekly close shorter.
   const lastWeek = gaugeFrom(Object.fromEntries(Object.entries(g0.series).map(([k, v]) => [k, v.slice(0, -1)])));
 
   const short = (s: string) => instruments.find((i) => i.symbol === s)?.label ?? label(s);
-  const tile = (d: Daily) => ({ symbol: d.symbol, label: short(d.symbol), price: d.price, chgPct: d.chgPct });
+  const tile = (d: Daily) => ({ symbol: d.symbol, label: short(d.symbol), name: label(d.symbol), price: d.price, chgPct: d.chgPct });
   const movers = universe
+    .filter((s) => !NOT_MOVERS.has(s))
     .map((s) => m[s])
     .filter((d): d is Daily => !!d && isNum(d.chgPct))
     .sort((a, b) => b.chgPct! - a.chgPct!);
@@ -432,13 +487,25 @@ export async function terminalSummary() {
   });
   const desk = (k: keyof typeof groups) =>
     groups[k].map((s) => m[s]).filter((d): d is Daily => !!d).map(tile);
+  // Chipmakers only: the AI desk also carries Microsoft and Alphabet, which are not.
+  const semis = groups.AI_SEMIS.filter((s) => s !== 'MSFT' && s !== 'GOOGL')
+    .map((s) => m[s])
+    .filter((d): d is Daily => !!d && isNum(d.chgPct))
+    .sort((a, b) => b.chgPct! - a.chgPct!);
 
+  const spx = m['^GSPC'];
   const brent = m['BZ=F'];
   const nv = m.NVDA;
-  const ita = m.ITA;
+  const vix = m['^VIX'];
+  const all = universe.map((s) => m[s]).filter((d): d is Daily => !!d && isNum(d.chgPct));
+
+  // The newsroom's latest market or geopolitics piece, so the band leads into reporting, not only numbers.
+  const story = (arts ?? []).find((a) => a.category === 'finance-markets' || a.category === 'geopolitics-markets');
 
   return {
     generatedUTC: utcStamp(),
+    /** The US session, read from the S&P 500: whether its prices are moving or are the last close. */
+    session: spx ? { state: spx.state, time: spx.time } : null,
     gpr:
       g.gauge === null
         ? null
@@ -455,35 +522,44 @@ export async function terminalSummary() {
       .filter((d): d is Daily => !!d)
       .map((d) => ({
         ...tile(d),
-        name: label(d.symbol),
         points: isPoints(d.symbol),
+        time: d.time,
         w52High: d.w52High,
         w52Low: d.w52Low,
-        closes: d.closes.map(round2),
-        times: d.times,
+        ...chartSeries(d),
       })),
     gainers: movers.slice(0, 2).map(pick),
     losers: movers.slice(-2).reverse().map(pick),
-    breadth: { up: movers.filter((d) => d.chgPct! > 0).length, total: movers.length },
+    breadth: { up: all.filter((d) => d.chgPct! > 0).length, total: all.length },
     desks: { semis: desk('AI_SEMIS'), defense: desk('DEFENSE') },
     facts: {
-      brentRank: brent ? Math.round(rankLast(weekly(brent.closes), brent.price)) : null,
-      nvdaFromHigh: nv?.w52High ? round2((nv.price / nv.w52High - 1) * 100) : null,
-      ita13w: ita && ita.closes.length > 66 ? round2((ita.price / ita.closes[ita.closes.length - 66] - 1) * 100) : null,
+      spx: spx ? { chgPct: spx.chgPct, time: spx.time } : null,
+      ndx: m['^IXIC'] ? { chgPct: m['^IXIC'].chgPct } : null,
+      vix: vix ? { price: round2(vix.price), chgPct: vix.chgPct } : null,
+      semisTop: semis[0] ? tile(semis[0]) : null,
+      semisBottom: semis.length > 1 ? tile(semis[semis.length - 1]) : null,
+      brent:
+        brent && brent.w52High && brent.w52Low
+          ? { price: brent.price, low: brent.w52Low, high: brent.w52High }
+          : null,
+      nvda: nv?.w52High ? { price: nv.price, high: nv.w52High, fromHigh: round2((nv.price / nv.w52High - 1) * 100) } : null,
     },
+    story: story
+      ? { title: story.title, url: `/${story.slug}/`, date: new Date(story.pubDate).toISOString().slice(0, 10) }
+      : null,
     official: OFFICIAL_KEYS.map((k) => (off?.[0] ?? []).find((r) => r.key === k))
       .filter((r): r is NonNullable<typeof r> => !!r)
       .slice(0, 4)
       .map((r) => ({
-      key: r.key,
-      label: r.label,
-      unit: r.unit,
-      value: r.value,
-      change: r.change,
-      date: r.date,
-      source: r.source,
-      url: r.url,
-    })),
+        key: r.key,
+        label: r.label,
+        unit: r.unit,
+        value: r.value,
+        change: r.change,
+        date: r.date,
+        source: r.source,
+        url: r.url,
+      })),
     insiders: (off?.[1]?.trades ?? []).slice(0, 3),
     capex: cx ? capexHeadline(cx) : null,
   };
