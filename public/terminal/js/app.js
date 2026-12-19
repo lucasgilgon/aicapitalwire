@@ -1335,6 +1335,7 @@
       return td;
     }
     td.appendChild(extLink(text, d.fuente.url, (d.fuente.emisor || '') + (d.fuente.fecha ? ' · ' + d.fuente.fecha : '') +
+      (d.nota_en ? ' · ' + d.nota_en : '') +
       (d.tipo ? ' · ' + (INFRA_MONEY_LONG[d.tipo] || d.tipo) : '') +
       (d.historial && d.historial.length ? ' · changed ' + d.historial.length + '×, see the page' : '')));
     return td;
@@ -1347,7 +1348,7 @@
   function infraMoney(d) {
     var v = Number(d.valor), cur = d.moneda || 'USD';
     var s = v >= 1e9 ? (Math.round(v / 1e8) / 10) + 'B' : v >= 1e6 ? Math.round(v / 1e6) + 'M' : String(v);
-    return (INFRA_SYM[cur] || cur + ' ') + s + (d.tipo ? ' ' + (INFRA_MONEY[d.tipo] || d.tipo) : '');
+    return (d.minimo ? '>' : '') + (INFRA_SYM[cur] || cur + ' ') + s + (d.tipo ? ' ' + (INFRA_MONEY[d.tipo] || d.tipo) : '');
   }
 
   function renderInfra(j) {
@@ -1373,8 +1374,8 @@
       nm.appendChild(a);
       tr.appendChild(nm);
       tr.appendChild(infraCell(p.operador && p.operador.valor ? (names[p.operador.valor] || p.operador.valor) : '', p.operador));
-      tr.appendChild(infraCell(p.ubicacion && p.ubicacion.valor ? p.ubicacion.valor + (p.ubicacion.pais ? ', ' + p.ubicacion.pais : '') : '', p.ubicacion, 'infra-where'));
-      tr.appendChild(infraCell(p.potencia_mw && p.potencia_mw.valor ? infraPower(p.potencia_mw.valor) : '', p.potencia_mw, 'r'));
+      tr.appendChild(infraCell(p.ubicacion && p.ubicacion.valor ? (p.ubicacion.valor_en || p.ubicacion.valor) + (p.ubicacion.pais ? ', ' + p.ubicacion.pais : '') : '', p.ubicacion, 'infra-where'));
+      tr.appendChild(infraCell(p.potencia_mw && p.potencia_mw.valor ? (p.potencia_mw.minimo ? '>' : '') + infraPower(p.potencia_mw.valor) : '', p.potencia_mw, 'r'));
       tr.appendChild(infraCell(p.inversion && p.inversion.valor ? infraMoney(p.inversion) : '', p.inversion, 'r'));
       tr.appendChild(infraCell(p.estado && p.estado.valor ? (INFRA_STATUS[p.estado.valor] || p.estado.valor) : '', p.estado));
       tb.appendChild(tr);

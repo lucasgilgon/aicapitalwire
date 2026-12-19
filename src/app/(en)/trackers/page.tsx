@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { changeClass, formatChange, getTrackers, latestChange } from '@/lib/trackers';
 import { categoryMap, site } from '@/lib/site';
 import JsonLd from '@/components/JsonLd';
+import { getInfra } from '@/lib/infra';
+import { INFRA_PATH } from '@/components/infra/InfraPagina';
 
 const title = 'Trackers';
 const description =
@@ -27,6 +29,9 @@ const fmtDate = (iso: string) =>
 
 export default async function TrackersPage() {
   const trackers = await getTrackers();
+  // The AI-infrastructure tracker is listed once it holds verified projects (never the development fixture).
+  const infra = await getInfra();
+  const conInfra = infra.proyectos.length > 0 && !infra.sintetico;
 
   return (
     <div className="mx-auto w-full max-w-4xl px-5 py-12">
@@ -35,6 +40,20 @@ export default async function TrackersPage() {
         <h1 className="t-h2 mt-2">{title}</h1>
         <p className="mt-3 max-w-2xl text-lg leading-relaxed text-ink-soft">{description}</p>
       </header>
+
+      {conInfra && (
+        <section className="border-b border-rule py-7">
+          <p className="eyebrow">Living investigation</p>
+          <Link href={INFRA_PATH.en} className="t-h5 headline-link mt-2 block">
+            Who finances and builds AI infrastructure
+          </Link>
+          <p className="mt-2 max-w-2xl leading-relaxed text-ink-soft">
+            {infra.proyectos.length} data-centre projects: operator, location, power, money, financing, status and the
+            companies around them. Every value links to the issuer&rsquo;s document; every change keeps what it replaced.
+          </p>
+          <p className="meta mt-2">Updated {fmtDate(infra.actualizado)} · Sources: issuers&rsquo; own documents</p>
+        </section>
+      )}
 
       {trackers.length === 0 ? (
         <p className="mt-10 text-ink-mute">No trackers published yet.</p>

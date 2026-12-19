@@ -11,7 +11,10 @@
  *                financiacion: Dato<string>, estado: Dato<ESTADO>, fecha_anuncio: Dato<string>,
  *                operacion_prevista: Dato<string>, relacionadas: [Relacion],
  *                articulos: [path] }   path = 'slug' (English) or 'es/slug' (Spanish), linked as /path/
- *   Dato<T>  = { valor: T | null, fuente: Fuente | null, nota?, historial?: [{ valor, fuente, hasta }] }
+ *   Dato<T>  = { valor: T | null, fuente: Fuente | null, ...Calificadores,
+ *                historial?: [{ valor, fuente, hasta, ...Calificadores }] }
+ *   Calificadores = { moneda?, tipo?, minimo? (true: «más de»), nota? / nota_en? (the scope,
+ *                in each edition: «solo la primera nave»), valor_en? (a text value in English) }
  *   Fuente   = { url, emisor, fecha, pasaje, referencia?, consultado }
  *   Relacion = { entidad (id in entidades.json, or null), nombre, rol, estado, fecha, fuente }
  *
@@ -82,6 +85,12 @@ export function validarInfra({ proyectos }, { entidades = [], sintetico = false 
       const d = p[c];
       if (!d) continue;
       if (d.valor != null && !d.fuente) graves.push(`${at} · ${c}: tiene valor y no tiene fuente.`);
+      for (const [i, x] of [d, ...(d.historial ?? [])].entries()) {
+        const w = i ? `${at} · ${c} (historial ${i})` : `${at} · ${c}`;
+        if (x.valor_en != null && (typeof x.valor_en !== 'string' || typeof x.valor !== 'string')) graves.push(`${w}: valor_en es la versión en inglés de un texto.`);
+        if (x.minimo != null && x.minimo !== true) graves.push(`${w}: minimo es true («más de») o no está.`);
+        for (const k of ['nota', 'nota_en']) if (x[k] != null && (typeof x[k] !== 'string' || x[k].length > 160)) graves.push(`${w}: ${k} es un texto corto (160 caracteres).`);
+      }
       graves.push(...problemasDeFuente(d.fuente, `${at} · ${c}`));
       for (const [i, h] of (d.historial ?? []).entries()) graves.push(...problemasDeFuente(h.fuente, `${at} · ${c} (historial ${i + 1})`));
     }
@@ -117,20 +126,30 @@ const mismoValor = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? n
 export function cambiarDato(proyecto, campo, { valor, fuente, extra = {} }, { now = new Date() } = {}) {
   if (!CAMPOS.includes(campo)) throw new Error(`campo desconocido: ${campo}`);
   const d = (proyecto[campo] ??= vacio());
-  const antes = d.valor != null ? { valor: d.valor, fuente: d.fuente, ...pick(d, extra) } : null;
-  if (mismoValor(d.valor, valor) && Object.keys(extra).every((k) => d[k] === extra[k])) {
+  const antes = d.valor != null ? { valor: d.valor, fuente: d.fuente, ...calificadores(d) } : null;
+  const mismo = mismoValor(d.valor, valor);
+  if (mismo && Object.keys(extra).every((k) => d[k] === extra[k])) {
     // Same value: the newer document confirms it; the history does not grow.
     if (fuente && !mismaFuente(d.fuente, fuente) && (fuente.fecha ?? '') >= (d.fuente?.fecha ?? '')) d.fuente = fuente;
     return { cambiado: false, antes, despues: { valor: d.valor, fuente: d.fuente } };
   }
   if (antes) d.historial = [...(d.historial ?? []), { ...antes, hasta: fuente?.fecha || now.toISOString().slice(0, 10) }].slice(-MAX_HISTORIAL);
+  // A qualifier describes the value it came with: a new value starts without
+  // the old one's (an English rendering of the same text still holds).
+  for (const k of CALIFICADORES) if (!(mismo && k === 'valor_en')) delete d[k];
   d.valor = valor;
   d.fuente = fuente;
   Object.assign(d, extra);
   return { cambiado: true, antes, despues: { valor, fuente, ...extra } };
 }
 
-const pick = (d, extra) => Object.fromEntries(Object.keys(extra).map((k) => [k, d[k]]));
+/**
+ * What qualifies a value and travels with it into the history: currency and
+ * kind of an amount, «more than» (minimo), the scope note in each edition and
+ * the English rendering of a text value.
+ */
+export const CALIFICADORES = ['moneda', 'tipo', 'minimo', 'nota', 'nota_en', 'valor_en'];
+const calificadores = (d) => Object.fromEntries(CALIFICADORES.filter((k) => d[k] != null).map((k) => [k, d[k]]));
 
 /** A fact of the fact sheet as a tracker source: issuer's document, date and passage. */
 export function fuenteDeHecho(h, { now = new Date() } = {}) {
@@ -265,9 +284,11 @@ export function aplicarPropuestas(infra, confirmadas, { now = new Date(), slug =
 
 const fmt = (campo, d) => {
   if (!d || d.valor == null) return 'desconocido';
-  if (campo === 'potencia_mw') return `${d.valor.toLocaleString('es-ES')} MW`;
-  if (campo === 'inversion') return `${d.valor.toLocaleString('es-ES')} ${d.moneda ?? ''} (${d.tipo ?? 'anuncio'})`;
-  return String(d.valor);
+  const mas = d.minimo ? 'más de ' : '';
+  const nota = d.nota ? ` (${d.nota})` : '';
+  if (campo === 'potencia_mw') return `${mas}${d.valor.toLocaleString('es-ES')} MW${nota}`;
+  if (campo === 'inversion') return `${mas}${d.valor.toLocaleString('es-ES')} ${d.moneda ?? ''} (${d.tipo ?? 'anuncio'})${nota}`;
+  return `${d.valor}${nota}`;
 };
 
 /** The tracker changes as the PR lists them: field, before and after, each with its document. */

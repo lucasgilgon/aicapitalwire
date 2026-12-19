@@ -68,7 +68,11 @@ Una investigación viva sobre quién financia y construye los centros de datos d
 
 **Datos sintéticos, solo en desarrollo:** `ACW_INFRA_SINTETICO=1 npx next dev` lee `content/infra/fixtures/proyectos.sinteticos.json` y lo dice en cada ficha, en un aviso arriba y en Terminal (SYNTHETIC). Un build de producción no los lee nunca. Prueba en móvil: `node test/e2e/infra-movil.mjs http://localhost:3100` con ese servidor en marcha.
 
-La página no se indexa ni aparece en el pie ni en el sitemap hasta que tiene un proyecto comprobado.
+**Los primeros 7 proyectos (19-dic-2026):** Stargate I en Abilene, Meta Hyperion (Luisiana), Microsoft Fairwater (Wisconsin), xAI Colossus (Tennessee), xAI MACROHARDRR (Misisipi), AWS Project Rainier en Indiana y Meta El Paso. Entraron con `node scripts/oficina/infra-semilla.mjs scripts/oficina/semillas/infra-2026-12.json`: la lista da cada dato con el documento del emisor y su pasaje, y el script **abre cada documento** (los PDF con `pdftotext`) y solo deja entrar el dato si el pasaje está, si la potencia o el importe son la cifra que da el pasaje, si «más de» coincide y si el año de una fecha está en el pasaje o es la fecha del documento. 73 de 73 pasaron, de 25 documentos. Con `--seco` enseña el resultado sin escribir. Sirve para cualquier lista nueva: los datos de un mismo campo entran por fecha, el más nuevo es el valor y los anteriores su historial.
+
+Cada dato puede llevar lo que lo califica, y viaja con él al historial: `minimo` («más de 50.000 M$»), `nota`/`nota_en` (el alcance, en cada edición: «la primera nave», «total en Wisconsin, con un segundo centro») y `valor_en` (un texto en inglés). Una nota en español nunca sale en la página inglesa. Cuando el valor cambia, la nota vieja no se queda pegada al nuevo. Importes de alcance distinto no se mezclan: los 27.000 M$ de costes de desarrollo de la joint venture de Hyperion van en Financiación, no en el historial de la inversión de Meta (10.000 M$ → más de 50.000 M$).
+
+La página se indexa, sale en el pie, en `/trackers/` y en el sitemap desde que tiene un proyecto comprobado; con el fichero vacío no sale en ninguno de esos sitios.
 
 ### Gráficos con datos oficiales
 
@@ -253,6 +257,7 @@ npm run oficina:radar
 - `lib/historias.mjs` (historias, fases y Editor de guardia), `lib/punto.mjs` (punto de recuperación), `lib/seguimiento.mjs` (antecedentes, seguimientos, fuentes cambiadas), `lib/dedupe.mjs` (deduplicado y estados de fuente), `lib/entidades.mjs` (registro de empresas), `lib/diff.mjs`.
 - `src/lib/visuales.ts` y `embedVisuales` en `src/lib/embeds.ts` — el visual del análisis en la web (`[visual:slug]`, `content/visuales/<slug>.json`).
 - `scripts/oficina/lib/infra.mjs` — el tracker de infraestructura: contrato del fichero, reglas, propuestas, reapertura del documento, historial y la ficha en el artículo. En la web: `src/lib/infra.ts`, `src/components/infra/`, `src/lib/embed-infra.ts`, y `infra.json` en `src/app/terminal/data/[file]/route.ts` y `public/terminal/js/app.js`.
+- `scripts/oficina/infra-semilla.mjs` — mete proyectos en el tracker desde una lista de documentos (`scripts/oficina/semillas/`), abriendo cada uno y comprobando pasaje, cifra, «más de» y fecha.
 - `scripts/oficina/lib/series.mjs` — el catálogo de series oficiales y su descarga; `src/lib/graficos.ts` y `embedGraficos` en `src/lib/embeds.ts` las dibujan.
 - `oficina/config.json` — los interruptores. `oficina/expedientes/` — el expediente de cada artículo (plan, ficha, verificación), que llega con su PR.
 - Web: `src/lib/articles.ts` (campos `aiAssisted`, `automated`, `imageCredit`, `breaking`; artículos en inglés en `content/articles/`, en español en `content/es/`), `src/app/(en)/[slug]/page.tsx` (aviso, firma Data Desk), `src/app/(en)/editorial-policy/page.tsx` (sección «Use of AI»), `src/app/(es)/` (la edición española: portada, secciones, artículo, archivo, RSS y política editorial), `src/lib/es.ts` (secciones y textos de la edición). La edición española no se indexa en buscadores hasta que tiene 3 artículos.

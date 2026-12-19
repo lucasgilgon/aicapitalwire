@@ -25,11 +25,24 @@ export interface Fuente {
   consultado?: string;
 }
 
-export interface Dato<T> {
+/**
+ * What qualifies one value, kept with it (and with each history entry):
+ * `minimo` reads «more than», `nota`/`nota_en` say the scope in each edition
+ * («first facility only»), `valor_en` is a text value in English.
+ */
+export interface Calificadores {
+  moneda?: string;
+  tipo?: string;
+  minimo?: boolean;
+  nota?: string;
+  nota_en?: string;
+  valor_en?: string;
+}
+
+export interface Dato<T> extends Calificadores {
   valor: T | null;
   fuente: Fuente | null;
-  nota?: string;
-  historial?: { valor: T | null; fuente: Fuente | null; hasta: string; moneda?: string; tipo?: string }[];
+  historial?: ({ valor: T | null; fuente: Fuente | null; hasta: string } & Calificadores)[];
 }
 
 export type EstadoProyecto = 'anunciado' | 'en_construccion' | 'operativo' | 'pausado' | 'cancelado';
@@ -49,7 +62,7 @@ export interface Proyecto {
   operador: Dato<string>;
   ubicacion: Dato<string> & { pais?: string };
   potencia_mw: Dato<number>;
-  inversion: Dato<number> & { moneda?: string; tipo?: string };
+  inversion: Dato<number>;
   financiacion: Dato<string>;
   estado: Dato<EstadoProyecto>;
   fecha_anuncio: Dato<string>;
@@ -92,7 +105,7 @@ export function sinFuenteDesconocido(p: Proyecto): Proyecto {
   const out = { ...p, relacionadas: Array.isArray(p.relacionadas) ? p.relacionadas : [], articulos: Array.isArray(p.articulos) ? p.articulos : [] };
   for (const c of CAMPOS) {
     const d = (out[c] ?? { valor: null, fuente: null }) as Dato<unknown>;
-    (out as Record<string, unknown>)[c] = d.fuente?.url ? d : { ...d, valor: null, fuente: null };
+    (out as Record<string, unknown>)[c] = d.fuente?.url ? d : { valor: null, fuente: null, ...(d.historial ? { historial: d.historial } : {}), ...(c === 'ubicacion' && (d as { pais?: string }).pais ? { pais: (d as { pais?: string }).pais } : {}) };
   }
   out.relacionadas = out.relacionadas.filter((r) => r.estado === 'inferencia' || r.fuente?.url);
   return out;

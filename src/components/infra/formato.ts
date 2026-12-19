@@ -8,7 +8,7 @@ import { INFRA_TEXT, type InfraLang } from './textos';
 
 export const FIELDS = ['operador', 'ubicacion', 'potencia_mw', 'inversion', 'financiacion', 'estado', 'fecha_anuncio', 'operacion_prevista'] as const;
 export type Campo = (typeof FIELDS)[number];
-type DatoAny = Dato<unknown> & { moneda?: string; tipo?: string };
+type DatoAny = Dato<unknown>;
 
 /*
  * Formatting is done by hand, not with Intl: the server (Node) and the
@@ -97,30 +97,38 @@ export const nombreEntidad = (id: string | null | undefined, entidades: Entidad[
 
 /** The field's value as text, or null when no document gives it (it then reads "unknown"). */
 export function valorDe(campo: Campo, d: DatoAny, p: Proyecto, entidades: Entidad[], lang: InfraLang): string | null {
-  const t = INFRA_TEXT[lang];
   if (d?.valor == null) return null;
+  const base = valorBase(campo, d, p, entidades, lang);
+  // A note is shown only in its own edition: a Spanish note never reaches the English page.
+  const nota = lang === 'en' ? d.nota_en : d.nota;
+  return nota ? `${base} (${nota})` : base;
+}
+
+function valorBase(campo: Campo, d: DatoAny, p: Proyecto, entidades: Entidad[], lang: InfraLang): string {
+  const t = INFRA_TEXT[lang];
+  const mas = d.minimo ? t.moreThan : '';
+  const texto = String(lang === 'en' && d.valor_en ? d.valor_en : d.valor);
   switch (campo) {
-    case 'potencia_mw': {
-      const n = fmtPotencia(Number(d.valor), lang);
-      return d.nota ? `${n} (${d.nota})` : n;
-    }
+    case 'potencia_mw':
+      return mas + fmtPotencia(Number(d.valor), lang);
     case 'inversion':
-      return `${fmtMoney(Number(d.valor), d.moneda, lang)}${d.tipo ? ` · ${t.inversion[d.tipo] ?? d.tipo}` : ''}`;
+      return `${mas}${fmtMoney(Number(d.valor), d.moneda, lang)}${d.tipo ? ` · ${t.inversion[d.tipo] ?? d.tipo}` : ''}`;
     case 'estado':
       return t.estados[String(d.valor)] ?? String(d.valor);
     case 'fecha_anuncio':
     case 'operacion_prevista':
-      return fmtDate(String(d.valor), lang);
+      return fmtDate(String(d.valor), lang) ?? String(d.valor);
     case 'operador':
       return nombreEntidad(String(d.valor), entidades, String(d.valor));
     case 'ubicacion':
-      return p.ubicacion.pais ? `${d.valor} (${paisNombre(p.ubicacion.pais, lang)})` : String(d.valor);
+      return p.ubicacion.pais ? `${texto}, ${paisNombre(p.ubicacion.pais, lang)}` : texto;
     default:
-      return String(d.valor);
+      return texto;
   }
 }
 
 /** A history entry read the way the current value reads (it may carry its own currency or type). */
 export function valorHistorial(campo: Campo, d: DatoAny, h: NonNullable<DatoAny['historial']>[number], p: Proyecto, entidades: Entidad[], lang: InfraLang) {
-  return valorDe(campo, { ...d, ...h, nota: d.nota, historial: undefined } as DatoAny, p, entidades, lang);
+  // The entry reads with its own qualifiers, never the current value's.
+  return valorDe(campo, { valor: h.valor, fuente: h.fuente, moneda: h.moneda ?? d.moneda, tipo: h.tipo, minimo: h.minimo, nota: h.nota, nota_en: h.nota_en, valor_en: h.valor_en }, p, entidades, lang);
 }

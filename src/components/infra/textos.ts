@@ -2,6 +2,7 @@
 export const INFRA_TEXT = {
   en: {
     unknown: 'Unknown',
+    moreThan: 'more than ',
     source: 'Source',
     passage: 'What the document says',
     history: 'Earlier values',
@@ -74,6 +75,7 @@ export const INFRA_TEXT = {
   },
   es: {
     unknown: 'Desconocido',
+    moreThan: 'más de ',
     source: 'Fuente',
     passage: 'Lo que dice el documento',
     history: 'Valores anteriores',

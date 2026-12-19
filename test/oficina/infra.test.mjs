@@ -251,3 +251,77 @@ test('the article card says unknown, links only real documents and drops unknown
   assert.ok(!html.includes('[infra:nope]'), 'an unknown id leaves nothing behind');
   assert.match(html, /href="\/es\/infraestructura-ia\/#infra-campus-abilene"/);
 });
+
+test('the seed list lets in only what its documents say: passage, figure, «more than» and date', async () => {
+  const { sembrar } = await import('../../scripts/oficina/infra-semilla.mjs');
+  const DOC = 'https://news.example-issuer.com/2026-07-campus';
+  const OLD = 'https://news.example-issuer.com/2024-12-campus';
+  const textos = {
+    [OLD]: 'Issuer will build a massive $10 billion data center campus in the parish, with construction through 2030.',
+    [DOC]: 'Issuer is expanding the campus to 5GW of compute capacity. The expansion is an investment of more than $50 billion in the region. Capacity comes online in 2028.',
+  };
+  const abiertos = [];
+  const abrirDoc = async (url) => {
+    abiertos.push(url);
+    return textos[url] ? { ok: true, url, texto: textos[url] } : { ok: false, url, texto: '', error: '404 Not Found' };
+  };
+  const f = (url, fecha, pasaje) => ({ url, emisor: 'Issuer Inc.', fecha, pasaje });
+  const lista = {
+    proyectos: [{
+      id: 'campus-parish',
+      nombre: 'Issuer campus',
+      datos: [
+        { campo: 'inversion', valor: 50e9, moneda: 'USD', tipo: 'anuncio', minimo: true, nota: 'en la región', nota_en: 'in the region', fuente: f(DOC, '2026-07-13', 'The expansion is an investment of more than $50 billion in the region.') },
+        { campo: 'inversion', valor: 10e9, moneda: 'USD', tipo: 'anuncio', fuente: f(OLD, '2024-12-04', 'Issuer will build a massive $10 billion data center campus in the parish') },
+        { campo: 'potencia_mw', valor: 5000, minimo: true, fuente: f(DOC, '2026-07-13', 'Issuer is expanding the campus to 5GW of compute capacity.') },
+        { campo: 'potencia_mw', valor: 6000, fuente: f(DOC, '2026-07-13', 'Issuer is expanding the campus to 5GW of compute capacity.') },
+        { campo: 'operacion_prevista', valor: '2029', fuente: f(DOC, '2026-07-13', 'Capacity comes online in 2028 for the expanded campus at the parish site.') },
+        { campo: 'operacion_prevista', valor: '2028', fuente: f(DOC, '2026-07-13', 'Capacity comes online in 2028.') },
+        { campo: 'financiacion', valor: 'Project bonds', fuente: f(DOC, '2026-07-13', 'The campus is financed with project bonds placed with insurers.') },
+        { campo: 'estado', valor: 'en_construccion', fuente: f('https://x.com/someone/status/1', '2026-07-14', 'they are building the campus right now, huge site') },
+        { campo: 'fecha_anuncio', valor: '2024-12-04', fuente: f('https://news.example-issuer.com/gone', '2024-12-04', 'Issuer announced the parish campus on December 4, 2024.') },
+      ],
+      relacionadas: [{ nombre: 'Lender', rol: 'financia', estado: 'contrato_firmado', fuente: f(DOC, '2026-07-13', 'Lender signed the construction loan for the campus.') }],
+    }],
+  };
+  const r = await sembrar({ version: 1, actualizado: '', proyectos: [] }, lista, { abrirDoc, now });
+  const p = r.infra.proyectos[0];
+  // Oldest first: the 2024 figure is the history, the 2026 one the value, each with its document.
+  assert.equal(p.inversion.valor, 50e9);
+  assert.equal(p.inversion.minimo, true);
+  assert.deepEqual(p.inversion.historial.map((h) => [h.valor, h.fuente.url, h.hasta, h.minimo ?? false, h.nota ?? null]), [[10e9, OLD, '2026-07-13', false, null]]);
+  assert.equal(p.operacion_prevista.valor, '2028');
+  assert.equal(p.potencia_mw.valor, null, 'a power the passage does not give, or «more than» the passage does not say, stays unknown');
+  assert.equal(p.financiacion.valor, null, 'a passage that is not in the document stays out');
+  assert.equal(p.estado.valor, null, 'a post is never the source');
+  assert.equal(p.fecha_anuncio.valor, null, 'a document that does not open stays out');
+  assert.deepEqual(p.relacionadas, []);
+  const motivos = r.fuera.map((x) => x.motivo).join(' | ');
+  assert.match(motivos, /el dato dice «más de» y el pasaje no/);
+  assert.match(motivos, /6000 MW no es una potencia que dé el pasaje/);
+  assert.match(motivos, /el año 2029 no está en el pasaje/);
+  assert.match(motivos, /el pasaje no está en el documento/);
+  assert.match(motivos, /no es un documento del emisor/);
+  assert.match(motivos, /no abre \(404/);
+  assert.equal(new Set(abiertos).size, abiertos.length, 'each document is opened once');
+  assert.deepEqual(r.graves, []);
+});
+
+test('a value’s qualifiers travel with it: «more than», the scope note in each edition, and the history reads its own', async () => {
+  const { valorDe, valorHistorial } = await jiti.import(`${ROOT}src/components/infra/formato.ts`);
+  const p = proyectoVacio('campus-x', 'Campus X');
+  p.ubicacion = { valor: 'Condado de St. Joseph, Indiana', valor_en: 'St. Joseph County, Indiana', pais: 'US', fuente: fuente(PR_MARZO, '2024-04-25', 'AWS will build new data centers in St. Joseph County.') };
+  cambiarDato(p, 'inversion', { valor: 1.5e9, fuente: fuente(PR_MARZO, '2025-10-15', 'an investment of more than $1.5 billion in the first phase'), extra: { moneda: 'USD', tipo: 'anuncio', minimo: true, nota: 'la fase inicial', nota_en: 'initial phase' } }, { now });
+  cambiarDato(p, 'inversion', { valor: 10e9, fuente: fuente(SEC_8K, '2026-03-26', 'increasing our initial investment to more than $10 billion'), extra: { moneda: 'USD', tipo: 'anuncio', minimo: true } }, { now });
+  assert.equal(p.inversion.nota, undefined, 'the old scope note does not stick to the new value');
+  assert.equal(valorDe('inversion', p.inversion, p, [], 'en'), 'more than $10bn · announced');
+  assert.equal(valorDe('inversion', p.inversion, p, [], 'es'), 'más de 10.000 M$ · anunciada');
+  const h = p.inversion.historial[0];
+  assert.equal(valorHistorial('inversion', p.inversion, h, p, [], 'en'), 'more than $1.5bn · announced (initial phase)');
+  assert.equal(valorHistorial('inversion', p.inversion, h, p, [], 'es'), 'más de 1500 M$ · anunciada (la fase inicial)');
+  assert.equal(valorDe('ubicacion', p.ubicacion, p, [], 'en'), 'St. Joseph County, Indiana, United States');
+  assert.equal(valorDe('ubicacion', p.ubicacion, p, [], 'es'), 'Condado de St. Joseph, Indiana, Estados Unidos');
+  p.estado = { valor: 'operativo', fuente: fuente(SEC_8K, '2025-10-29', 'Project Rainier is now fully operational.'), nota: 'Project Rainier en conjunto' };
+  assert.equal(valorDe('estado', p.estado, p, [], 'en'), 'Operating', 'a Spanish note never reaches the English page');
+  assert.deepEqual(validarInfra({ proyectos: [{ ...p, inversion: { ...p.inversion, minimo: 'yes' } }] }).graves.filter((g) => /minimo/.test(g)).length, 1);
+});
