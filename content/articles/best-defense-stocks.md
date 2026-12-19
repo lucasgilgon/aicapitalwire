@@ -4,7 +4,7 @@ description: "Global defense spending hits $2.6T in 2026. NATO targets 5% GDP by
 pubDate: "2026-04-05T09:30:00.000Z"
 category: "geopolitics-markets"
 type: "evergreen"
-tags: ["defense stocks 2026", "GD", "how to invest in AI AI stocks AI ETFs NVDA MSFT GOOGL TSM PLTR AI investing 2026 beginner guide artificial intelligence", "LMT", "NATO spending stocks", "NOC", "RTX"]
+tags: ["defense stocks 2026", "GD", "LMT", "NATO spending stocks", "NOC", "RTX"]
 image: "/images/best-defense-stocks.webp"
 imageAlt: "US military aircraft and defense infrastructure with stock market , overlay — best defense stocks to buy in 2026"
 author: "Lucas Gil Gonzalez"

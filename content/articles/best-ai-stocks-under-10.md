@@ -9,6 +9,7 @@ image: "/images/best-ai-stocks-under-10.webp"
 imageAlt: "Best AI stocks under $10 to buy in 2026 — SOUN BBAI VERI NOK REKR analysis"
 author: "Lucas Gil Gonzalez"
 draft: false
+imageWithheld: "The illustration shows invented tickers and prices (SYNTH, NEURO, COREX, QUANT, VECTR) that are not the stocks discussed."
 legacyId: "205"
 ---
 

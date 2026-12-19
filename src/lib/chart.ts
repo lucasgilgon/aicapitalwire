@@ -31,6 +31,23 @@ export const shortDate = (iso: string, lang: 'en' | 'es' = 'en') =>
     timeZone: 'UTC',
   });
 
+/**
+ * Path data for a small inline trend line: the shape of the series, nothing
+ * more. It is decoration beside a number that is printed in full, so it has no
+ * axes and is hidden from assistive technology by the component that draws it.
+ */
+export function sparklinePath(series: TrackerPoint[], w = 120, h = 32, pad = 3) {
+  const values = series.map((p) => p.value);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min || 1;
+  const x = (i: number) => pad + (i / Math.max(1, series.length - 1)) * (w - pad * 2);
+  const y = (v: number) => h - pad - ((v - min) / span) * (h - pad * 2);
+  const d = `M${series.map((p, i) => `${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join('L')}`;
+  const last = series[series.length - 1];
+  return { d, end: { x: x(series.length - 1), y: y(last.value) }, w, h };
+}
+
 export interface ChartOptions {
   series: TrackerPoint[];
   unit: string;

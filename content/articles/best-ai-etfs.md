@@ -17,13 +17,13 @@ legacyId: "120"
 
 **Table of Contents**
 
-1.  [Why AI ETFs Matter Right Now](#why-ai-etfs-matter)
-2.  [Bull Case vs. Bear Case for AI ETFs in 2026](#bull-bear)
-3.  [The 8 Best AI ETFs: Side-by-Side Comparison](#comparison-table)
-4.  [ETF Deep Dives: What You Need to Know](#deep-dives)
-5.  [How to Build Your AI ETF Portfolio](#portfolio-strategy)
-6.  [What’s Next: Key Catalysts](#whats-next)
-7.  [Frequently Asked Questions](#faq)
+1.  [Why AI ETFs Matter Right Now](#why-ai-etfs-matter-right-now)
+2.  [Bull Case vs. Bear Case for AI ETFs in 2026](#bull-case-vs-bear-case-for-ai-etfs-in-2026)
+3.  [The 8 Best AI ETFs: Side-by-Side Comparison](#the-8-best-ai-etfs-side-by-side-comparison)
+4.  [ETF Deep Dives: What You Need to Know](#etf-deep-dives-what-you-need-to-know-before-buying)
+5.  [How to Build Your AI ETF Portfolio](#how-to-build-your-ai-etf-portfolio)
+6.  [What’s Next: Key Catalysts](#what-s-next-key-catalysts-for-ai-etf-investors)
+7.  [Frequently Asked Questions](#frequently-asked-questions)
 
 ## Why AI ETFs Matter Right Now
 

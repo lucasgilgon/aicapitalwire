@@ -129,4 +129,4 @@ The capex is real, contracted and verifiable in filings, which distinguishes it 
 
 The investors who capture the most value from this transformation will be those who approach it with patience, discipline, and a genuine understanding of where in the AI value chain economic value is durable rather than competed away. Build the framework, know which single variable your positions are all secretly expressing, and know in advance what number would tell you to change your mind.
 
-_Stay ahead of the markets. — AI Capital Wire Team_
+_Stay ahead of the markets. — Lucas Gil Gonzalez, AI Capital Wire_

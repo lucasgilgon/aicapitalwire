@@ -185,10 +185,4 @@ For a deeper understanding of how geopolitical shocks reshape capital allocation
 -   [**Goldman Sachs Raises Oil Forecasts — Bloomberg, March 23 2026**](https://www.bloomberg.com/news/articles/2026-03-23/goldman-sachs-raises-oil-forecasts-on-largest-ever-supply-shock) — Price targets: $85 avg, $111 worst-case, VLO $237, DINO $61
 -   [**Current Oil Prices — Fortune, March 25 2026**](https://fortune.com/article/price-of-oil-03-25-2026/) — Brent $99.75, WTI $90.32
 
-#### About the Author
-
-**Lucas Gil Gonzalez** is the founder and lead analyst at AI Capital Wire, covering AI, finance, and geopolitics for English-speaking investors. He specializes in energy market analysis, capital rotation strategies, and macroeconomic risk assessment.
-
-[Connect on LinkedIn](https://www.linkedin.com/in/lucasgilgonzalez)
-
 Stay ahead of the markets. — Lucas Gil Gonzalez, AI Capital Wire

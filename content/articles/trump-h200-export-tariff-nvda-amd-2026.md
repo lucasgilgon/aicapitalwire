@@ -17,13 +17,13 @@ legacyId: "121"
 
 **Table of Contents**
 
-1.  [Why This Changes the AI Chip Trade](#why-it-matters)
-2.  [Bull Case vs. Bear Case: The NVDA Trade](#bull-bear)
-3.  [Impact Table: Winners and Losers](#impact-table)
-4.  [The Tariff Math: What $30,000 Chips at 25% Look Like](#tariff-math)
-5.  [Where Capital Moves](#capital-moves)
-6.  [What’s Next: 3 Key Catalysts](#catalysts)
-7.  [Frequently Asked Questions](#faq)
+1.  [Why This Changes the AI Chip Trade](#why-this-changes-the-ai-chip-trade)
+2.  [Bull Case vs. Bear Case: The NVDA Trade](#bull-case-vs-bear-case-the-nvda-trade)
+3.  [Impact Table: Winners and Losers](#impact-table-winners-and-losers-from-the-h200-decision)
+4.  [The Tariff Math: What $30,000 Chips at 25% Look Like](#the-tariff-math-what-30-000-chips-at-25-actually-look-like)
+5.  [Where Capital Moves](#where-capital-moves-the-ai-chip-portfolio-playbook)
+6.  [What’s Next: 3 Key Catalysts](#what-s-next-3-catalysts-that-will-define-this-trade)
+7.  [Frequently Asked Questions](#frequently-asked-questions)
 
 ## Why This Changes the AI Chip Trade
 

@@ -4,6 +4,7 @@ description: "The S&P Aerospace & Defense Index surged +13.51% YTD as the US FY2
 pubDate: "2026-03-25T00:17:01.000Z"
 category: "finance-markets"
 type: "news"
+featured: 3
 image: "/images/us-defense-budget-2027.webp"
 imageAlt: "Two F-35 stealth fighter jets flying over Washington DC Capitol building, US defense budget 2026"
 author: "Lucas Gil Gonzalez"
@@ -135,4 +136,4 @@ The **iShares U.S. Aerospace & Defense ETF (ITA)** and **SPDR S&P Aerospace & De
 
 * * *
 
-_Stay ahead of the markets. — AI Capital Wire Team_
+_Stay ahead of the markets. — Lucas Gil Gonzalez, AI Capital Wire_

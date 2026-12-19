@@ -36,3 +36,10 @@ export const corrections: Correction[] = [
       'was to European gas, not to crude.',
   },
 ];
+
+/** Corrections logged against one article, newest first. */
+export function correctionsFor(slug: string): Correction[] {
+  return corrections
+    .filter((c) => c.href.replace(/^\/|\/$/g, '') === slug)
+    .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+}

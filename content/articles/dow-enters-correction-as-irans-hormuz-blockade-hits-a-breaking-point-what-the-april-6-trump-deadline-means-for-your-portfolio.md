@@ -9,6 +9,7 @@ image: "/images/dow-correction-hormuz-blockade-2026.webp"
 imageAlt: "Illustration of the Dow in correction against a blockaded Strait of Hormuz shipping lane"
 author: "Lucas Gil Gonzalez"
 draft: false
+imageWithheld: "The illustration shows an invented ticker tape (including “DJIA −24.7%”) that does not match the market data in the article."
 legacyId: "135"
 ---
 
@@ -101,7 +102,7 @@ Underappreciated risk. Helium — critical for semiconductor fabs — routes thr
 
 Gold performs well in stagflationary environments — rising oil, persistent inflation, slowing growth are all tailwinds. The late-1970s playbook is relevant here. Key risk: a rapid ceasefire triggers risk-on rotation and pulls gold lower. GLD and NEM offer cleanest liquid exposure.
 
-**Related:** [Defense Stocks in 2026: How to Play the AI-Powered Military Spending Supercycle](https://www.aicapitalwire.com/defense-stocks-2026-ai-military-spending/)
+**Related:** [The $1.5 Trillion Arsenal: How America’s Record Defense Budget Is Re-Rating Defense Stocks in 2026](/us-defense-budget-2027-lmt-rtx-gd-stocks/)
 
 * * *
 

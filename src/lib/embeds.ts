@@ -1,14 +1,17 @@
 import { chartHtml, shortDate } from './chart';
+import { formatDate } from './format';
 import type { Grafico } from './graficos';
-import type { Tracker } from './trackers';
+import { observationFormatter, type Tracker } from './trackers';
 import type { FilaVisual, RelacionVisual, Visual } from './visuales';
 
 type Lang = 'en' | 'es';
 
 const CHART_TEXT = {
-  en: { source: 'Source', more: 'See the method and the full series' },
+  en: { source: 'Source', more: 'Method and full series' },
   es: { source: 'Fuente', more: 'Ver el método y la serie completa (en inglés)' },
 } as const;
+
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /**
  * Replaces `[chart:tracker-slug]` in the body with the tracker's own chart.
@@ -17,15 +20,38 @@ const CHART_TEXT = {
  * as direct descendants of `.article`, which is what the `> * + *` spacing and
  * the full-bleed rules in article.css select on. An unknown slug is dropped
  * rather than left as literal text.
+ *
+ * The chart is live: it carries the tracker's current series, not the one the
+ * author saw. Given the article's publication date, the English caption says
+ * how far the data runs, and when it runs past that date it says so, so a
+ * reader does not take a December number for a figure the March text was
+ * written against.
  */
-export function embedCharts(html: string, trackers: Map<string, Tracker>, lang: Lang = 'en'): string {
+export function embedCharts(
+  html: string,
+  trackers: Map<string, Tracker>,
+  lang: Lang = 'en',
+  pubDate?: string,
+): string {
   const t = CHART_TEXT[lang];
   return html.replace(/<p>\s*\[chart:([a-z0-9-]+)\]\s*<\/p>/g, (_match, slug: string) => {
     const tracker = trackers.get(slug);
     if (!tracker) return '';
 
+    let live = '';
+    const last = tracker.series[tracker.series.length - 1];
+    if (lang === 'en' && pubDate && last) {
+      const observed = observationFormatter(tracker.series);
+      live =
+        Date.parse(last.date) > Date.parse(pubDate)
+          ? ` The chart updates with the tracker: its data runs to ${observed(last.date)}, ` +
+            `after this article was published on ${formatDate(pubDate)}.`
+          : ` Data to ${observed(last.date)}.`;
+    }
+
     return (
-      `<p class="eyebrow">${tracker.title}</p>` +
+      `<div class="chart-block">` +
+      `<p class="eyebrow">${escapeHtml(tracker.title)}</p>` +
       chartHtml({
         series: tracker.series,
         unit: tracker.unit,
@@ -33,8 +59,9 @@ export function embedCharts(html: string, trackers: Map<string, Tracker>, lang: 
         reference: tracker.reference,
         referenceLabel: tracker.referenceLabel,
       }) +
-      `<p class="meta">${t.source}: ${tracker.source.name}. ` +
-      `<a href="/trackers/${tracker.slug}/">${t.more}</a>.</p>`
+      `<p class="meta">${t.source}: ${escapeHtml(tracker.source.name)}.${live} ` +
+      `<a href="/trackers/${tracker.slug}/">${t.more}</a>.</p>` +
+      `</div>`
     );
   });
 }

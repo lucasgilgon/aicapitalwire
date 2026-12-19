@@ -1,61 +1,106 @@
 @import 'tailwindcss';
 
 /*
- * AI Capital Wire — editorial layer.
+ * AI Capital Wire — design tokens and the editorial layer.
  *
- * The brand kit's lime survives, but it is demoted to what a spot colour is
- * for: kickers and rules. Everything else is paper, ink and hairlines, which
- * is how every serious analysis desk (FT, Foreign Affairs, Lawfare) sets a
- * page. Nothing in the app hardcodes a hex — it reads a token from here.
+ * Paper, ink and hairlines, with one accent. The brand lime lives in the
+ * isotype and nowhere else: as a fill on ivory it reads as neon, and a
+ * financial publication that glows looks like a trading app. Every colour,
+ * size and measure the components use is a token defined here; no component
+ * hardcodes a hex value.
  */
 
 @theme {
-  /* Paper */
+  /* --- Colour ---------------------------------------------------------- */
+
+  /* Paper. A warm off-white, so long reading does not glare. */
   --color-paper: #fbf9f5;
   --color-paper-2: #f3f0e9;
   --color-paper-3: #eae5db;
 
-  /* Ink */
+  /* Ink. All three pass WCAG AA for body text on both paper tones:
+   * ink 16.9:1, ink-soft 11.4:1, ink-mute 5.8:1 (5.3:1 on paper-2). */
   --color-ink: #14181f;
   --color-ink-soft: #32373f;
-  --color-ink-mute: #6c7078;
+  --color-ink-mute: #5f6369;
 
-  /* Rules */
+  /* Rules. Hairlines separate; the strong rule opens a section. */
   --color-rule: #ddd7cb;
   --color-rule-strong: #14181f;
 
-  /* Brand lime. Pure lime is a highlighter: it is legal as a graphic fill and
-   * illegal as text. `accent` is the same hue taken down to AA on paper. */
-  --color-lime: #a6ff00;
+  /* The single accent: the brand lime taken down to 6.7:1 on paper, so it
+   * can be text. Used for section kickers, links and the focus ring. */
   --color-accent: #3d6300;
-  --color-accent-soft: #5f8f0d;
+  --color-accent-ink: #2c4800;
+  --color-accent-tint: #eef2e4;
 
-  /* Editorial signals */
+  /* Brand mark only. Never text, never a large fill. */
+  --color-lime: #a6ff00;
+
+  /* Editorial signals: warnings, stale data, corrections. */
   --color-flag: #9c1f1f;
+  --color-flag-tint: #faefee;
 
-  /* Semantic aliases used across components */
-  --color-canvas: #fbf9f5;
-  --color-surface: #f3f0e9;
-  --color-line: #ddd7cb;
-  --color-body: #32373f;
-  --color-heading: #14181f;
-  --color-muted: #6c7078;
+  /* --- Type ------------------------------------------------------------ */
 
-  /* Type */
   --font-display: var(--font-serif), Georgia, 'Times New Roman', serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
+
+  /* Furniture sizes, as utilities: text-kicker, text-meta, text-dek. */
+  --text-kicker: 0.6875rem;
+  --text-kicker--line-height: 1.2;
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.5;
+  --text-dek: 1.25rem;
+  --text-dek--line-height: 1.55;
+
+  /* --- Layout ---------------------------------------------------------- */
+
+  /* Widths, as utilities: max-w-measure, max-w-page. The measure holds
+   * article text at 66–72 characters, the range long-form reading is
+   * comfortable at. */
+  --container-measure: 40rem;
+  --container-page: 72rem;
+
+  /* Breakpoints, stated explicitly so the scale is documented in one place. */
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
 
   /* Newsprint is set square. */
   --radius-brand: 0px;
   --radius-brand-md: 2px;
   --radius-brand-lg: 3px;
+}
 
-  --container-brand: 1200px;
+/*
+ * Tokens that are not utilities. Borders and interaction states are values a
+ * component reads, not classes it composes.
+ */
+:root {
+  --rule-hairline: 1px solid var(--color-rule);
+  --rule-section: 2px solid var(--color-rule-strong);
+  --focus-ring: 2px solid var(--color-accent);
+  --focus-offset: 2px;
+  --transition-fast: 0.15s ease;
+  /* Space left above a heading reached through an in-page link. */
+  --anchor-offset: 1.5rem;
+  /* Minimum touch target, per WCAG 2.5.8 and platform guidance. */
+  --tap-min: 2.75rem;
 }
 
 @layer base {
   html {
     color-scheme: light;
+    scroll-padding-top: var(--anchor-offset);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
 
   body {
@@ -66,6 +111,9 @@
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    /* A long unbroken string — a URL, a ticker list — must wrap rather
+     * than push the page sideways on a phone. */
+    overflow-wrap: break-word;
   }
 
   h1,
@@ -77,16 +125,27 @@
     font-family: var(--font-display);
     font-weight: 600;
     color: var(--color-ink);
+    text-wrap: balance;
+  }
+
+  [id] {
+    scroll-margin-top: var(--anchor-offset);
   }
 
   ::selection {
-    background: var(--color-lime);
+    background: var(--color-accent-tint);
     color: var(--color-ink);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+
+  img,
+  svg,
+  video {
+    max-width: 100%;
   }
 }
 
@@ -102,15 +161,15 @@
   .t-h1 {
     font-family: var(--font-display);
     font-weight: 600;
-    font-size: clamp(2.25rem, 5vw, 3.5rem);
-    line-height: 1.06;
+    font-size: clamp(2.125rem, 4.6vw, 3.25rem);
+    line-height: 1.08;
     letter-spacing: -0.02em;
   }
 
   .t-h2 {
     font-family: var(--font-display);
     font-weight: 600;
-    font-size: clamp(1.875rem, 3.6vw, 2.75rem);
+    font-size: clamp(1.75rem, 3.4vw, 2.625rem);
     line-height: 1.12;
     letter-spacing: -0.017em;
   }
@@ -118,47 +177,45 @@
   .t-h3 {
     font-family: var(--font-display);
     font-weight: 600;
-    font-size: clamp(1.5rem, 2.4vw, 2rem);
-    line-height: 1.18;
-    letter-spacing: -0.013em;
+    font-size: clamp(1.375rem, 2.2vw, 1.75rem);
+    line-height: 1.2;
+    letter-spacing: -0.012em;
   }
 
   .t-h4 {
     font-family: var(--font-display);
     font-weight: 600;
-    font-size: 1.625rem;
-    line-height: 1.24;
+    font-size: 1.375rem;
+    line-height: 1.25;
     letter-spacing: -0.01em;
   }
 
   .t-h5 {
     font-family: var(--font-display);
     font-weight: 600;
-    font-size: 1.3125rem;
+    font-size: 1.1875rem;
     line-height: 1.3;
   }
 
   .t-h6 {
     font-family: var(--font-display);
     font-weight: 600;
-    font-size: 1.125rem;
+    font-size: 1.0625rem;
     line-height: 1.35;
   }
 
-  .t-small {
-    font-size: 0.875rem;
-    line-height: 1.45;
+  /* The standfirst under a headline: the reading face, one step down. */
+  .dek {
+    font-family: var(--font-display);
+    font-size: clamp(1.125rem, 1rem + 0.5vw, var(--text-dek));
+    line-height: 1.5;
+    color: var(--color-ink-soft);
   }
 
-  .t-caption {
-    font-size: 0.75rem;
-    line-height: 1.4;
-  }
-
-  /* Section kicker. Sans, tight, small — the one place lime is allowed. */
+  /* Category kicker. Sans, tight, small — the accent's main job. */
   .eyebrow {
     font-family: var(--font-sans);
-    font-size: 0.6875rem;
+    font-size: var(--text-kicker);
     font-weight: 700;
     line-height: 1.2;
     text-transform: uppercase;
@@ -166,28 +223,97 @@
     color: var(--color-accent);
   }
 
-  /* A section head with the lime rule above it — the masthead device. */
-  .section-head {
+  /*
+   * A section head on a page: what the block below is. Set in ink rather
+   * than accent so it is never mistaken for the section an article belongs
+   * to, and opened with the strong rule, the masthead device.
+   */
+  .section-label {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
     padding-top: 0.625rem;
-    border-top: 2px solid var(--color-lime);
+    border-top: var(--rule-section);
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--color-ink);
+  }
+
+  .section-label a {
+    font-size: var(--text-meta);
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--color-ink-soft);
+    text-decoration: underline;
+    text-decoration-color: var(--color-rule);
+    text-underline-offset: 0.2em;
+  }
+
+  .section-label a:hover {
+    color: var(--color-ink);
+    text-decoration-color: var(--color-ink);
   }
 
   /* Bylines, datelines, read time. Never the same face as the headline. */
   .meta {
     font-family: var(--font-sans);
-    font-size: 0.8125rem;
+    font-size: var(--text-meta);
     line-height: 1.5;
     color: var(--color-ink-mute);
     font-variant-numeric: tabular-nums;
   }
 
-  /* --- Buttons --------------------------------------------------------- */
+  /* The middle dot between metadata items. Decorative, so quieter than text. */
+  .sep {
+    margin-inline: 0.4em;
+    color: var(--color-rule);
+  }
+
+  /*
+   * The format of a piece. Analysis is the default and is named in plain
+   * accent text; a guide or a review is boxed, so reference material and
+   * product comparisons are recognisable before the headline is read.
+   */
+  .format {
+    display: inline-block;
+    font-family: var(--font-sans);
+    font-size: var(--text-kicker);
+    font-weight: 700;
+    line-height: 1.2;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--color-ink-soft);
+  }
+
+  .format-guide,
+  .format-review {
+    padding: 0.1875rem 0.375rem 0.125rem;
+    border: 1px solid currentColor;
+    border-radius: var(--radius-brand-md);
+  }
+
+  .format-guide {
+    color: var(--color-accent);
+  }
+
+  .format-review {
+    color: var(--color-ink);
+  }
+
+  /* --- Buttons and links ----------------------------------------------- */
 
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
+    min-height: var(--tap-min);
     padding: 0.625rem 1.125rem;
     border-radius: var(--radius-brand-md);
     font-family: var(--font-sans);
@@ -196,9 +322,9 @@
     line-height: 1.2;
     white-space: nowrap;
     transition:
-      background-color 0.15s ease,
-      border-color 0.15s ease,
-      color 0.15s ease;
+      background-color var(--transition-fast),
+      border-color var(--transition-fast),
+      color var(--transition-fast);
   }
 
   .btn-primary {
@@ -207,7 +333,7 @@
   }
 
   .btn-primary:hover {
-    background: var(--color-accent);
+    background: var(--color-accent-ink);
   }
 
   .btn-secondary {
@@ -220,6 +346,20 @@
     color: var(--color-paper);
   }
 
+  /* A link in running UI text: underlined, so it is never colour alone. */
+  .text-link {
+    color: var(--color-ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  .text-link:hover {
+    color: var(--color-accent-ink);
+  }
+
   /* --- Boxed aside ------------------------------------------------------ */
 
   /*
@@ -227,7 +367,7 @@
    * those, and hover choreography is the loudest tell of a template site.
    */
   .card {
-    border: 1px solid var(--color-rule);
+    border: var(--rule-hairline);
     border-radius: var(--radius-brand-lg);
     background: var(--color-paper-2);
   }
@@ -235,16 +375,19 @@
   /* --- Tag ------------------------------------------------------------- */
 
   .pill {
-    display: inline-block;
-    padding: 0.1875rem 0.5rem;
-    border: 1px solid var(--color-rule);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2rem;
+    padding: 0.1875rem 0.625rem;
+    border: var(--rule-hairline);
     border-radius: var(--radius-brand-md);
-    font-size: 0.75rem;
-    line-height: 1.5;
+    font-size: 0.8125rem;
+    line-height: 1.4;
     color: var(--color-ink-soft);
     transition:
-      border-color 0.15s ease,
-      color 0.15s ease;
+      border-color var(--transition-fast),
+      color var(--transition-fast);
   }
 
   .pill:hover {
@@ -255,19 +398,54 @@
   /* --- Headline link ---------------------------------------------------- */
 
   /*
-   * Headlines darken and gain a rule on hover rather than changing hue.
-   * Colour-shifting headlines are a web-app affordance, not a reading one.
+   * Headlines gain a rule on hover rather than changing hue. Colour-shifting
+   * headlines are a web-app affordance, not a reading one.
    */
   .headline-link {
     text-decoration: underline;
     text-decoration-color: transparent;
     text-underline-offset: 0.12em;
     text-decoration-thickness: 1px;
-    transition: text-decoration-color 0.15s ease;
+    transition: text-decoration-color var(--transition-fast);
   }
 
-  .headline-link:hover {
+  .headline-link:hover,
+  .headline-link:focus-visible {
     text-decoration-color: var(--color-ink);
+  }
+
+  /* --- Navigation ------------------------------------------------------- */
+
+  .nav-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: var(--tap-min);
+    padding-inline: 0.75rem;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-ink-soft);
+    transition: color var(--transition-fast);
+  }
+
+  .nav-link:hover {
+    color: var(--color-ink);
+  }
+
+  /* The current section is marked by weight, colour and a rule — not by
+   * colour alone. */
+  .nav-link[aria-current] {
+    color: var(--color-ink);
+  }
+
+  .nav-link[aria-current]::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0.75rem;
+    bottom: 0.5rem;
+    height: 2px;
+    background: var(--color-accent);
   }
 }
 
@@ -277,6 +455,7 @@
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

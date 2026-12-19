@@ -1,14 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import StaticPage from '@/components/StaticPage';
+import { pageMetadata } from '@/lib/seo';
 import { corrections } from '@/lib/corrections';
 import { site } from '@/lib/site';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Corrections',
   description: `Every material error ${site.name} has corrected, with the date and what changed.`,
-  alternates: { canonical: '/corrections/' },
-};
+  path: '/corrections/',
+});
 
 const fmt = (iso: string) =>
   new Date(iso).toLocaleDateString('en-GB', {

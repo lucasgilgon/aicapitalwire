@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import StaticPage from '@/components/StaticPage';
+import { pageMetadata } from '@/lib/seo';
 import JsonLd from '@/components/JsonLd';
 import { author, site } from '@/lib/site';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Contact',
   description: `How to reach ${site.name} about corrections, tips, advertising or press enquiries.`,
-  alternates: { canonical: '/contact/' },
-};
+  path: '/contact/',
+});
 
 export default function ContactPage() {
   return (

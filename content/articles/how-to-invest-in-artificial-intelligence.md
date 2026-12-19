@@ -4,11 +4,12 @@ description: "The global AI market hits $514B in 2026. Here's exactly how to inv
 pubDate: "2026-04-01T09:39:00.000Z"
 category: "artificial-intelligence"
 type: "evergreen"
-tags: ["AI ETFs", "AI investing 2026", "AI stocks", "artificial intelligence", "how to invest in AI", "how to invest in AI AI stocks AI ETFs NVDA MSFT GOOGL TSM PLTR AI investing 2026 beginner guide artificial intelligence", "MSFT", "NVDA", "PLTR", "TSM"]
+tags: ["AI ETFs", "AI investing 2026", "AI stocks", "artificial intelligence", "how to invest in AI", "MSFT", "NVDA", "PLTR", "TSM"]
 image: "/images/how-to-invest-in-artificial-intelligence.webp"
 imageAlt: "How to invest in artificial intelligence 2026 — AI stocks guide"
 author: "Lucas Gil Gonzalez"
 draft: false
+imageWithheld: "The illustration shows price moves for NVDA, MSFT and GOOGL that are decorative, not sourced market data."
 legacyId: "199"
 ---
 
@@ -118,7 +119,7 @@ Infrastructure-heavy allocation (40%) reflects the current phase of the AI cycle
 -   **NVIDIA Rubin GPU launch (H2 2026):** NVIDIA’s next-generation Rubin architecture is expected in the second half of 2026. Successful launch and customer adoption metrics will validate continued infrastructure dominance. Delays or supply constraints are significant downside risks.
 -   **Enterprise AI ROI evidence:** The critical open question for application-layer stocks is whether enterprise AI deployments are generating measurable ROI. Q2 and Q3 earnings from **PLTR**, **CRM**, and **SNOW** will provide the first meaningful data on whether enterprise customers are expanding AI contracts or pausing to evaluate results.
 
-<div class="stat-callout"><span class="stat-num">Related Reading</span> <span class="stat-desc">Already have a brokerage account and want to go deeper?<br>→ <a href="https://aicapitalwire.com/nvidia-vs-amd-which-ai-stock-is-the-better-buy-in-2026/" target="_blank">NVIDIA vs AMD: Which AI Stock Is the Better Buy in 2026?</a><br>→ <a href="https://aicapitalwire.com/trump-h200-export-tariff-nvda-amd-2026/" target="_blank">Trump’s H200 Export Deal: What the 25% Tariff Means for NVDA and AMD</a></span></div>
+<div class="stat-callout"><span class="stat-num">Related Reading</span> <span class="stat-desc">Already have a brokerage account and want to go deeper?<br>→ <a href="/nvidia-vs-amd/">NVIDIA vs AMD: Which AI Stock Is the Better Buy in 2026?</a><br>→ <a href="https://aicapitalwire.com/trump-h200-export-tariff-nvda-amd-2026/" target="_blank">Trump’s H200 Export Deal: What the 25% Tariff Means for NVDA and AMD</a></span></div>
 
 ## Frequently Asked Questions
 

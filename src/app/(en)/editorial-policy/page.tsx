@@ -2,13 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import StaticPage from '@/components/StaticPage';
 import { getArticles } from '@/lib/articles';
+import { pageMetadata } from '@/lib/seo';
 import { author, dataDesk, site } from '@/lib/site';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Editorial Policy',
   description: `How ${site.name} sources, verifies, corrects and funds its reporting.`,
-  alternates: { canonical: '/editorial-policy/' },
-};
+  path: '/editorial-policy/',
+});
 
 export default async function EditorialPolicyPage() {
   // The data-desk paragraph describes something that exists, not a plan: it

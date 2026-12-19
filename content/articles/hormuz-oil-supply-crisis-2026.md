@@ -87,7 +87,7 @@ Goldman Sachs’ highest-conviction picks are the refiners: **VLO (Valero Energy
 
 ## The Fed Connection: How Oil at $100 Killed the Rate Cut Rally
 
-The overlooked impact of March’s oil shock—which we first covered when [**Brent hit $120**](https://aicapitalwire.com/iran-war-drives-oil-to-120-how-to-protect-your-portfolio-in-2026/)—isn’t the crude price itself—it’s what it means for monetary policy. On January 15, 2026, the Federal Reserve’s “dot plot” signaled four potential 25-basis-point rate cuts in 2026. By March 25, after the oil shock pushed the Fed’s preferred inflation gauge to **2.7% PCE core**, the rate cut count collapsed to **just one expected cut for all of 2026** (see also: [**Fed Holds at 3.75% — What It Means for Markets**](https://aicapitalwire.com/fed-rates-3-75-powell-trump/)). That’s a **75-basis-point swing in rate expectations in 10 weeks**, redirecting **$2–3 trillion** in capital from high-multiple growth stocks to dividend-paying energy, financials, and value names. According to [CNBC’s March 25 market coverage](https://www.cnbc.com/2026/03/25/oil-price-wti-brent-gas-lng-trump-iran-talks-hormuz.html), the connection between oil dynamics and rate cut timing is now explicit in Fed communications.
+The overlooked impact of March’s oil shock—which we first covered when [**Brent hit $120**](https://aicapitalwire.com/iran-war-drives-oil-to-120-how-to-protect-your-portfolio-in-2026/)—isn’t the crude price itself—it’s what it means for monetary policy. On January 15, 2026, the Federal Reserve’s “dot plot” signaled four potential 25-basis-point rate cuts in 2026. By March 25, after the oil shock pushed the Fed’s preferred inflation gauge to **2.7% PCE core**, the rate cut count collapsed to **just one expected cut for all of 2026**. That’s a **75-basis-point swing in rate expectations in 10 weeks**, redirecting **$2–3 trillion** in capital from high-multiple growth stocks to dividend-paying energy, financials, and value names. According to [CNBC’s March 25 market coverage](https://www.cnbc.com/2026/03/25/oil-price-wti-brent-gas-lng-trump-iran-talks-hormuz.html), the connection between oil dynamics and rate cut timing is now explicit in Fed communications.
 
 **This is the real trade:** **high oil means sticky inflation, sticky inflation means rates stay higher for longer, and higher rates destroy growth valuations.** Capital flows to energy (CVX, XOM), financials (JPM, BAC, BLK), and industrial dividend payers—exactly where the money has been moving since February 28.
 
@@ -124,11 +124,5 @@ A sanctions relief agreement would allow Iran to increase exports by **500,000�
 In order: **1\. Refiners (VLO $237 target, DINO $61)**—crack spread expansion. **2\. Integrated Majors (CVX 3.9% yield, XOM, COP)**—upstream earnings. **3\. Defense (LMT, RTX, GD)**—geopolitical risk premium. **4\. Financials (JPM, BAC)**—higher-for-longer rates. Avoid airlines and high-multiple growth stocks until oil stabilizes below $85.
 
 * * *
-
-#### About the Author
-
-**Lucas Gil Gonzalez** is the founder and lead analyst at AI Capital Wire, covering AI, finance, and geopolitics for English-speaking institutional investors. He specializes in energy market disruptions, central bank policy, and capital rotation strategy.
-
-[Connect on LinkedIn](https://www.linkedin.com/in/lucasgilgonzalez)
 
 Stay ahead of the markets. — Lucas Gil Gonzalez, AI Capital Wire

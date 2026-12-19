@@ -145,7 +145,7 @@ RTX is the right pick if you also want exposure to the commercial aerospace cycl
 
 If you can’t decide — and most investors shouldn’t bet on a single weapons-program outcome — buy the basket through **ITA** (iShares U.S. Aerospace & Defense ETF), **XAR** (equal-weight) or **SHLD** (Global X Defense Tech). You get all three primes plus secondary exposure to GD, HII, LHX and HEI.
 
-For a deeper guide on choosing between defense ETFs, see our companion piece on [how to hedge your portfolio against a Taiwan conflict](https://aicapitalwire.com/how-to-hedge-portfolio-taiwan-conflict/), which covers ITA, XAR and SHLD allocations in detail.
+For the ETF route — ITA, XAR and SHLD — see our guide to [hedging a portfolio against a Taiwan conflict](/taiwan-war/).
 
 ## What’s Next — Catalysts to Watch
 
@@ -165,5 +165,3 @@ The U.S. defense complex is in a multi-decade upcycle driven by Pacific deterren
 
 _Stay ahead of the markets._  
 **— Lucas Gil Gonzalez, AI Capital Wire**
-
-**About the author:** **Lucas Gil Gonzalez** is the founder and lead analyst at AI Capital Wire, a financial intelligence publication covering the intersection of artificial intelligence, geopolitics and global markets. He writes for institutional investors and serious retail capital allocators. [Connect on LinkedIn →](https://www.linkedin.com/in/lucasgilgonzalez/)

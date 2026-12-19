@@ -94,4 +94,4 @@ Semiconductor capital equipment suppliers, because duplicated regional capacity 
 
 The US-China AI chip war is not over. It has not even reached its final form. The policy environment will continue to evolve as the Trump administration balances trade objectives against technology security concerns, as China accelerates its domestic capability, and as the global AI infrastructure buildout intensifies the strategic value of advanced compute. For investors, this is a decade-long structural story, not a quarterly news cycle. The chip war is the most important geopolitical economic story of the 2020s. Make sure your portfolio reflects that.
 
-_Stay ahead of the markets. — AI Capital Wire Team_
+_Stay ahead of the markets. — Lucas Gil Gonzalez, AI Capital Wire_
