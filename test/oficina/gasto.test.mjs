@@ -91,7 +91,7 @@ test('research is bounded: few searches, few pages, each page capped', () => {
 
 test('the budget says when a correction no longer fits', () => {
   const b = budgetOf();
-  b.charge(1.6);
+  b.charge(1.7);
   assert.equal(b.canAfford('correccion', 'verificacion'), false);
   assert.equal(budgetOf().canAfford('correccion', 'verificacion'), true);
 });

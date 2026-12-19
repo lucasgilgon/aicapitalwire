@@ -50,23 +50,29 @@ export function decodeState(body) {
 export const MAX_STATE_CHARS = 48000;
 
 /**
- * Keeps the log and the seen-list bounded so the issue body never hits
- * GitHub's limit: first by count, then by size, dropping the oldest entries
- * of whichever of the two takes more room.
+ * Keeps the log, the seen-list and the stories bounded so the issue body never
+ * hits GitHub's limit: first by count, then by size, dropping the oldest
+ * entries of whichever takes the most room (down to a floor for each).
  */
 export function trim(state, maxChars = MAX_STATE_CHARS) {
   state.eventos = state.eventos.slice(-MAX_EVENTS);
   let seen = Object.entries(state.vistos).sort((a, b) => a[1].localeCompare(b[1])).slice(-MAX_SEEN);
   state.vistos = Object.fromEntries(seen);
-  while (encodeState(state).length > maxChars && (state.eventos.length > 10 || seen.length > 50)) {
-    const eventsBytes = JSON.stringify(state.eventos).length;
-    const seenBytes = JSON.stringify(state.vistos).length;
-    if ((eventsBytes >= seenBytes && state.eventos.length > 10) || seen.length <= 50) {
-      state.eventos = state.eventos.slice(Math.ceil(state.eventos.length / 10));
-    } else {
+  const floors = { eventos: 10, vistos: 50, historias: 5 };
+  for (;;) {
+    if (encodeState(state).length <= maxChars) break;
+    const sizes = {
+      eventos: state.eventos.length > floors.eventos ? JSON.stringify(state.eventos).length : -1,
+      vistos: seen.length > floors.vistos ? JSON.stringify(state.vistos).length : -1,
+      historias: (state.historias?.length ?? 0) > floors.historias ? JSON.stringify(state.historias).length : -1,
+    };
+    const [biggest, bytes] = Object.entries(sizes).sort((a, b) => b[1] - a[1])[0];
+    if (bytes < 0) break;
+    if (biggest === 'eventos') state.eventos = state.eventos.slice(Math.ceil(state.eventos.length / 10));
+    else if (biggest === 'vistos') {
       seen = seen.slice(Math.ceil(seen.length / 10));
       state.vistos = Object.fromEntries(seen);
-    }
+    } else state.historias = state.historias.slice(1);
   }
   return state;
 }

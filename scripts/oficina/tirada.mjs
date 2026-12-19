@@ -17,7 +17,7 @@
  * run in Actions always means something to look at.
  */
 
-import { rm } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
@@ -25,8 +25,22 @@ import { isOn, loadConfig, MODEL_STEPS, modeloDe, ROOT } from './lib/config.mjs'
 import { addSpend, markSeen, openState, record, spentThisMonth } from './lib/estado.mjs';
 import { Budget, BudgetError } from './lib/gasto.mjs';
 import { git, github } from './lib/github.mjs';
-import { loadAllArticles, loadTrackers } from './lib/contenido.mjs';
-import { todayIso } from './lib/texto.mjs';
+import { articlePath, contentDir, loadAllArticles, loadTrackers } from './lib/contenido.mjs';
+import { clip, todayIso } from './lib/texto.mjs';
+import { aprobar, huellaEditorial, puertaDePublicacion } from './lib/evidencia.mjs';
+import { estadoHistoria, fase, guardia, historia } from './lib/historias.mjs';
+import { puntos, puntoVigente } from './lib/punto.mjs';
+import { bloqueDif } from './lib/diff.mjs';
+import { cargarEntidades } from './lib/entidades.mjs';
+import {
+  antecedentesDe,
+  antecedentesParaPlan,
+  apuntarSeguimiento,
+  cargarExpedientes,
+  notaDeActualizacion,
+  seguimientosVigentes,
+} from './lib/seguimiento.mjs';
+import { apuntarPendiente, mesaDeEvidencias, quitarPendiente } from './mesa.mjs';
 import { bajarSerie } from './lib/series.mjs';
 import { refrescarLectores } from './lib/lectores.mjs';
 import { radar } from './radar.mjs';
@@ -86,6 +100,32 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
   const ejecucion = runUrl();
   let pendientes = null;
   let coste = 0;
+  // The story this run carries, and the phase a failure would resume from.
+  let h = null;
+  let puntoGuardado = '';
+  // Recovery points: only for the considered desk's real runs. A breaking piece a day late is not worth resuming.
+  const recovery = puntos(dry || urgente ? null : gh, store.issue?.number);
+  const guardarPunto = async (datos) => {
+    const ok = await recovery
+      .guardar({
+        v: 1,
+        clave: datos.plan.clave,
+        edicion: datos.plan.edicion,
+        titulo: datos.plan.titulo_provisional,
+        t: new Date().toISOString(),
+        intentos: 0,
+        gastado: Math.round((budget?.spentRun ?? 0) * 1e4) / 1e4,
+        ...datos,
+        research: undefined,
+        urls: [...datos.research.urls],
+        notas: clip(datos.research.notas ?? '', 6000),
+        // The documents' texts stay out: Research has used them, and they would not fit.
+        mesa: { estado: datos.mesa.estado, motivo: datos.mesa.motivo, falta: datos.mesa.falta, agencia: Boolean(datos.mesa.agencia), evidencias: datos.mesa.evidencias, documentos: [] },
+      })
+      .catch(() => false);
+    return ok ? datos.siguiente : puntoGuardado;
+  };
+  let budget = null;
   const summary = [`# ${urgente ? 'Última hora' : 'Tirada'} ${today}${dry ? ' (en seco)' : ''}`, ''];
   const note = (line) => {
     summary.push(line);
@@ -138,12 +178,13 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
       note(`Radar: ${found.candidatos.length} candidatos nuevos (de ${found.total}).`);
     }
 
-    if (!found.candidatos.length && !tema) throw new Stop('planificacion', 'nada', 'El Radar no ha encontrado nada nuevo.');
+    const hayPunto = !urgente && !tema && puntoVigente(await recovery.leer().catch(() => null), now);
+    if (!found.candidatos.length && !tema && !hayPunto) throw new Stop('planificacion', 'nada', 'El Radar no ha encontrado nada nuevo.');
     if (!process.env.ANTHROPIC_API_KEY) {
       throw new Stop('planificacion', 'parado', 'Falta el secreto ANTHROPIC_API_KEY: el Radar ha mirado las fuentes pero no se escribe.');
     }
 
-    const budget = new Budget({
+    budget = new Budget({
       monthlyCap: config.gasto.tope_mensual_usd,
       runCap: config.gasto.tope_por_articulo_usd,
       spentMonth: spentThisMonth(state, now),
@@ -162,7 +203,7 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
       now,
       urgente: Boolean(urgente),
     });
-    if (!tema && !pace.ok) {
+    if (!tema && !hayPunto && !pace.ok) {
       throw new Stop(
         'planificacion',
         'nada',
@@ -172,7 +213,7 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
 
     // Don't start an article the month can no longer pay for: planning and
     // research would be spent and nothing written.
-    const entero = ['planificacion', 'investigacion', 'ficha', 'redaccion', 'verificacion'];
+    const entero = hayPunto ? ['redaccion', 'verificacion'] : ['planificacion', 'investigacion', 'ficha', 'redaccion', 'verificacion'];
     if (config.gasto.tope_mensual_usd > 0 && !budget.canAfford(...entero)) {
       const falta = entero.reduce((n, p) => n + budget.share(p), 0);
       throw new Stop(
@@ -182,119 +223,233 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
       );
     }
 
-    // Planificación.
-    if (!isOn(config, 'planificacion')) throw new Stop('planificacion', 'parado', 'Planificación apagada.');
-    const recientes = state.eventos
-      .filter((e) => e.titulo && !e.seco)
-      .slice(-20)
-      .map((e) => `${e.t.slice(0, 10)} ${e.tipo}${e.edicion ? ` [${e.edicion}]` : ''}: ${e.titulo}`);
-    enCurso = 'planificacion';
-    if (urgente) vigiaHoy(state, now).intentos += 1;
-    // What readers come for, from Search Console: at most once a day, and only for the considered desk.
-    if (!urgente) {
-      const lectura = await refrescarLectores({ state, articles, now });
-      if (lectura) note(lectura);
-    }
-    const { plan, usd: planUsd } = await planificar({
-      config,
-      budget,
-      candidatos: found.candidatos,
-      articles,
-      trackers,
-      pendientes: (pendientes ?? []).map((p) => p.title),
-      recientes,
-      tema,
-      today,
-      urgente: Boolean(urgente),
-      now,
-      lectores: state.lectores ?? null,
-    });
-    // A breaking story the desk turned down may still be tomorrow's considered piece: only the daily desk discards.
-    if (!dry && !urgente) markSeen(state, plan.descartadas);
-    if (plan.decision === 'skip') throw new Stop(urgente ? 'vigia' : 'planificacion', 'nada', `${urgente ? 'Última hora descartada: ' : ''}${plan.motivo_es}`);
-    record(state, {
-      dep: 'planificacion',
-      tipo: 'ok',
-      msg: plan.motivo_es,
-      titulo: plan.titulo_provisional,
-      edicion: plan.edicion,
-      ...(urgente ? { urgente: true } : {}),
-      usd: planUsd,
-    });
-    note(`Planificación: «${plan.titulo_provisional}» (${plan.tipo}, edición ${plan.edicion}). ${plan.motivo_es}`);
-
-    // The official series the planner chose, downloaded now so that the text
-    // and the chart come from the same readings. Without it the piece goes on.
-    let grafico = null;
-    if (plan.grafico) {
-      try {
-        grafico = await bajarSerie(plan.grafico, { edicion: plan.edicion, now });
-        note(`Gráfico: «${grafico.titulo}», ${grafico.puntos.length} datos de ${grafico.fuente.nombre} hasta ${grafico.puntos.at(-1).date}.`);
-      } catch (err) {
-        note(`Gráfico: no se ha podido bajar «${plan.grafico}» (${err.message}); la pieza va sin él.`);
+    // A run that failed after the expensive phases left a recovery point: resume from it.
+    let punto = null;
+    if (!urgente && !tema) {
+      punto = await recovery.leer().catch(() => null);
+      if (punto && !puntoVigente(punto, now)) {
+        await recovery.borrar().catch(() => {});
+        punto = null;
       }
     }
 
-    // Investigación.
-    if (!isOn(config, 'investigacion')) throw new Stop('investigacion', 'parado', 'Investigación apagada.');
-    enCurso = 'investigacion';
-    const research = await investigar({ config, budget, plan, trackers, today, grafico });
-    const { ficha } = research;
-    if (!enoughFacts(ficha)) {
-      if (!dry) markSeen(state, [plan.clave]);
-      throw new Stop(
-        'investigacion',
-        'bloqueado',
-        `«${plan.titulo_provisional}»: solo ${ficha.hechos.length} hechos con fuente comprobable (mínimo ${MIN_FACTS}); no se escribe.`,
-      );
+    if (!isOn(config, 'planificacion')) throw new Stop('planificacion', 'parado', 'Planificación apagada.');
+    if (!isOn(config, 'mesa')) throw new Stop('mesa', 'parado', 'Mesa de evidencias apagada: sin ella no se encarga ninguna pieza.');
+    let plan;
+    let ficha;
+    let research;
+    let grafico = null;
+    let mesa;
+    if (punto) {
+      ({ plan, ficha, grafico, mesa } = punto);
+      research = { ficha, urls: new Set(punto.urls ?? []), notas: punto.notas ?? '', usd: 0 };
+      // The per-article cap counts what the failed attempt already spent on this piece.
+      budget.spentRun = punto.gastado ?? 0;
+      punto.intentos = (punto.intentos ?? 0) + 1;
+      await recovery.guardar(punto).catch(() => {});
+      h = historia(state, { id: plan.clave, titulo: plan.titulo_provisional, edicion: plan.edicion, tipo: plan.tipo, encargo: plan.encargo, ejecucion }, now);
+      estadoHistoria(h, 'en_curso', { siguiente: `Retomar en ${punto.siguiente}`, motivo: '' });
+      record(state, {
+        dep: 'planificacion',
+        tipo: 'ok',
+        msg: `Retomo «${plan.titulo_provisional}» desde ${punto.siguiente === 'seo' ? 'el borrador aprobado' : 'la ficha'} que dejó la tirada anterior (intento ${punto.intentos}); no se repiten las fases ya pagadas.`,
+        titulo: plan.titulo_provisional,
+        edicion: plan.edicion,
+      });
+      note(`Recuperación: «${plan.titulo_provisional}», desde ${punto.siguiente}.`);
+    } else {
+      // Planificación, with what the Editor de seguimiento found: our earlier coverage, the follow-ups we set, the stories waiting for evidence.
+      const recientes = state.eventos
+        .filter((e) => e.titulo && !e.seco)
+        .slice(-20)
+        .map((e) => `${e.t.slice(0, 10)} ${e.tipo}${e.edicion ? ` [${e.edicion}]` : ''}: ${e.titulo}`);
+      enCurso = 'planificacion';
+      if (urgente) vigiaHoy(state, now).intentos += 1;
+      // What readers come for, from Search Console: at most once a day, and only for the considered desk.
+      if (!urgente) {
+        const lectura = await refrescarLectores({ state, articles, now });
+        if (lectura) note(lectura);
+      }
+      const antecedentes = antecedentesDe({ candidatos: found.candidatos, articles, expedientes: await cargarExpedientes(), entidades: await cargarEntidades() });
+      const planned = await planificar({
+        config,
+        budget,
+        candidatos: found.candidatos,
+        articles,
+        trackers,
+        pendientes: (pendientes ?? []).map((p) => p.title),
+        recientes,
+        tema,
+        today,
+        urgente: Boolean(urgente),
+        now,
+        lectores: state.lectores ?? null,
+        antecedentes: antecedentesParaPlan(antecedentes),
+        seguimientos: urgente ? [] : seguimientosVigentes(state, now),
+        pendientesEvidencia: urgente ? [] : (state.pendientes_evidencia ?? []),
+      });
+      plan = planned.plan;
+      // A breaking story the desk turned down may still be tomorrow's considered piece: only the daily desk discards.
+      if (!dry && !urgente) markSeen(state, plan.descartadas);
+      if (plan.decision === 'skip') throw new Stop(urgente ? 'vigia' : 'planificacion', 'nada', `${urgente ? 'Última hora descartada: ' : ''}${plan.motivo_es}`);
+      // One story, one pull request: a story whose PR is still open is not written again.
+      const abierta = (state.historias ?? []).find((x) => x.id === plan.clave && x.pr && (pendientes ?? []).some((p) => p.number === x.pr));
+      if (abierta && plan.clave !== 'manual' && plan.clave !== 'propio') {
+        throw new Stop('planificacion', 'nada', `«${plan.titulo_provisional}» ya tiene su PR abierto (#${abierta.pr}); no se abre otro.`);
+      }
+      h = historia(state, { id: plan.clave, titulo: plan.titulo_provisional, edicion: plan.edicion, tipo: plan.tipo, encargo: plan.encargo, ejecucion }, now);
+      if (dry) h.seco = true;
+      estadoHistoria(h, 'en_curso', { siguiente: 'Mesa de evidencias', motivo: '' });
+      fase(h, 'radar', { nota: urgente ? 'Señalada por la Vigía.' : `${found.candidatos.length} candidatos nuevos.`, now });
+      fase(h, 'planificacion', {
+        nota: `${plan.puntuacion.total}/25 · ${plan.seguimiento}${plan.encargo ? ' · encargo de Lucas' : ''}${plan.reintentos ? ' · respuesta cortada, reintentada con la mitad de candidatos' : ''}. ${plan.motivo_es}`,
+        usd: planned.usd,
+        now,
+      });
+      if (antecedentes.length) fase(h, 'seguimiento', { nota: antecedentes.slice(0, 3).map((a) => `${a.tipo} ${a.ref}`).join(' · '), now });
+      record(state, {
+        dep: 'planificacion',
+        tipo: 'ok',
+        msg: `${plan.motivo_es} (${plan.puntuacion.total}/25)`,
+        titulo: plan.titulo_provisional,
+        edicion: plan.edicion,
+        ...(urgente ? { urgente: true } : {}),
+        usd: planned.usd,
+      });
+      note(`Planificación: «${plan.titulo_provisional}» (${plan.tipo}, edición ${plan.edicion}, ${plan.puntuacion.total}/25, ${plan.seguimiento}). ${plan.motivo_es}`);
+
+      // Seguimiento: nothing new today, only a date to come back to.
+      if (plan.seguimiento === 'seguimiento_futuro') {
+        if (!dry) {
+          apuntarSeguimiento(state, {
+            clave: plan.clave,
+            tema: plan.titulo_provisional,
+            proximo_dato: plan.proximo_dato || plan.por_que_ahora,
+            fecha: plan.proximo_dato_fecha,
+            fuentes: plan.fuentes_primarias,
+            now,
+          });
+          markSeen(state, [plan.clave]);
+        }
+        estadoHistoria(h, 'seguimiento', { siguiente: `Volver ${plan.proximo_dato_fecha ? `el ${plan.proximo_dato_fecha}` : 'cuando salga el dato'}: ${plan.proximo_dato}`, motivo: plan.que_cambia || plan.motivo_es });
+        throw new Stop('planificacion', 'nada', `Seguimiento, no artículo: «${plan.titulo_provisional}» vuelve con ${plan.proximo_dato || 'el próximo dato'}${plan.proximo_dato_fecha ? ` (${plan.proximo_dato_fecha})` : ''}.`);
+      }
+
+      // Mesa de evidencias: the headline's primary document, opened before anything is commissioned.
+      enCurso = 'mesa';
+      mesa = await mesaDeEvidencias({ plan, trackers, now, agencias: config.mesa.agencias_en_ultima_hora });
+      fase(h, 'mesa', { estado: mesa.estado === 'pendiente' ? 'pendiente' : 'ok', nota: mesa.estado === 'pendiente' ? mesa.falta : mesa.motivo, now });
+      if (mesa.estado === 'pendiente') {
+        if (!dry && apuntarPendiente(state, { plan, falta: mesa.falta, now })) markSeen(state, [plan.clave]);
+        estadoHistoria(h, 'pendiente_evidencia', { siguiente: 'Esperar el documento del emisor, o pasar su URL con «tema»', motivo: mesa.falta });
+        throw new Stop('mesa', 'aviso', `Pendiente de fuente: «${plan.titulo_provisional}». ${mesa.falta}`);
+      }
+      if (!dry) quitarPendiente(state, plan.clave);
+      record(state, { dep: 'mesa', tipo: 'ok', msg: mesa.motivo, titulo: plan.titulo_provisional });
+      note(`Mesa de evidencias: ${mesa.motivo}`);
+
+      // The official series the planner chose, downloaded now so that the text
+      // and the chart come from the same readings. Without it the piece goes on.
+      if (plan.grafico) {
+        try {
+          grafico = await bajarSerie(plan.grafico, { edicion: plan.edicion, now });
+          note(`Gráfico: «${grafico.titulo}», ${grafico.puntos.length} datos de ${grafico.fuente.nombre} hasta ${grafico.puntos.at(-1).date}.`);
+        } catch (err) {
+          note(`Gráfico: no se ha podido bajar «${plan.grafico}» (${err.message}); la pieza va sin él.`);
+        }
+      }
+
+      // Investigación, from the documents the Mesa already opened.
+      if (!isOn(config, 'investigacion')) throw new Stop('investigacion', 'parado', 'Investigación apagada.');
+      enCurso = 'investigacion';
+      research = await investigar({ config, budget, plan, trackers, today, grafico, documentos: mesa.documentos?.length ? mesa.documentos : null });
+      ({ ficha } = research);
+      if (!enoughFacts(ficha)) {
+        if (!dry) markSeen(state, [plan.clave]);
+        estadoHistoria(h, 'bloqueada', { siguiente: 'Nada: no se escribe salvo que pases más fuentes con «tema»', motivo: `Solo ${ficha.hechos.length} hechos con fuente comprobable (mínimo ${MIN_FACTS}).` });
+        throw new Stop(
+          'investigacion',
+          'bloqueado',
+          `«${plan.titulo_provisional}»: solo ${ficha.hechos.length} hechos con fuente comprobable (mínimo ${MIN_FACTS}); no se escribe.`,
+        );
+      }
+      fase(h, 'investigacion', { nota: `${ficha.hechos.length} hechos, ${ficha.calculos.length} cálculos.`, usd: research.usd, now });
+      record(state, {
+        dep: 'investigacion',
+        tipo: 'ok',
+        msg: `${ficha.hechos.length} hechos, ${ficha.calculos.length} cálculos${ficha.descartados ? `, ${ficha.descartados} descartados sin fuente` : ''}.`,
+        usd: research.usd,
+      });
+      note(`Investigación: ${ficha.hechos.length} hechos.`);
+      // Paid for: a failure from here on resumes from this sheet.
+      puntoGuardado = await guardarPunto({ siguiente: 'redaccion', plan, ficha, research, grafico, mesa });
     }
-    record(state, {
-      dep: 'investigacion',
-      tipo: 'ok',
-      msg: `${ficha.hechos.length} hechos, ${ficha.calculos.length} cálculos${ficha.descartados ? `, ${ficha.descartados} descartados sin fuente` : ''}.`,
-      usd: research.usd,
-    });
-    note(`Investigación: ${ficha.hechos.length} hechos.`);
 
     // Redacción + Verificación, with the correction rounds.
     if (!isOn(config, 'verificacion')) throw new Stop('verificacion', 'parado', 'Verificación apagada: sin ella la oficina no entrega artículos.');
     const ctx = { config, budget, plan, ficha, articles, today, grafico };
-    enCurso = 'redaccion';
-    let { borrador } = await redactar(ctx);
-    enCurso = 'verificacion';
-    let verificacion = await verificar({ ...ctx, borrador, urls: research.urls, trackers });
+    let borrador;
+    let verificacion;
     let rondas = 0;
     let sinPresupuesto = false;
-    while (verificacion.graves.length && rondas < config.redaccion.rondas_de_correccion) {
-      // A correction is a rewrite plus a second check. If the article's cap
-      // cannot pay for both, it is not started: the draft reaches Lucas
-      // blocked, with the problems listed, instead of the run going over.
-      if (!budget.canAfford('correccion', 'verificacion')) {
-        sinPresupuesto = true;
-        note(`Sin presupuesto para corregir dentro del tope de ${budget.runCap} $ por artículo: llega bloqueado.`);
-        break;
-      }
-      rondas += 1;
-      note(`Verificación: ${verificacion.graves.length} problemas graves; ronda de corrección ${rondas}.`);
+    let aprobacion;
+    if (punto?.siguiente === 'seo') {
+      ({ borrador, verificacion, rondas, aprobacion } = punto);
+    } else {
       enCurso = 'redaccion';
-      ({ borrador } = await corregir({ ...ctx, borrador, problemas: verificacion.problemas }));
+      ({ borrador } = await redactar(ctx));
       enCurso = 'verificacion';
       verificacion = await verificar({ ...ctx, borrador, urls: research.urls, trackers });
+      while (verificacion.graves.length && rondas < config.redaccion.rondas_de_correccion) {
+        // A correction is a rewrite plus a second check. If the article's cap
+        // cannot pay for both, it is not started: the draft reaches Lucas
+        // blocked, with the problems listed, instead of the run going over.
+        if (!budget.canAfford('correccion', 'verificacion')) {
+          sinPresupuesto = true;
+          note(`Sin presupuesto para corregir dentro del tope de ${budget.runCap} $ por artículo: llega bloqueado.`);
+          break;
+        }
+        rondas += 1;
+        note(`Verificación: ${verificacion.graves.length} problemas graves; ronda de corrección ${rondas}.`);
+        enCurso = 'redaccion';
+        ({ borrador } = await corregir({ ...ctx, borrador, problemas: verificacion.problemas }));
+        enCurso = 'verificacion';
+        verificacion = await verificar({ ...ctx, borrador, urls: research.urls, trackers });
+      }
+      // Verification approves one exact text: any later change to what the reader reads voids it.
+      aprobacion = aprobar({ borrador, verificacion, now });
+      fase(h, 'redaccion', { nota: `«${borrador.titulo}»${rondas ? `, ${rondas} ronda de corrección` : ''}.`, now });
+      fase(h, 'verificacion', {
+        estado: aprobacion.aprobada ? 'ok' : 'bloqueado',
+        nota: aprobacion.aprobada ? `Aprobada la versión ${aprobacion.huella}; ${verificacion.problemas.length} avisos.` : `${verificacion.graves.length} graves: ${verificacion.graves[0].regla}.`,
+        now,
+      });
+      record(state, {
+        dep: 'redaccion',
+        tipo: 'ok',
+        msg: `Borrador «${borrador.titulo}»${rondas ? ` (${rondas} ronda de corrección)` : ''}.`,
+        titulo: borrador.titulo,
+      });
+      record(state, {
+        dep: 'verificacion',
+        tipo: aprobacion.aprobada ? 'ok' : 'bloqueado',
+        msg: aprobacion.aprobada
+          ? `Sin problemas graves, ${verificacion.problemas.length} avisos. Aprobada la versión ${aprobacion.huella}.`
+          : `${verificacion.graves.length} problemas graves sin resolver: ${verificacion.graves[0].regla}.${sinPresupuesto ? ' No quedaba presupuesto para corregir.' : ''}`,
+      });
+      puntoGuardado = await guardarPunto({
+        siguiente: 'seo',
+        plan,
+        ficha,
+        research,
+        grafico,
+        mesa,
+        borrador,
+        verificacion: { problemas: verificacion.problemas, graves: verificacion.graves, verificador: verificacion.verificador },
+        rondas,
+        aprobacion,
+      });
     }
-    let bloqueado = verificacion.graves.length > 0;
-    record(state, {
-      dep: 'redaccion',
-      tipo: 'ok',
-      msg: `Borrador «${borrador.titulo}»${rondas ? ` (${rondas} ronda de corrección)` : ''}.`,
-      titulo: borrador.titulo,
-    });
-    record(state, {
-      dep: 'verificacion',
-      tipo: bloqueado ? 'bloqueado' : 'ok',
-      msg: bloqueado
-        ? `${verificacion.graves.length} problemas graves sin resolver: ${verificacion.graves[0].regla}.${sinPresupuesto ? ' No quedaba presupuesto para corregir.' : ''}`
-        : `Sin problemas graves, ${verificacion.problemas.length} avisos.`,
-    });
 
     // Autopublication is decided before SEO, because it changes the byline.
     let streak = 0;
@@ -308,18 +463,81 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
     // The chart file is kept only if the article shows it.
     const graficoFile = s.body.includes(`[grafico:${s.slug}]`) ? grafico : null;
     const files = filesFor(s.slug, plan.edicion);
+    // What the reader will read, as it leaves SEO: the gate compares it with what Verification approved.
+    const final = { titulo: s.data.title, descripcion: s.data.description, cuerpo: s.body };
+
+    // An update of one of ours: the old piece keeps its text and sources and gets a dated note
+    // linking the new one. Written before the build, so the build covers it too.
+    let actualizacion = null;
+    if (plan.seguimiento === 'actualizacion' && plan.pisa_a) {
+      const old = articles.find((a) => a.slug === plan.pisa_a);
+      if (old) {
+        const ruta = `${contentDir(old.edicion)}/${old.slug}.md`;
+        const antes = await readFile(join(ROOT, ruta), 'utf8');
+        const despues = notaDeActualizacion({
+          markdown: antes,
+          fecha: today,
+          que_cambia: old.edicion === 'es' ? `Hay información nueva sobre este asunto: «${final.titulo}».` : `There is newer reporting on this: “${final.titulo}”.`,
+          nuevaRuta: articlePath(s.slug, plan.edicion),
+          edicion: old.edicion,
+        });
+        actualizacion = { ruta, antes, despues };
+        await writeFile(join(ROOT, ruta), despues, 'utf8');
+      }
+    }
+    const restaurar = async () => {
+      if (actualizacion) await writeFile(join(ROOT, actualizacion.ruta), actualizacion.antes, 'utf8');
+    };
+
+    let puerta = null;
     const exp = () =>
-      expediente({ slug: s.slug, plan, ficha, verificacion, rondas, coste, modelo: config.modelo, modelos: modelosUsados(config), ejecucion, notas: research.notas, now, grafico: graficoFile });
+      expediente({
+        slug: s.slug,
+        plan,
+        ficha,
+        verificacion,
+        rondas,
+        coste: budget.spentRun,
+        modelo: config.modelo,
+        modelos: modelosUsados(config),
+        ejecucion,
+        notas: research.notas,
+        now,
+        grafico: graficoFile,
+        mesa,
+        aprobacion,
+        puerta,
+        historia: h,
+      });
     const write = () =>
       writeArticleFiles({ slug: s.slug, markdown: toMarkdown(s.body, s.data), expedienteJson: exp(), edicion: plan.edicion, grafico: graficoFile });
     await write();
     const build = buildSite();
-    if (!build.ok) bloqueado = true;
+    puerta = puertaDePublicacion({ aprobacion, final, build });
+    if (!puerta.listo && aprobacion.aprobada && huellaEditorial(final) !== aprobacion.huella) {
+      // A relevant change after the approval: this version is checked again, or it does not go out ready.
+      if (budget.canAfford('verificacion')) {
+        enCurso = 'verificacion';
+        note('El texto cambió después de verificarse: se verifica esta versión.');
+        verificacion = await verificar({ ...ctx, borrador: { ...borrador, titulo: final.titulo, descripcion: final.descripcion, cuerpo: final.cuerpo }, urls: research.urls, trackers });
+        aprobacion = aprobar({ borrador: final, verificacion, now });
+        puerta = puertaDePublicacion({ aprobacion, final, build });
+        fase(h, 'verificacion', { estado: aprobacion.aprobada ? 'ok' : 'bloqueado', nota: `Reverificada la versión ${aprobacion.huella}: ${puerta.motivo}`, now });
+      }
+    }
+    const bloqueado = !puerta.listo;
     if (bloqueado) {
       s.data.draft = true;
       s.data.author = EDITOR;
       delete s.data.automated;
+      // A blocked piece does not touch the published one.
+      await restaurar();
+      actualizacion = null;
     }
+    const modifica = [];
+    if (actualizacion) modifica.push({ ruta: actualizacion.ruta, que: 'una nota de actualización en el artículo anterior', dif: bloqueDif(actualizacion.antes, actualizacion.despues) });
+    if (graficoFile) modifica.push({ ruta: files.grafico, que: 'los datos del gráfico', dif: '' });
+    fase(h, 'seo', { estado: build.ok ? 'ok' : 'bloqueado', nota: build.ok ? `${articlePath(s.slug, plan.edicion)} compila.` : 'El build falla con el artículo.', now });
     await write();
     record(state, {
       dep: 'seo',
@@ -329,26 +547,33 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
 
     const auto = !bloqueado && mayAutopublish({ config, plan, verificacion, build, streak });
     const body = prBody({
-      borrador,
+      borrador: { ...borrador, titulo: final.titulo, descripcion: final.descripcion, cuerpo: final.cuerpo },
       plan,
       ficha,
       verificacion,
-      coste,
+      coste: budget.spentRun,
       slug: s.slug,
       bloqueado,
       build,
       ejecucionUrl: ejecucion,
       automated: Boolean(auto?.ok) && !dry,
+      mesa,
+      puerta,
+      modifica,
     });
 
     // Publicación.
     if (dry || !isOn(config, 'publicacion')) {
       const dir = await writeDryRun({ slug: s.slug, markdown: toMarkdown(s.body, s.data), expedienteJson: exp(), body, coverPath: s.image, grafico: graficoFile });
+      if (actualizacion) await writeFile(join(dir, `actualiza-${plan.pisa_a}.md`), actualizacion.despues, 'utf8');
       for (const f of Object.values(files)) await rm(join(ROOT, f), { force: true });
+      await restaurar();
+      estadoHistoria(h, 'en_seco', { siguiente: 'Nada: era una prueba', motivo: puerta.motivo, slug: s.slug, huella: aprobacion.huella });
+      fase(h, 'publicacion', { estado: 'omitido', nota: `En seco: ${puerta.listo ? 'saldría listo para revisar' : `saldría bloqueado (${puerta.motivo})`}.`, now });
       record(state, {
         dep: 'publicacion',
         tipo: 'ok',
-        msg: `En seco: «${borrador.titulo}» guardado en ${dir.replace(`${ROOT}/`, '')} (no se abre PR).`,
+        msg: `En seco: «${borrador.titulo}» guardado en ${dir.replace(`${ROOT}/`, '')} (no se abre PR). ${puerta.listo ? 'Saldría listo.' : `Saldría bloqueado: ${puerta.motivo}`}`,
         titulo: borrador.titulo,
         usd: coste,
       });
@@ -365,16 +590,17 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
         '',
         '</details>',
       );
-      return { ok: true, slug: s.slug, dry: true };
+      return { ok: true, slug: s.slug, dry: true, puerta };
     }
 
     enCurso = 'publicacion';
+    if (actualizacion) files.actualiza = actualizacion.ruta;
     const opened = await openPull({
       gh,
       config,
       slug: s.slug,
       files,
-      borrador,
+      borrador: { ...borrador, titulo: final.titulo },
       body,
       bloqueado,
       nota: plan.tipo === 'nota-de-datos',
@@ -382,12 +608,23 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
       urgente: plan.tipo === 'urgente',
     });
     markSeen(state, [plan.clave, ...(urgente ? urgente.candidatos.map((c) => c.clave) : [])]);
-    if (urgente) vigiaHoy(state, now).piezas += 1;
+    if (urgente && !opened.reutilizado) vigiaHoy(state, now).piezas += 1;
     const target = opened.pull ?? opened.issue;
+    estadoHistoria(h, bloqueado ? 'bloqueada' : 'lista', {
+      siguiente: bloqueado ? 'Leer el motivo en el PR: arreglarlo a mano o cerrarlo' : 'Revisar y fusionar (publicar) o cerrar (descartar)',
+      motivo: puerta.motivo,
+      pr: target.number,
+      url: target.html_url,
+      slug: s.slug,
+      huella: aprobacion.huella,
+    });
+    fase(h, 'publicacion', { estado: bloqueado ? 'bloqueado' : 'ok', nota: `${opened.reutilizado ? 'Ya existía' : 'Abierto'} #${target.number}.`, now });
     record(state, {
       dep: 'publicacion',
       tipo: bloqueado ? 'bloqueado' : 'ok',
-      msg: `${opened.pull ? 'PR' : 'Issue (Actions no puede abrir PR)'}${plan.tipo === 'urgente' ? ' de última hora' : ''} «${borrador.titulo}»${bloqueado ? ' — bloqueado' : ''}.`,
+      msg: opened.reutilizado
+        ? `«${borrador.titulo}» ya tenía su PR (#${target.number}); no se abre otro.`
+        : `${opened.pull ? 'PR' : 'Issue (Actions no puede abrir PR)'}${plan.tipo === 'urgente' ? ' de última hora' : ''} «${borrador.titulo}»${bloqueado ? ` — bloqueado: ${puerta.motivo}` : ''}.`,
       titulo: borrador.titulo,
       edicion: plan.edicion,
       pr: target.number,
@@ -395,16 +632,28 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
       usd: coste,
     });
     note(`Publicación: ${target.html_url}`);
+    await recovery.borrar().catch(() => {});
+    puntoGuardado = '';
 
-    if (opened.pull && auto?.ok) {
+    if (opened.pull && !opened.reutilizado && auto?.ok) {
       await autopublish({ gh, pull: opened.pull, title: borrador.titulo });
       record(state, { dep: 'publicacion', tipo: 'ok', msg: `Nota de datos autopublicada (${auto.motivo}).`, pr: opened.pull.number, url: opened.pull.html_url });
       // A merge made with the Actions token does not trigger other workflows: distribute here.
       git(['pull', '--ff-only', 'origin', opened.pull.base.ref]);
       await distribuir({ config, gh, state, slugs: [s.slug], recienPublicados: [s.slug] });
     }
-    return { ok: true, slug: s.slug, pr: opened.pull?.number };
+    return { ok: true, slug: s.slug, pr: opened.pull?.number, puerta };
   } catch (err) {
+    if (h?.estado === 'en_curso') {
+      const recuperable = Boolean(puntoGuardado);
+      if (err instanceof Stop) estadoHistoria(h, err.tipo === 'nada' ? 'descartada' : 'bloqueada', { siguiente: '', motivo: err.message });
+      else if (err instanceof BudgetError) {
+        estadoHistoria(h, 'bloqueada', { siguiente: recuperable ? `La próxima tirada la retoma en ${puntoGuardado} si el tope lo permite` : 'Esperar a que el tope lo permita', motivo: err.message });
+      } else {
+        estadoHistoria(h, 'error', { siguiente: recuperable ? `La próxima tirada la retoma en ${puntoGuardado}, sin repetir lo pagado` : 'Relanzar la tirada', motivo: `${err.name}: ${err.message}`.slice(0, 300) });
+      }
+      fase(h, enCurso, { estado: err instanceof Stop ? (err.tipo === 'nada' ? 'omitido' : 'bloqueado') : 'error', nota: err.message, now: new Date() });
+    }
     if (err instanceof Stop) {
       record(state, { dep: err.dep, tipo: err.tipo, msg: err.message, ...(coste ? { usd: coste } : {}) });
       note(`${err.tipo === 'nada' ? 'Nada que hacer' : 'Parado'}: ${err.message}`);
@@ -421,6 +670,8 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
   } finally {
     if (dry) for (const e of state.eventos.slice(desde)) e.seco = true;
     if (gh && pendientes !== null) pendientes = await gh.openPullsWithLabel(LABEL).catch(() => pendientes);
+    // The Editor de guardia: what needs Lucas, and why.
+    state.guardia = guardia(state, { pendientes, spent: spentThisMonth(state, new Date()), cap: config.gasto.tope_mensual_usd, now: new Date() });
     await store.save(renderDashboard(state, config, { pendientes, ejecucionUrl: ejecucion, now: new Date() }));
     summary.push('', `Coste de la tirada: ${coste.toFixed(2)} $.`);
     await stepSummary(summary.join('\n'));

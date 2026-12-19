@@ -14,7 +14,9 @@ export const CONFIG_PATH = process.env.OFICINA_CONFIG || join(ROOT, 'oficina/con
 export const DEPARTMENTS = [
   'radar',
   'planificacion',
+  'mesa',
   'investigacion',
+  'analisis',
   'redaccion',
   'verificacion',
   'seo',
@@ -29,7 +31,9 @@ export const DEPARTMENTS = [
 export const DEPARTMENT_NAMES = {
   radar: 'Radar',
   planificacion: 'Planificación',
+  mesa: 'Mesa de evidencias',
   investigacion: 'Investigación',
+  analisis: 'Análisis',
   redaccion: 'Redacción',
   verificacion: 'Verificación',
   seo: 'SEO',
@@ -53,6 +57,11 @@ export function validateConfig(c) {
   need(typeof c.pausa === 'boolean', '«pausa» tiene que ser true o false');
   need(typeof c.modelo === 'string' && c.modelo.startsWith('claude-'), '«modelo» tiene que ser un modelo de Claude');
   need(typeof c.revisor === 'string' && c.revisor.length > 0, '«revisor» es tu usuario de GitHub');
+  if (c.planificacion !== undefined) {
+    need(c.planificacion && Number.isInteger(c.planificacion.umbral) && c.planificacion.umbral >= 0 && c.planificacion.umbral <= 25,
+      '«planificacion.umbral» es un entero de 0 a 25 (0 = sin umbral)');
+    need(c.planificacion.insignia_semanal === undefined || typeof c.planificacion.insignia_semanal === 'boolean', '«planificacion.insignia_semanal» es true o false');
+  }
   if (c.modelos !== undefined) {
     need(c.modelos && typeof c.modelos === 'object', '«modelos» es un objeto: paso → modelo');
     for (const [paso, m] of Object.entries(c.modelos)) {
@@ -67,9 +76,16 @@ export function validateConfig(c) {
   need(isNumber(c.gasto.tope_por_articulo_usd) && c.gasto.tope_por_articulo_usd > 0,
     '«gasto.tope_por_articulo_usd» tiene que ser un número mayor que 0');
 
+  c.mesa ??= {};
+  c.mesa.agencias_en_ultima_hora ??= false;
+  need(typeof c.mesa.agencias_en_ultima_hora === 'boolean', '«mesa.agencias_en_ultima_hora» tiene que ser true o false');
+
   need(c.departamentos && typeof c.departamentos === 'object', 'falta «departamentos»');
   // Added after the first configs were written: missing means off.
   c.departamentos.vigia ??= false;
+  // Added in December 2026: an older config gets them on.
+  c.departamentos.mesa ??= true;
+  c.departamentos.analisis ??= true;
   for (const d of DEPARTMENTS) {
     need(typeof c.departamentos[d] === 'boolean', `«departamentos.${d}» tiene que ser true o false`);
   }
@@ -159,7 +175,7 @@ export async function loadConfig(path = CONFIG_PATH) {
 }
 
 /** The steps that call Claude, each of which may have its own model in «modelos». */
-export const MODEL_STEPS = ['planificacion', 'investigacion', 'ficha', 'redaccion', 'correccion', 'verificacion', 'distribucion', 'mantenimiento'];
+export const MODEL_STEPS = ['planificacion', 'investigacion', 'ficha', 'analisis', 'redaccion', 'correccion', 'verificacion', 'distribucion', 'mantenimiento'];
 
 /** The model a step uses: its own in «modelos», or the general «modelo». */
 export function modeloDe(config, paso) {

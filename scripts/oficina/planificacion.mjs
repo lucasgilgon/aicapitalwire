@@ -10,7 +10,7 @@
 
 import { CATEGORIES, EDICIONES, SECCION_EQUIVALENTE, SECCIONES, categoriasDe } from './lib/contenido.mjs';
 import { modeloDe } from './lib/config.mjs';
-import { arr, ask, obj, oneOf, str } from './lib/llm.mjs';
+import { arr, ask, int, obj, oneOf, str, TruncatedError } from './lib/llm.mjs';
 import { lectoresParaPlan } from './lib/lectores.mjs';
 import { SERIES_IDS, catalogoParaPlan } from './lib/series.mjs';
 
@@ -38,6 +38,9 @@ Each working day you choose at most one article for the newsroom, for one editio
 Skip routine material: insider forms, routine anti-dumping reviews, procedural notices, appointments, subsidies to named bodies, holiday closures, minor personnel news, local crime, celebrity news, anything with no consequence for the edition's reader. Do not choose a story the site already covered unless the new document changes the picture — then say which article it overlaps (pisa_a). Never choose something that is already waiting for review.
 
 A data note (nota-de-datos, English edition only) is for one of our trackers moving meaningfully, and it is written from that tracker's series alone: no web research, no documents. Its angle can only describe what the series shows — the latest reading, the previous one, the change, a year ago, the series high and low. Choose it only when that is the whole story. If the story needs anything else — why it moved, who decided, a vote, a statement, the market reaction, other prices — plan it as news instead: take the primary document behind the move if the Radar found it (a central bank's statement, an agency's release), otherwise the tracker candidate itself, and set the tracker so it is embedded. Research then goes to the web for the rest. A central-bank rate decision is always news.
+Score the chosen story (puntuacion, 1 to 5 each): fit with the publication, novelty, value for the reader, quality of the evidence and follow-up potential. Be strict: a 3 is ordinary. When nothing scores well, skip: «no story today» is a valid and cheap answer.
+Write afirmacion_central in the language of the primary document, close to its own words, with the figure: the evidence desk opens that document and looks for it before the piece is commissioned. A headline that only a post, a tracker or the press supports waits until the issuer's document says it.
+Follow-up: when the archive or the follow-up list already covers the subject, decide whether today's document makes a new story (nueva), updates our piece (actualizacion, with pisa_a set: the update is linked from the old piece) or only sets a date to come back (seguimiento_futuro: no article today). Say what changed (que_cambia) and the next datum that could change the reading (proximo_dato).
 A chart of official data makes a piece: when one of the series in the catalog below shows what the story is about (inflation for a price story, unemployment for a jobs story, the ECB rate or the Euribor for a mortgage story, public debt for a budget story), set grafico to its id. The office downloads it from the source and puts it in the article. Leave it "" when no series is plainly about the story: a loosely related chart is worse than none.
 An evergreen piece of your own (clave "propio") only when no news candidate is worth it and the archive has a clear gap; not more than one a week (see the recent office work).
 
@@ -65,6 +68,18 @@ export function planSchema(trackerSlugs, { urgente = false } = {}) {
     tipo: oneOf(urgente ? ['urgente'] : ['news', 'evergreen', 'nota-de-datos']),
     categoria: oneOf([...CATEGORIES, ...SECCIONES], 'A section of the chosen edition'),
     titulo_provisional: str(),
+    afirmacion_central: str('The one factual claim the headline rests on, in the language of its primary document and in its words: the figure, the names, the decision. The evidence desk looks for it in that document before the piece is commissioned. "" when skipping'),
+    puntuacion: obj({
+      encaje: int('1-5: fit with AI Capital Wire (AI, capital markets, geopolitics; for /es/, Spanish current affairs) and with what our readers come for'),
+      novedad: int('1-5: new information, not covered by us or already known'),
+      valor: int('1-5: what the reader can do or understand with it'),
+      evidencia: int('1-5: quality of the evidence: 5 = the issuer\'s own document says it; 1 = posts or press only'),
+      seguimiento: int('1-5: follow-up potential: a story we can come back to as the next figure lands'),
+    }),
+    seguimiento: oneOf(['nueva', 'actualizacion', 'seguimiento_futuro'], 'nueva: a new story; actualizacion: it updates an article we have (pisa_a) and the new piece links it; seguimiento_futuro: nothing new to write today, come back when the next figure lands'),
+    que_cambia: str('What changed since our last piece on this, with the figures before and after, or ""'),
+    proximo_dato: str('The next figure, decision or document that could change the reading, with its date if known'),
+    proximo_dato_fecha: str('YYYY-MM-DD of that next datum, or ""'),
     angulo: str('The specific angle, in one paragraph'),
     por_que_ahora: str(),
     tickers: arr(str()),
@@ -111,7 +126,23 @@ export function editionMix(articles, now = new Date()) {
   return { en: recent.filter((a) => a.edicion !== 'es').length, es: recent.filter((a) => a.edicion === 'es').length };
 }
 
-export async function planificar({ config, budget, candidatos, articles, trackers, pendientes, recientes, tema, today, urgente = false, now = new Date(), lectores = null }) {
+export async function planificar({
+  config,
+  budget,
+  candidatos,
+  articles,
+  trackers,
+  pendientes,
+  recientes,
+  tema,
+  today,
+  urgente = false,
+  now = new Date(),
+  lectores = null,
+  antecedentes = '',
+  seguimientos = [],
+  pendientesEvidencia = [],
+}) {
   const trackerSlugs = trackers.map((t) => t.slug);
   const coverage = articles
     .filter((a) => !a.draft)
@@ -121,7 +152,7 @@ export async function planificar({ config, budget, candidatos, articles, tracker
   const mix = editionMix(articles, now);
   const spanishOn = config.ediciones?.es === true;
 
-  const user = [
+  const userFor = (lista) => [
     `Today is ${today}${urgente ? `, ${now.toISOString().slice(11, 16)} UTC` : ''}.`,
     // At weekends the markets are shut: a market wrap has nothing new, current affairs and considered pieces do.
     !urgente && [0, 6].includes(now.getUTCDay())
@@ -133,11 +164,14 @@ export async function planificar({ config, budget, candidatos, articles, tracker
     tema
       ? `The editor has asked for this story today. Choose it (clave "manual") unless it is impossible to source, and plan it properly:\n${tema}`
       : '',
-    `${urgente ? 'The flagged story, and the candidates that tell the same story' : 'Candidates from the Radar, best scored first'} (JSON, one per line):\n${candidatos.map((c) => JSON.stringify(forPrompt(c))).join('\n')}`,
+    `${urgente ? 'The flagged story, and the candidates that tell the same story' : 'Candidates from the Radar, best scored first'} (JSON, one per line):\n${lista.map((c) => JSON.stringify(forPrompt(c))).join('\n')}`,
     `Our trackers: ${trackers.map((t) => `${t.slug} (${t.title}, ${t.category})`).join('; ')}`,
     // Breaking news is chosen for being new, not for search demand.
     urgente ? '' : lectoresParaPlan(lectores),
     `Official data series we can chart (grafico):\n${catalogoParaPlan(spanishOn ? 'es' : 'en')}`,
+    antecedentes ? `Our earlier coverage related to the candidates (archive, company sheets, previous files):\n${antecedentes}` : '',
+    seguimientos?.length ? `Follow-ups we set ourselves (due first):\n${seguimientos.map((s) => `- ${s.fecha || 'sin fecha'}: ${s.tema} — next datum: ${s.proximo_dato}`).join('\n')}` : '',
+    pendientesEvidencia?.length ? `Stories waiting for their primary evidence (choose one again only if a candidate now brings that document):\n${pendientesEvidencia.map((p) => `- ${p.clave}: ${p.titulo} — falta: ${p.falta}`).join('\n')}` : '',
     `Already waiting for review — do not duplicate:\n${pendientes.length ? pendientes.map((t) => `- ${t}`).join('\n') : '(nothing)'}`,
     `Recent office work:\n${recientes.length ? recientes.map((r) => `- ${r}`).join('\n') : '(none yet)'}`,
     `The archive (edition | slug | section | date | title | tags):\n${coverage}`,
@@ -145,23 +179,50 @@ export async function planificar({ config, budget, candidatos, articles, tracker
     .filter(Boolean)
     .join('\n\n');
 
-  const { json, usd } = await ask({
-    label: urgente ? 'Planificación (última hora)' : 'Planificación',
-    model: modeloDe(config, 'planificacion'),
-    budget,
-    system: urgente ? SYSTEM_URGENTE : SYSTEM,
-    user,
-    effort: 'medium',
-    schema: planSchema(trackerSlugs, { urgente }),
-    maxUsd: budget.share('planificacion'),
-    maxTokens: 8000,
-  });
+  // A cut-off answer is retried once with half the candidates and less
+  // thinking, inside what is left of the step's share: the first attempt is
+  // paid for and counts. The best-scored half stays.
+  let lista = candidatos;
+  let usd = 0;
+  let json;
+  let reintentos = 0;
+  for (;;) {
+    try {
+      const r = await ask({
+        label: urgente ? 'Planificación (última hora)' : 'Planificación',
+        model: modeloDe(config, 'planificacion'),
+        budget,
+        system: urgente ? SYSTEM_URGENTE : SYSTEM,
+        user: userFor(lista),
+        effort: reintentos ? 'low' : 'medium',
+        schema: planSchema(trackerSlugs, { urgente }),
+        maxUsd: budget.share('planificacion') - usd,
+        maxTokens: 8000,
+      });
+      usd += r.usd;
+      json = r.json;
+      break;
+    } catch (err) {
+      if (!(err instanceof TruncatedError) || reintentos >= 1 || lista.length < 2) throw err;
+      usd += err.usd ?? 0;
+      reintentos += 1;
+      lista = lista.slice(0, Math.ceil(lista.length / 2));
+    }
+  }
 
-  return { plan: validatePlan(json, { candidatos, articles, trackerSlugs, tema, urgente, spanishOn }), usd };
+  const plan = validatePlan(json, { candidatos: lista, articles, trackerSlugs, tema, urgente, spanishOn, umbral: config.planificacion?.umbral ?? 0 });
+  return { plan: reintentos ? { ...plan, reintentos } : plan, usd };
+}
+
+/** The five scores, clamped to 1–5, and their total out of 25. */
+export function puntuar(p = {}) {
+  const keys = ['encaje', 'novedad', 'valor', 'evidencia', 'seguimiento'];
+  const out = Object.fromEntries(keys.map((k) => [k, Math.min(5, Math.max(1, Math.round(Number(p?.[k]) || 1)))]));
+  return { ...out, total: keys.reduce((n, k) => n + out[k], 0) };
 }
 
 /** The model proposes; these rules decide what of the proposal stands. */
-export function validatePlan(plan, { candidatos, articles, trackerSlugs, tema, urgente = false, spanishOn = true }) {
+export function validatePlan(plan, { candidatos, articles, trackerSlugs, tema, urgente = false, spanishOn = true, umbral = 0 }) {
   const slugs = new Set(articles.map((a) => a.slug));
   const byKey = new Map(candidatos.map((c) => [c.clave, c]));
   const candidateUrls = new Set(candidatos.flatMap((c) => [c.url, c.post_url].filter(Boolean)));
@@ -188,7 +249,16 @@ export function validatePlan(plan, { candidatos, articles, trackerSlugs, tema, u
     grafico: SERIES_IDS.includes(plan.grafico) ? plan.grafico : '',
     pisa_a: slugs.has(plan.pisa_a) ? plan.pisa_a : '',
   };
+  out.puntuacion = puntuar(plan.puntuacion);
+  // Lucas's own requests are marked as his and go through the same fact-checking.
+  out.encargo = Boolean(tema) && out.clave === 'manual' ? 'lucas' : '';
+  out.seguimiento = ['nueva', 'actualizacion', 'seguimiento_futuro'].includes(plan.seguimiento) ? plan.seguimiento : 'nueva';
+  if (out.seguimiento === 'actualizacion' && !out.pisa_a) out.seguimiento = 'nueva';
+  out.proximo_dato_fecha = /^\d{4}-\d{2}-\d{2}$/.test(plan.proximo_dato_fecha ?? '') ? plan.proximo_dato_fecha : '';
   if (out.decision === 'skip') return out;
+  if (!urgente && !out.encargo && umbral > 0 && out.puntuacion.total < umbral) {
+    return { ...out, decision: 'skip', motivo_es: `Sin historia: la mejor candidata puntúa ${out.puntuacion.total} de 25 y el mínimo es ${umbral}. ${out.motivo_es}` };
+  }
 
   const manual = Boolean(tema) && out.clave === 'manual';
   if (!manual && out.clave !== 'propio' && !byKey.has(out.clave)) {

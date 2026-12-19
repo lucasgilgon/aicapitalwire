@@ -74,8 +74,9 @@ export function estimate({ model, inputChars, expectedOutputTokens = 8000, maxSe
  * the cap; Distribución runs later, in its own workflow, but on the same
  * article, so it has a share here too.
  *
- * With the 2 $ cap: planning 0.16, research 0.52, fact sheet 0.19, draft 0.36,
- * each verification 0.20, correction 0.30 and the social copy 0.06.
+ * With the 2 $ cap: planning 0.16, research 0.52, fact sheet 0.19, analysis
+ * 0.12, draft 0.36, each verification 0.20, correction 0.18 and the social
+ * copy 0.06.
  */
 export const REPARTO = {
   // Rebalanced after the dry runs of 18-dic-2026: the fact sheet and then the
@@ -88,7 +89,11 @@ export const REPARTO = {
   ficha: 0.095,
   redaccion: 0.18,
   verificacion: 0.1, // twice when there is a correction round
-  correccion: 0.15,
+  // 19-dic: correction and verification moved to the cheaper model, which
+  // freed room for the analysis desk (impact, amounts, supply chain, the case
+  // against and the chart spec: one call on the cheaper model).
+  correccion: 0.09,
+  analisis: 0.06,
   distribucion: 0.03,
 };
 

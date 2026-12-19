@@ -18,6 +18,7 @@
 import { appendFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { DEPARTMENT_NAMES, DEPARTMENTS, isOn, loadConfig } from './lib/config.mjs';
+import { ESTADOS } from './lib/historias.mjs';
 import { openState, record, spentThisMonth } from './lib/estado.mjs';
 import { github } from './lib/github.mjs';
 import { loadAllArticles, SITE_URL } from './lib/contenido.mjs';
@@ -87,6 +88,27 @@ export function vigiaLine(state, config) {
  * @param {object} config
  * @param {object} extra  { pendientes: [{number,title,html_url,created_at,labels}], ejecucionUrl, now }
  */
+const GUARDIA_ICON = { bloqueada: '⛔', revisar: '📝', fallo: '❌', fuente: '🔎', gasto: '💶' };
+
+/** What needs Lucas first (the Editor de guardia), then the stories in flight, each with its state and next step. */
+export function atencionLines(state) {
+  const out = [];
+  const g = state.guardia ?? [];
+  out.push('## Lo que necesita tu decisión', '');
+  if (!g.length) out.push('Nada ahora mismo.');
+  for (const x of g) out.push(`- ${GUARDIA_ICON[x.tipo] ?? '•'} ${x.enlace ? `[${x.que}](${x.enlace})` : x.que}${x.porque ? ` — ${x.porque}` : ''}`);
+  const hs = (state.historias ?? []).filter((x) => !x.seco).slice(-8).reverse();
+  if (hs.length) {
+    out.push('', '## Historias', '', '| Historia | Estado | Siguiente paso |', '| --- | --- | --- |');
+    for (const x of hs) {
+      const titulo = x.titulo.replace(/\|/g, '/').slice(0, 90);
+      out.push(`| ${x.url ? `[${titulo}](${x.url})` : titulo}${x.edicion === 'es' ? ' · 🇪🇸' : ''} | ${ESTADOS[x.estado] ?? x.estado}${x.motivo ? `: ${x.motivo.replace(/\|/g, '/').slice(0, 120)}` : ''} | ${(x.siguiente || '—').replace(/\|/g, '/')} |`);
+    }
+  }
+  out.push('');
+  return out;
+}
+
 export function renderDashboard(state, config, { pendientes = null, ejecucionUrl = '', now = new Date() } = {}) {
   const spent = spentThisMonth(state, now);
   const cap = config.gasto.tope_mensual_usd;
@@ -114,6 +136,7 @@ export function renderDashboard(state, config, { pendientes = null, ejecucionUrl
     ...vigiaLine(state, config),
     ...redesLine(state, config),
     ...lectoresLine(state),
+    ...atencionLines(state),
     '## Departamentos',
     '',
     '| Departamento | Modo | Último trabajo |',

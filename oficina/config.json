@@ -5,6 +5,7 @@
   "modelos": {
     "_lee_esto": "Modelo por paso. Investigación y Redacción usan «modelo» (el mejor); los pasos que deciden, comprueban o resumen pueden ir con uno más barato. Un paso que no aparece aquí usa «modelo».",
     "planificacion": "claude-sonnet-5-5",
+    "analisis": "claude-sonnet-5-5",
     "verificacion": "claude-sonnet-5-5",
     "correccion": "claude-sonnet-5-5",
     "distribucion": "claude-sonnet-5-5",
@@ -18,7 +19,9 @@
   "departamentos": {
     "radar": true,
     "planificacion": true,
+    "mesa": true,
     "investigacion": true,
+    "analisis": true,
     "redaccion": true,
     "verificacion": true,
     "seo": true,
@@ -40,6 +43,15 @@
     "max_al_dia": 2,
     "desde": 7,
     "hasta": 23
+  },
+  "planificacion": {
+    "_lee_esto": "La planificación puntúa la mejor historia del día de 1 a 5 en encaje, novedad, valor para el lector, calidad de la evidencia y potencial de seguimiento (25 como mucho). Por debajo de «umbral» no se escribe: «sin historia» es una respuesta válida. Tus encargos no pasan por el umbral. «insignia_semanal»: una investigación insignia a la semana como mucho (quién financia y construye la infraestructura de IA), si hay evidencia y presupuesto.",
+    "umbral": 13,
+    "insignia_semanal": true
+  },
+  "mesa": {
+    "_lee_esto": "La Mesa de evidencias abre el documento primario antes de encargar la pieza y busca en él la afirmación del titular. Sin ese documento la historia espera («pendiente»). «agencias_en_ultima_hora»: true deja que en última hora valga la nota de una agencia (Reuters, AP, EFE, Europa Press, AFP) mientras no sale el documento del emisor; el PR lo dice.",
+    "agencias_en_ultima_hora": false
   },
   "redaccion": {
     "dias": [0, 1, 2, 3, 4, 5, 6],

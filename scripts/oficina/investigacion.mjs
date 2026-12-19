@@ -103,8 +103,12 @@ export function postDocument(c) {
   };
 }
 
-/** Downloads what the Radar pointed at, so research starts from the document, not a search result. */
-export async function primaryDocuments(plan) {
+/**
+ * Downloads what the Radar pointed at, so research starts from the document,
+ * not a search result. The Mesa de evidencias opens them first; Research then
+ * gets the same copies instead of downloading them twice.
+ */
+export async function primaryDocuments(plan, { fetchText = (u) => get(u) } = {}) {
   const docs = [];
   const c = plan.candidato;
   if (c?.social) {
@@ -112,7 +116,7 @@ export async function primaryDocuments(plan) {
     // What the post links to: usually the outlet's own story.
     if (c.url !== c.post_url) {
       try {
-        docs.push({ url: c.url, titulo: c.titulo, texto: clip(htmlToText(await get(c.url)), OTHER_PRIMARY_CHARS) });
+        docs.push({ url: c.url, titulo: c.titulo, texto: clip(htmlToText(await fetchText(c.url)), OTHER_PRIMARY_CHARS) });
       } catch (err) {
         docs.push({ url: c.url, titulo: c.titulo, texto: '', error: err.message });
       }
@@ -121,16 +125,16 @@ export async function primaryDocuments(plan) {
     try {
       let text;
       if (c.clave.startsWith('sec:')) text = await filingText(c);
-      else if (c.texto_url) text = await get(c.texto_url);
-      else text = htmlToText(await get(c.url));
+      else if (c.texto_url) text = await fetchText(c.texto_url);
+      else text = htmlToText(await fetchText(c.url));
       docs.push({ url: c.url, titulo: c.titulo, texto: clip(text, PRIMARY_CHARS) });
     } catch (err) {
       docs.push({ url: c.url, titulo: c.titulo, texto: '', error: err.message });
     }
   }
-  for (const url of plan.fuentes_primarias.filter((u) => u !== c?.url && u !== c?.post_url).slice(0, 2)) {
+  for (const url of (plan.fuentes_primarias ?? []).filter((u) => u !== c?.url && u !== c?.post_url).slice(0, 2)) {
     try {
-      docs.push({ url, titulo: url, texto: clip(htmlToText(await get(url)), OTHER_PRIMARY_CHARS) });
+      docs.push({ url, titulo: url, texto: clip(htmlToText(await fetchText(url)), OTHER_PRIMARY_CHARS) });
     } catch (err) {
       docs.push({ url, titulo: url, texto: '', error: err.message });
     }
@@ -256,11 +260,12 @@ export function keepVerifiable(ficha, allowedUrls) {
   };
 }
 
-export async function investigar({ config, budget, plan, trackers, today, grafico = null }) {
+export async function investigar({ config, budget, plan, trackers, today, grafico = null, documentos = null }) {
   const tracker = trackers.find((t) => t.slug === plan.tracker);
   // The official series to chart, downloaded by tirada.mjs: its readings are facts like a tracker's.
   const serie = grafico ? comoTracker(grafico) : null;
-  const docs = plan.tipo === 'nota-de-datos' ? [] : await primaryDocuments(plan);
+  // The documents the Mesa de evidencias already opened, when it did.
+  const docs = plan.tipo === 'nota-de-datos' ? [] : (documentos ?? (await primaryDocuments(plan)));
   const ownUrls = new Set([...docs.filter((d) => d.texto).map((d) => d.url), tracker?.source?.url, serie?.source?.url].filter(Boolean));
   let usd = 0;
 
