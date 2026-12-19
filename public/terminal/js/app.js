@@ -1209,7 +1209,7 @@
     var tb = document.querySelector('#tbl-official tbody');
     tb.textContent = '';
     var rows = (OFFICIAL && OFFICIAL.macro) || [];
-    if (!rows.length && !(OFFICIAL && OFFICIAL.fredConfigured === false)) {
+    if (!rows.length) {
       var tr0 = el('tr');
       var td0 = el('td', 'dim', 'Official series unavailable right now');
       td0.colSpan = 5;
@@ -1245,13 +1245,6 @@
       tr.appendChild(sp);
       tb.appendChild(tr);
     });
-    if (OFFICIAL && OFFICIAL.fredConfigured === false) {
-      var ntr = el('tr');
-      var ntd = el('td', 'dim', 'US series from FRED (Fed, Treasury, BLS, BEA, EIA) unavailable right now.');
-      ntd.colSpan = 5;
-      ntr.appendChild(ntd);
-      tb.insertBefore(ntr, tb.firstChild);
-    }
   }
 
   function renderCot() {
@@ -1317,7 +1310,8 @@
       renderOfficialMacro();
       renderCot();
       renderInsiders();
-      $('official-foot').textContent = 'FRED (Federal Reserve Board, Treasury, BLS, BEA, EIA) · ECB Data Portal · ' +
+      $('official-foot').textContent = (j.fredConfigured ? 'FRED (Federal Reserve Board, Treasury, BLS, BEA, EIA) · ' : '') +
+        'ECB Data Portal · Eurostat · ' +
         'each row is dated to its latest release · built ' + (j.generatedUTC || '—');
     }).catch(function () {
       $('official-foot').textContent = 'Official data unavailable right now';
