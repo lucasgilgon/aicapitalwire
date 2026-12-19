@@ -19,6 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: `${site.url}/`, lastModified: newest, changeFrequency: 'daily', priority: 1 },
     { url: `${site.url}/archive/`, lastModified: newest, changeFrequency: 'daily', priority: 0.5 },
+    { url: `${site.url}/terminal/`, changeFrequency: 'daily', priority: 0.7 },
     ...(trackers.length
       ? [
           {

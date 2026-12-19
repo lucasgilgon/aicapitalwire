@@ -311,6 +311,11 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-ink-mute);
+  text-decoration: none;
+}
+
+.ticker-label:hover {
+  color: var(--color-accent);
 }
 
 .ticker-viewport {

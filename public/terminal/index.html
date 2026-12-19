@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ACW://TERMINAL — AI Capital Wire Market Monitor</title>
+<meta name="description" content="Free live market monitor from AI Capital Wire: indices, AI and chip stocks, defense, oil and rates, with our geopolitical risk gauge, AI capex tracker and de-dollarization monitor. Delayed quotes, refreshed every minute.">
+<link rel="canonical" href="https://aicapitalwire.com/terminal/">
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/apple-icon.png">
+<meta name="theme-color" content="#050505">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:title" content="ACW://TERMINAL — AI Capital Wire Market Monitor">
+<meta property="og:description" content="Terminal-style market monitor by AI Capital Wire: global indices, AI &amp; semis, defense, energy, proprietary GPR gauge, AI capex tracker, de-dollarization monitor and market wire.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://aicapitalwire.com/terminal/">
+<meta property="og:site_name" content="AI Capital Wire">
+<meta property="og:image" content="https://aicapitalwire.com/terminal/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@AICapitalWire">
+<link rel="stylesheet" href="css/terminal.css">
+</head>
+<body>
+
+<!-- ============ COMMAND BAR ============ -->
+<header class="cmdbar" role="banner">
+  <div class="cmdbar-left">
+    <a class="brand" href="/" title="AI Capital Wire home">ACW://TERMINAL</a>
+    <span class="brand-sub">AI CAPITAL WIRE · AI, capital and geopolitics — decoded for investors</span>
+  </div>
+  <div class="cmdbar-clocks" id="clocks" aria-label="World clocks">
+    <span class="clock"><span class="clock-tz">UTC</span><span class="clock-time" id="clk-utc">--:--:--</span></span>
+    <span class="clock"><span class="clock-tz">NYC</span><span class="clock-time" id="clk-ny">--:--:--</span></span>
+    <span class="clock"><span class="clock-tz">MAD</span><span class="clock-time" id="clk-mad">--:--:--</span></span>
+    <span class="clock"><span class="clock-tz">TYO</span><span class="clock-time" id="clk-tyo">--:--:--</span></span>
+  </div>
+  <div class="cmdbar-right">
+    <span class="badge" id="snapshot-badge">SNAPSHOT — · DELAYED</span>
+    <a class="site-link" href="/">&#8592; aicapitalwire.com</a>
+  </div>
+</header>
+
+<!-- ============ TICKER TAPE ============ -->
+<div class="tape-wrap" role="marquee" aria-label="Market ticker tape">
+  <div class="tape" id="tape">
+    <div class="tape-track" id="tape-track"><!-- filled by JS (duplicated for seamless loop) --></div>
+  </div>
+  <button class="tape-btn" id="tape-btn" aria-pressed="false" title="Pause/resume tape (T)">&#10074;&#10074;</button>
+</div>
+
+<!-- ============ WIDGET CANVAS ============ -->
+<main class="canvas" id="canvas">
+
+  <div class="load-error" id="load-error" hidden>
+    <p class="err-title">!! DATA LOAD FAILED !!</p>
+    <p>The market data could not be loaded. Yahoo Finance may be briefly unavailable.</p>
+    <p class="err-detail" id="load-error-detail"></p>
+    <p>Try again in a minute, or <a href="/">read the latest analysis</a> in the meantime.</p>
+  </div>
+
+  <!-- DAILY BRIEF (editorial, full width) -->
+  <section class="widget widget-wide" id="w-brief" aria-label="Daily brief">
+    <div class="widget-head">
+      <span class="widget-title" id="brief-title">DAILY BRIEF</span>
+      <span class="widget-tag badge-editorial" title="Written automatically from the data on this screen">AUTO</span>
+    </div>
+    <div class="brief-body" id="brief-body"></div>
+    <div class="widget-foot" id="brief-foot"></div>
+  </section>
+
+  <!-- GLOBAL INDICES -->
+  <section class="widget" id="w-indices" aria-label="Global indices">
+    <div class="widget-head">
+      <span class="widget-title">GLOBAL INDICES</span>
+      <a class="widget-link" href="/stock-market-recession-2026/">RECESSION?&nbsp;&#8599;</a>
+    </div>
+    <table class="qt" id="tbl-indices">
+      <thead><tr><th>SYM</th><th>NAME</th><th class="r">LAST</th><th class="r">CHG%</th><th class="r sparkcol">1M</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <!-- AI & SEMICONDUCTORS -->
+  <section class="widget" id="w-ai" aria-label="AI and semiconductors">
+    <div class="widget-head">
+      <span class="widget-title">AI &amp; SEMICONDUCTORS</span>
+      <a class="widget-link" href="/nvidia-vs-amd/">NVDA vs AMD&nbsp;&#8599;</a>
+    </div>
+    <table class="qt" id="tbl-ai">
+      <thead><tr><th>SYM</th><th>NAME</th><th class="r">LAST</th><th class="r">CHG%</th><th class="r sparkcol">1M</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <!-- DEFENSE & GEOPOLITICS -->
+  <section class="widget" id="w-defense" aria-label="Defense and geopolitics">
+    <div class="widget-head">
+      <span class="widget-title">DEFENSE &amp; GEOPOLITICS</span>
+      <a class="widget-link" href="/best-defense-stocks/">TOP PICKS&nbsp;&#8599;</a>
+    </div>
+    <table class="qt" id="tbl-defense">
+      <thead><tr><th>SYM</th><th>NAME</th><th class="r">LAST</th><th class="r">CHG%</th><th class="r sparkcol">1M</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <!-- ENERGY, RATES & MACRO -->
+  <section class="widget" id="w-energy" aria-label="Energy, rates and macro">
+    <div class="widget-head">
+      <span class="widget-title">ENERGY, RATES &amp; MACRO</span>
+      <a class="widget-link" href="/geopolitical-risk-premium-oil/">OIL RISK&nbsp;&#8599;</a>
+    </div>
+    <table class="qt" id="tbl-energy">
+      <thead><tr><th>SYM</th><th>NAME</th><th class="r">LAST</th><th class="r">CHG%</th><th class="r sparkcol">1M</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <!-- TOP MOVERS -->
+  <section class="widget" id="w-movers" aria-label="Top movers">
+    <div class="widget-head">
+      <span class="widget-title">TOP MOVERS</span>
+      <a class="widget-link" href="/how-to-use-geopolitics-as-a-market-signal-the-investors-framework-for-2026-and-beyond/">FRAMEWORK&nbsp;&#8599;</a>
+    </div>
+    <div class="movers-cols">
+      <div class="movers-col">
+        <div class="movers-sub up">&#9650; GAINERS</div>
+        <table class="qt"><tbody id="movers-up"></tbody></table>
+      </div>
+      <div class="movers-col">
+        <div class="movers-sub dn">&#9660; LOSERS</div>
+        <table class="qt"><tbody id="movers-dn"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- IMF MACRO OUTLOOK -->
+  <section class="widget" id="w-macro" aria-label="IMF macro outlook">
+    <div class="widget-head">
+      <span class="widget-title">IMF WORLD ECONOMIC OUTLOOK</span>
+      <a class="widget-link" href="/federal-reserve-investments/">FED GUIDE&nbsp;&#8599;</a>
+    </div>
+    <table class="qt macro-tbl" id="tbl-macro">
+      <thead><tr><th>CTY</th><th class="r">GDP 25</th><th class="r">GDP 26</th><th class="r">GDP 27</th><th class="r">CPI 26</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="widget-foot">Forecast · IMF WEO · real GDP growth / CPI, % yoy</div>
+  </section>
+
+  <!-- ACW GPR GAUGE -->
+  <section class="widget" id="w-gpr" aria-label="ACW geopolitical risk gauge">
+    <div class="widget-head">
+      <span class="widget-title">ACW GPR GAUGE</span>
+      <span class="widget-tag" id="gpr-band">—</span>
+    </div>
+    <div class="gpr-gauge" id="gpr-gauge"></div>
+    <div class="gpr-bars" id="gpr-bars"></div>
+    <div class="widget-foot" id="gpr-foot"></div>
+  </section>
+
+  <!-- HYPERSCALER CAPEX -->
+  <section class="widget widget-span2" id="w-capex" aria-label="Hyperscaler capex">
+    <div class="widget-head">
+      <span class="widget-title">HYPERSCALER CAPEX</span>
+      <span class="widget-tag" title="Billions of US dollars">$B</span>
+    </div>
+    <div class="capex-kpi" id="capex-kpi"></div>
+    <div class="capex-body">
+      <div class="capex-chart" id="capex-chart"></div>
+      <div class="capex-side" id="capex-side"></div>
+    </div>
+    <div class="widget-foot" id="capex-foot">SEC EDGAR XBRL · 10-K/10-Q filings</div>
+  </section>
+
+  <!-- DE-DOLLARIZATION MONITOR -->
+  <section class="widget widget-span2" id="w-cofer" aria-label="De-dollarization monitor">
+    <div class="widget-head">
+      <span class="widget-title">DE-DOLLARIZATION MONITOR</span>
+      <span class="widget-tag">COFER</span>
+    </div>
+    <div class="cofer-kpi" id="cofer-kpi"></div>
+    <div class="cofer-chart" id="cofer-chart"></div>
+    <div class="widget-foot">
+      IMF COFER · quarterly ·
+      <a href="/geopolitical-finance-glossary/">READ: Geopolitical finance glossary&nbsp;&#8599;</a>
+    </div>
+  </section>
+
+  <!-- CHART -->
+  <section class="widget widget-wide" id="w-chart" aria-label="Chart">
+    <div class="widget-head">
+      <span class="widget-title" id="chart-title">CHART · 1M DAILY CLOSES</span>
+      <span class="chart-range" id="chart-range" role="tablist" aria-label="Chart range">
+        <button type="button" data-range="1M" role="tab" aria-selected="true">1M</button>
+        <button type="button" data-range="1Y" role="tab" aria-selected="false">1Y</button>
+      </span>
+      <span class="widget-tag" id="chart-tag">NVDA</span>
+    </div>
+    <div class="chart-btns" id="chart-btns" role="tablist" aria-label="Select chart symbol"></div>
+    <div class="chart-body" id="chart-body"></div>
+    <div class="chart-meta" id="chart-meta"></div>
+  </section>
+
+  <!-- HEATMAP -->
+  <section class="widget" id="w-heat" aria-label="Heatmap">
+    <div class="widget-head"><span class="widget-title">HEATMAP · EQUITIES</span><span class="widget-tag">&#177;3%</span></div>
+    <div class="heatmap" id="heatmap"></div>
+    <div class="widget-foot">Color scale −3% (red) → 0 (grey) → +3% (green)</div>
+  </section>
+
+  <!-- ABOUT / SOURCES -->
+  <section class="widget" id="w-about" aria-label="About and sources">
+    <div class="widget-head"><span class="widget-title">ABOUT / SOURCES</span><span class="widget-tag">ACW</span></div>
+    <div class="about">
+      <p><strong>AI Capital Wire</strong> is a publication on AI, capital and geopolitics — decoded for investors.
+      This terminal shows delayed market data from Yahoo Finance, refreshed every minute, alongside the indicators our desk watches.</p>
+      <p class="dim">SOURCES</p>
+      <ul id="about-sources"></ul>
+      <p class="dim">AS OF <span id="about-asof">—</span> · GENERATED <span id="about-gen">—</span></p>
+      <p class="disclaimer">Delayed quotes. Not investment advice.</p>
+      <p class="dim">SECTIONS</p>
+      <ul class="about-links">
+        <li><a href="/artificial-intelligence/">AI</a></li>
+        <li><a href="/finance-markets/">Finance &amp; Markets</a></li>
+        <li><a href="/geopolitics-markets/">Geopolitics &amp; Markets</a></li>
+        <li><a href="/trackers/">Trackers</a></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- LATEST FROM AI CAPITAL WIRE (RSS) -->
+  <section class="widget" id="w-articles" aria-label="Latest from AI Capital Wire">
+    <div class="widget-head">
+      <span class="widget-title">LATEST FROM AI CAPITAL WIRE</span>
+      <a class="widget-link" href="/feed.xml">RSS&nbsp;&#8599;</a>
+    </div>
+    <ul class="articles" id="articles-list"></ul>
+    <div class="widget-foot" id="articles-foot">aicapitalwire.com · RSS</div>
+  </section>
+
+  <!-- MARKET WIRE -->
+  <section class="widget" id="w-wire" aria-label="Market wire">
+    <div class="widget-head">
+      <span class="widget-title">MARKET WIRE</span>
+      <span class="widget-tag" id="wire-tag">—</span>
+    </div>
+    <ul class="wire" id="wire-list"></ul>
+    <div class="widget-foot" id="wire-foot">Yahoo Finance · snapshot</div>
+  </section>
+
+</main>
+
+<!-- ============ INSPECTOR ============ -->
+<aside class="panel inspector" id="inspector" role="complementary" aria-label="Symbol inspector" hidden>
+  <div class="panel-head">
+    <span class="panel-title">INSPECTOR</span>
+    <button class="panel-close" data-close="inspector" title="Close (Esc)">&times;</button>
+  </div>
+  <div class="panel-body" id="inspector-body"></div>
+</aside>
+
+<!-- ============ DATA STATUS ============ -->
+<aside class="panel datastatus" id="datastatus" role="complementary" aria-label="Data status" hidden>
+  <div class="panel-head">
+    <span class="panel-title">DATA STATUS</span>
+    <button class="panel-close" data-close="datastatus" title="Close (Esc)">&times;</button>
+  </div>
+  <div class="panel-body" id="datastatus-body"></div>
+</aside>
+
+<!-- ============ BOOT STATUS ============ -->
+<div class="boot" id="boot" aria-live="polite">ACW://TERMINAL BOOTING…</div>
+
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

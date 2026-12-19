@@ -76,6 +76,7 @@ export const isSeccionSlug = (slug: string): slug is SeccionSlug => slug in secc
 
 export const navEs = [
   ...secciones.map((s) => ({ href: `/es/${s.slug}`, label: s.short })),
+  { href: '/terminal', label: 'Terminal' },
   { href: '/es/archivo', label: 'Archivo' },
 ];
 

@@ -36,6 +36,8 @@ export const instruments: Instrument[] = [
   { symbol: 'CL=F', label: 'WTI' },
   { symbol: 'BZ=F', label: 'Brent' },
   { symbol: 'GC=F', label: 'Gold' },
+  { symbol: '^VIX', label: 'VIX' },
+  { symbol: '^TNX', label: 'US 10Y' },
   { symbol: 'DX-Y.NYB', label: 'DXY' },
   { symbol: 'EURUSD=X', label: 'EUR/USD' },
   { symbol: 'BTC-USD', label: 'Bitcoin' },
@@ -43,12 +45,21 @@ export const instruments: Instrument[] = [
 
 export type Quote = {
   price: number;
+  chg: number | null;
   chgPct: number | null;
+  prevClose: number | null;
+  open: number | null;
+  dayHigh: number | null;
+  dayLow: number | null;
+  state: string | null;
   currency: string | null;
+  /** Unix seconds of the last trade. */
+  time: number | null;
 };
 
 /** The shape /api/quotes/ returns. The ACW://TERMINAL reads the same one. */
 export type QuotesPayload = {
   asOf: string;
+  source: string;
   quotes: Record<string, Quote>;
 };

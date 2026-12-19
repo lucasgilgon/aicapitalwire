@@ -21,8 +21,8 @@ const ENDPOINT = '/api/quotes/';
 const CCY: Record<string, string> = { USD: '$', EUR: '€', JPY: '¥', GBP: '£', HKD: 'HK$' };
 
 const copy = {
-  en: { region: 'Market prices', delayed: 'Delayed', locale: 'en-US' },
-  es: { region: 'Cotizaciones', delayed: 'Con retraso', locale: 'es-ES' },
+  en: { region: 'Market prices, delayed', terminal: 'Terminal →', open: 'Open ACW://TERMINAL', locale: 'en-US' },
+  es: { region: 'Cotizaciones, con retraso', terminal: 'Terminal →', open: 'Abrir ACW://TERMINAL', locale: 'es-ES' },
 };
 
 export default function MarketTicker({ lang = 'en' }: { lang?: 'en' | 'es' }) {
@@ -112,7 +112,11 @@ export default function MarketTicker({ lang = 'en' }: { lang?: 'en' | 'es' }) {
 
   return (
     <section aria-label={t.region} className="ticker">
-      <p className="ticker-label">{t.delayed}</p>
+      {/* A static app in public/, outside the router. */}
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+      <a href="/terminal/" className="ticker-label" title={t.open}>
+        {t.terminal}
+      </a>
       <div className="ticker-viewport">
         {items.length > 0 && (
           // Two identical runs so the loop at -50% is seamless. The second is
