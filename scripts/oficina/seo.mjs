@@ -167,6 +167,17 @@ export const fechaLarga = (date = new Date()) =>
   date.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' });
 
 /**
+ * The cover is always the same kind of card: the section, the headline and
+ * the date on the house background. The alt text says exactly that, never a
+ * scene the writer imagined.
+ */
+export function coverAlt({ titulo, categoria, es, urgente = false }) {
+  const section = SECTION_NAMES[categoria] ?? (es ? 'Actualidad' : 'Markets');
+  if (es) return `Portada de AI Capital Wire, sección ${section}${urgente ? ', última hora' : ''}, con el titular: ${titulo}`;
+  return `AI Capital Wire cover, ${section} section${urgente ? ', breaking' : ''}, with the headline: ${titulo}`;
+}
+
+/**
  * @param {object} o
  * @param {boolean} o.automated  published without a human review (data notes only)
  */
@@ -181,7 +192,7 @@ export function frontMatter({ slug, borrador, plan, articles, image, now, automa
     type: plan.tipo === 'evergreen' ? 'evergreen' : 'news',
     tags: normaliseTags(borrador.tags, articles.filter((a) => (a.edicion ?? 'en') === (es ? 'es' : 'en'))),
     image,
-    imageAlt: borrador.image_alt || `${borrador.titulo} — AI Capital Wire`,
+    imageAlt: coverAlt({ titulo: borrador.titulo, categoria: plan.categoria, es, urgente: plan.tipo === 'urgente' }),
     imageCredit: es ? 'Gráfico: AI Capital Wire' : 'Graphic: AI Capital Wire',
     author: automated ? DATA_DESK : EDITOR,
     draft: false,

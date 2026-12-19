@@ -21,7 +21,6 @@ export const draftSchema = (edicion = 'en') =>
         descripcion: str('Entradilla para buscadores, 120–160 caracteres, una frase'),
         tags: arr(str(), 'De 4 a 7 etiquetas en español; reutiliza la grafía de las que ya existen si alguna encaja'),
         cuerpo: str('El cuerpo del artículo en Markdown con los bloques HTML de la casa'),
-        image_alt: str('Texto alternativo de la portada: qué muestra, menos de 120 caracteres'),
         resumen_para_revisor: REVIEWER,
       })
     : obj({
@@ -29,7 +28,6 @@ export const draftSchema = (edicion = 'en') =>
         descripcion: str('Meta description, 120–160 characters, one sentence'),
         tags: arr(str(), '4 to 7 tags; reuse the spelling of existing tags where one fits'),
         cuerpo: str('The article body in Markdown with the house HTML blocks'),
-        image_alt: str('Alt text for the cover: what the cover shows, under 120 characters'),
         resumen_para_revisor: REVIEWER,
       });
 export const DRAFT_SCHEMA = draftSchema('en');

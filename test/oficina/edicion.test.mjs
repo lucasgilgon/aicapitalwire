@@ -229,7 +229,7 @@ test('Spanish pieces get a Spanish table of contents, slug and breaking flag', (
   assert.equal(uniqueSlug('Política', [], ['politica']), 'politica-2');
   const data = frontMatter({
     slug: 's',
-    borrador: { titulo: 'T', descripcion: 'D', tags: ['IA'], image_alt: '' },
+    borrador: { titulo: 'T', descripcion: 'D', tags: ['IA'] },
     plan: { ...basePlan, tipo: 'urgente', clave: 'x' },
     articles: [],
     image: '/images/s.webp',
@@ -239,6 +239,7 @@ test('Spanish pieces get a Spanish table of contents, slug and breaking flag', (
   assert.equal(data.breaking, true);
   assert.equal(data.type, 'news');
   assert.equal(data.imageCredit, 'Gráfico: AI Capital Wire');
+  assert.match(data.imageAlt, /^Portada de AI Capital Wire, sección .+, última hora, con el titular: T$/);
 });
 
 test('a Spanish breaking piece goes to /es/ and rings the phone', () => {
