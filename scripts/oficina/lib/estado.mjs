@@ -90,11 +90,16 @@ export function markSeen(state, keys) {
 
 export const wasSeen = (state, key) => Boolean(state.vistos[key]);
 
-export function addSpend(state, usd, date = new Date()) {
+/**
+ * Adds a charge to the month. `usd` is the total; `estimado` is the part of it
+ * that the provider did not report and was estimated (read by roiblaze-leads).
+ */
+export function addSpend(state, usd, date = new Date(), { estimado = false } = {}) {
   const k = monthKey(date);
   const month = (state.gasto[k] ??= { usd: 0, llamadas: 0 });
   month.usd = Math.round((month.usd + usd) * 10000) / 10000;
   month.llamadas += 1;
+  if (estimado) month.estimado = Math.round(((month.estimado ?? 0) + usd) * 10000) / 10000;
 }
 
 export const spentThisMonth = (state, date = new Date()) => state.gasto[monthKey(date)]?.usd ?? 0;

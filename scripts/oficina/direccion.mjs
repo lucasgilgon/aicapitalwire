@@ -120,6 +120,7 @@ export function renderDashboard(state, config, { pendientes = null, ejecucionUrl
   // (the state is saved right after, with the board).
   if (pendientes !== null) state.guardia = guardia(state, { pendientes, spent, cap, now });
   const calls = state.gasto[now.toISOString().slice(0, 7)]?.llamadas ?? 0;
+  const estimado = state.gasto[now.toISOString().slice(0, 7)]?.estimado ?? 0;
   const keyMissing = state.ultima?.sin_clave === true;
 
   let status = '🟢 Trabajando';
@@ -137,7 +138,7 @@ export function renderDashboard(state, config, { pendientes = null, ejecucionUrl
     '',
     `**Estado:** ${status}`,
     '',
-    `**Gasto de ${MONTHS_LONG[now.getUTCMonth()]}:** ${spent.toFixed(2)} $ de ${cap} $${cap > 0 ? ` (${Math.round((spent / cap) * 100)} %)` : ''} · ${calls} respuestas de Claude. Estimación de la oficina; la cifra buena está en la consola de Anthropic.`,
+    `**Gasto de ${MONTHS_LONG[now.getUTCMonth()]}:** ${spent.toFixed(2)} $ de ${cap} $${cap > 0 ? ` (${Math.round((spent / cap) * 100)} %)` : ''} · ${calls} respuestas de Claude. Calculado con el uso que devuelve la API${estimado > 0 ? `; ${estimado.toFixed(2)} $ son estimación (llamadas que fallaron sin devolverlo)` : ''}. La factura está en la consola de Anthropic.`,
     '',
     ...xSpendLine(state, config, now),
     ...vigiaLine(state, config),

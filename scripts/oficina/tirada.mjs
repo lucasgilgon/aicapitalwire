@@ -194,8 +194,8 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
       monthlyCap: config.gasto.tope_mensual_usd,
       runCap: config.gasto.tope_por_articulo_usd,
       spentMonth: spentThisMonth(state, now),
-      onSpend: (usd) => {
-        addSpend(state, usd, now);
+      onSpend: (usd, o) => {
+        addSpend(state, usd, now, o);
         coste += usd;
       },
     });

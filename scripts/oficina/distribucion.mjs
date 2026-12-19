@@ -244,7 +244,7 @@ export async function distribuir({ config, gh, state, slugs: changedItems, recie
     monthlyCap: config.gasto.tope_mensual_usd,
     runCap: config.gasto.tope_por_articulo_usd,
     spentMonth: spentThisMonth(state),
-    onSpend: (usd) => addSpend(state, usd),
+    onSpend: (usd, o) => addSpend(state, usd, new Date(), o),
   });
 
   const paraRedes = [];

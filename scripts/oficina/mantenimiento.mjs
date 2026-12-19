@@ -336,7 +336,7 @@ export async function mantenimiento({ seco = false } = {}) {
       monthlyCap: config.gasto.tope_mensual_usd,
       runCap: Math.min(config.gasto.tope_por_articulo_usd, 1),
       spentMonth: spentThisMonth(state, now),
-      onSpend: (usd) => addSpend(state, usd, now),
+      onSpend: (usd, o) => addSpend(state, usd, now, o),
     });
     const r = await proposeUpdate({ config, budget, gh, item: next, now, seco: dry });
     if (r.blocked) {

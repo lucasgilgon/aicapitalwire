@@ -134,13 +134,18 @@ export async function ask({
       );
     }
     maxTokens = Math.min(maxTokens, affordable);
-    budget.check(maxUsd, label);
-  } else {
-    budget.check(
-      estimate({ model, inputChars: system.length + userContent.length, expectedOutputTokens, maxSearches }),
-      label,
-    );
   }
+  // Held until the call has charged what it really cost, so nothing else running
+  // at the same time can count on the same money.
+  const hold = maxUsd ?? estimate({ model, inputChars: system.length + userContent.length, expectedOutputTokens, maxSearches });
+  const soltar = budget.reservar(hold, label);
+  try {
+    return await llamar();
+  } finally {
+    soltar();
+  }
+
+  async function llamar() {
 
   const anthropic = getClient();
   const messages = [{ role: 'user', content: userContent }];
@@ -161,9 +166,19 @@ export async function ask({
   let container;
 
   for (let turn = 0; turn <= MAX_RESUMES; turn++) {
-    message = await anthropic.beta.messages
-      .stream({ ...params, ...(container ? { container } : {}), messages })
-      .finalMessage();
+    try {
+      message = await anthropic.beta.messages
+        .stream({ ...params, ...(container ? { container } : {}), messages })
+        .finalMessage();
+    } catch (err) {
+      // Failed before returning its usage (network, overload): the provider may
+      // still bill what it did, so the share is charged as an estimate.
+      if (!(err instanceof BudgetError)) {
+        const est = Math.max(0, hold - usd);
+        if (est > 0) budget.charge(est, { estimado: true });
+      }
+      throw err;
+    }
 
     const charge = costOf(message.usage ?? {}, model, message.model);
     usd += charge;
@@ -206,6 +221,7 @@ export async function ask({
   }
 
   return { text, json, urls: seen, usd, model: message.model, usage: message.usage };
+  }
 }
 
 /**

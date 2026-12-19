@@ -3,8 +3,10 @@
  * may make the next one.
  *
  * The prices are Anthropic's published per-million-token rates as of
- * December 2026. They are an estimate for the cap, not the bill: the
- * authoritative figure is the usage page of the Claude Console. An unknown
+ * December 2026, applied to the token usage the API returns with each answer:
+ * the figure is computed from the provider's own count, though the bill is
+ * the usage page of the Claude Console. A call that fails before returning
+ * its usage is charged an estimate (its whole share), marked as one. An unknown
  * model is priced at the most expensive rate in the table, so a model change
  * can only make the cap stricter, never looser.
  *
@@ -138,6 +140,9 @@ export class Budget {
     this.runCap = runCap;
     this.spentMonth = spentMonth;
     this.spentRun = 0;
+    // Money promised to calls in flight: work that runs at the same time cannot
+    // each see the same free room and cross the cap together.
+    this.reservado = 0;
     this.onSpend = onSpend;
   }
 
@@ -148,12 +153,28 @@ export class Budget {
 
   /** True when the run can still pay for these steps in full. */
   canAfford(...pasos) {
-    const need = pasos.reduce((n, p) => n + this.share(p), 0);
+    const need = pasos.reduce((n, p) => n + this.share(p), 0) + this.reservado;
     return this.spentRun + need <= this.runCap && this.spentMonth + need <= this.monthlyCap;
   }
 
   get remaining() {
-    return Math.max(0, Math.min(this.monthlyCap - this.spentMonth, this.runCap - this.spentRun));
+    return Math.max(0, Math.min(this.monthlyCap - this.spentMonth, this.runCap - this.spentRun) - this.reservado);
+  }
+
+  /**
+   * Holds `usd` for a call about to start, after checking it fits with what
+   * is already held. Returns the release: call it once the call has charged
+   * what it really cost (or failed).
+   */
+  reservar(usd, what) {
+    this.check(usd, what);
+    this.reservado += usd;
+    let suelto = false;
+    return () => {
+      if (suelto) return;
+      suelto = true;
+      this.reservado = Math.max(0, Math.round((this.reservado - usd) * 1e6) / 1e6);
+    };
   }
 
   /** Throws before a call that would cross either cap. */
@@ -161,6 +182,7 @@ export class Budget {
     if (this.monthlyCap <= 0) {
       throw new BudgetError('El tope mensual es 0 $: la oficina no gasta nada hasta que lo subas en oficina/config.json.');
     }
+    expectedUsd += this.reservado;
     if (this.spentMonth + expectedUsd > this.monthlyCap) {
       throw new BudgetError(
         `${what}: pasaría del tope mensual (${this.spentMonth.toFixed(2)} $ gastados de ${this.monthlyCap} $).`,
@@ -173,9 +195,13 @@ export class Budget {
     }
   }
 
-  charge(usd) {
+  /**
+   * Records a charge. `estimado` marks one the provider did not report (a call
+   * that failed before returning its usage): the board shows it as an estimate.
+   */
+  charge(usd, { estimado = false } = {}) {
     this.spentRun += usd;
     this.spentMonth += usd;
-    this.onSpend(usd);
+    this.onSpend(usd, { estimado });
   }
 }
