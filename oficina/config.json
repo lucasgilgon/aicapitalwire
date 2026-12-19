@@ -143,6 +143,21 @@
   "distribucion": {
     "utm_campaign": "oficina",
     "indexnow": true,
-    "indexnow_clave": "3cec4450d5cebe086468d5013c260393"
+    "indexnow_clave": "3cec4450d5cebe086468d5013c260393",
+    "redes": {
+      "_lee_esto": "Bluesky y Telegram los publica la oficina sola al fusionar un artículo, cuando la página ya responde. Cada edición puede tener su cuenta (o la misma para las dos). Bluesky: «handle» sin @ y, en GitHub, un secreto con una contraseña de aplicación (Ajustes → Privacidad y seguridad → Contraseñas de aplicación), nunca la de la cuenta. Telegram: un bot de @BotFather como administrador del canal, su token en el secreto TELEGRAM_BOT_TOKEN y el canal como @nombre. Vacío = esa red no publica esa edición.",
+      "bluesky": {
+        "activo": true,
+        "cuentas": {
+          "en": { "handle": "", "secreto": "BLUESKY_APP_PASSWORD" },
+          "es": { "handle": "", "secreto": "BLUESKY_APP_PASSWORD_ES" }
+        }
+      },
+      "telegram": {
+        "activo": true,
+        "secreto": "TELEGRAM_BOT_TOKEN",
+        "canales": { "en": "", "es": "" }
+      }
+    }
   }
 }

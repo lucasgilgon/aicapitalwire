@@ -86,6 +86,25 @@ export function validateConfig(c) {
     '«autopublicacion.racha_minima» mínimo 5');
   need(typeof c.distribucion?.utm_campaign === 'string', '«distribucion.utm_campaign» tiene que ser texto');
 
+  // The networks Distribución posts to by itself. Missing means off.
+  const redes = (c.distribucion.redes ??= {});
+  redes.bluesky = { activo: false, cuentas: {}, ...redes.bluesky };
+  redes.telegram = { activo: false, secreto: 'TELEGRAM_BOT_TOKEN', canales: {}, ...redes.telegram };
+  const secretName = /^[A-Z][A-Z0-9_]*$/;
+  for (const [ed, cuenta] of Object.entries(redes.bluesky.cuentas)) {
+    need(['en', 'es'].includes(ed), `«distribucion.redes.bluesky.cuentas»: las claves son en y es, no «${ed}»`);
+    need(typeof cuenta?.handle === 'string' && !cuenta.handle.startsWith('@'),
+      `«distribucion.redes.bluesky.cuentas.${ed}.handle» es la cuenta sin @ (p. ej. aicapitalwire.bsky.social), o "" si no hay`);
+    need(typeof cuenta.secreto === 'string' && secretName.test(cuenta.secreto),
+      `«distribucion.redes.bluesky.cuentas.${ed}.secreto» es el nombre del secreto de GitHub con la contraseña de aplicación`);
+  }
+  need(typeof redes.telegram.secreto === 'string' && secretName.test(redes.telegram.secreto), '«distribucion.redes.telegram.secreto» es el nombre de un secreto de GitHub');
+  for (const [ed, canal] of Object.entries(redes.telegram.canales)) {
+    need(['en', 'es'].includes(ed), `«distribucion.redes.telegram.canales»: las claves son en y es, no «${ed}»`);
+    need(typeof canal === 'string' && (canal === '' || /^@[A-Za-z0-9_]{5,}$/.test(canal) || /^-100\d+$/.test(canal)),
+      `«distribucion.redes.telegram.canales.${ed}» es el @nombre del canal (o su id -100…), o "" si no hay`);
+  }
+
   // The Spanish edition, the breaking-news watch and the social radar. Each
   // block may be missing (older configs): the defaults below then apply.
   c.ediciones = { es: false, parte_es: 0.5, ...c.ediciones };

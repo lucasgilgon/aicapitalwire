@@ -9,7 +9,10 @@
  *   2. Once the page answers, IndexNow is told about it (Bing, Yandex and
  *      the other engines that share IndexNow; Google reads the sitemap).
  *   3. An issue "Para redes" with the post for X and for LinkedIn, ready to
- *      copy, with UTM-tagged links. Nothing is posted anywhere by the office.
+ *      copy, with UTM-tagged links: those two Lucas posts by hand.
+ *   4. Bluesky and the Telegram channel, which cost nothing, get the article
+ *      by themselves once the page answers (lib/redes.mjs), each once, and
+ *      only where the account and its secret exist.
  *
  *   node scripts/oficina/distribucion.mjs --antes SHA --despues SHA
  */
@@ -26,6 +29,7 @@ import { configureBotIdentity, git, github } from './lib/github.mjs';
 import { articlePath, articleUrl, contentDir, SITE_URL } from './lib/contenido.mjs';
 import { arr, ask, obj, str } from './lib/llm.mjs';
 import { clip, htmlToText } from './lib/texto.mjs';
+import { blueskyPost, clipGraphemes, estadoRedes, redesDe, telegramPost, telegramText } from './lib/redes.mjs';
 import { LABEL } from './publicacion.mjs';
 import { renderDashboard, runUrl, stepSummary } from './direccion.mjs';
 
@@ -75,6 +79,7 @@ export function plainSocial({ slug, data, body, campaign, edicion = 'en' }) {
   return {
     x_hilo: [`${data.title}\n\n${utm(slug, 'x', campaign, edicion)}`, ...points.map((p) => p.slice(0, 270))],
     linkedin: `${data.title}\n\n${data.description}\n\n${points.map((p) => `• ${p}`).join('\n')}\n\n${utm(slug, 'linkedin', campaign, edicion)}`,
+    bluesky: clipGraphemes(`${data.title}. ${data.description}`, 280),
     claude: false,
   };
 }
@@ -82,14 +87,15 @@ export function plainSocial({ slug, data, body, campaign, edicion = 'en' }) {
 const SOCIAL_SCHEMA = obj({
   x_hilo: arr(str(), '2 to 4 posts; the first carries the link'),
   linkedin: str(),
+  bluesky: str('One post under 280 characters, without any link: the link card under it carries the article'),
 });
 
 const SOCIAL_SYSTEM = `
-You write the social posts for an AI Capital Wire article: a short thread for X and one LinkedIn post. Same rules as the article: only facts and figures that are in the article, no hype, no emojis beyond one at most, no hashtags beyond two, never tell anyone to buy or sell. British spelling. X posts must be under 260 characters each. The first X post and the LinkedIn post must include the exact link given, unchanged.
+You write the social posts for an AI Capital Wire article: a short thread for X, one LinkedIn post and one Bluesky post. Same rules as the article: only facts and figures that are in the article, no hype, no emojis beyond one at most, no hashtags beyond two, never tell anyone to buy or sell. British spelling. X posts must be under 260 characters each. The first X post and the LinkedIn post must include the exact link given, unchanged. The Bluesky post has no link: lead with the most striking fact of the piece, in a sentence or two.
 `.trim();
 
 const SOCIAL_SYSTEM_ES = `
-Escribes los posts de redes de un artículo de AI Capital Wire en español: un hilo corto para X y un post para LinkedIn. Las mismas reglas que el artículo: solo hechos y cifras que estén en el artículo, sin bombo, como mucho un emoji, como mucho dos etiquetas, nunca le digas a nadie que compre, venda o vote. En política, sin tomar partido: lo que pasó y quién lo dice. Español de España. Cada post de X por debajo de 260 caracteres. El primer post de X y el de LinkedIn llevan el enlace exacto que se te da, sin cambiarlo.
+Escribes los posts de redes de un artículo de AI Capital Wire en español: un hilo corto para X, un post para LinkedIn y uno para Bluesky. Las mismas reglas que el artículo: solo hechos y cifras que estén en el artículo, sin bombo, como mucho un emoji, como mucho dos etiquetas, nunca le digas a nadie que compre, venda o vote. En política, sin tomar partido: lo que pasó y quién lo dice. Español de España. Cada post de X por debajo de 260 caracteres. El primer post de X y el de LinkedIn llevan el enlace exacto que se te da, sin cambiarlo. El de Bluesky va sin enlace (debajo sale la tarjeta del artículo): abre con el dato más llamativo de la pieza, en una o dos frases.
 `.trim();
 
 export async function socialCopy({ config, budget, slug, data, body, edicion = 'en' }) {
@@ -112,6 +118,7 @@ export async function socialCopy({ config, budget, slug, data, body, edicion = '
   // The links are checked, not trusted.
   if (!json.x_hilo[0]?.includes(linkX)) json.x_hilo[0] = `${json.x_hilo[0] ?? data.title}\n\n${linkX}`;
   if (!json.linkedin.includes(linkIn)) json.linkedin = `${json.linkedin}\n\n${linkIn}`;
+  json.bluesky = clipGraphemes(String(json.bluesky ?? '').replace(/https?:\/\/\S+/g, '').trim() || `${data.title}. ${data.description}`, 280);
   return { ...json, claude: true, usd };
 }
 
@@ -119,7 +126,7 @@ export function socialIssueBody({ slug, data, copy, edicion = 'en' }) {
   const lines = [
     `Publicado: ${articleUrl(slug, edicion)}`,
     '',
-    'Nada de esto se publica solo. Cópialo, retócalo si quieres, publícalo y cierra el issue.',
+    'X y LinkedIn no se publican solos: cópialo, retócalo si quieres, publícalo y cierra el issue. Bluesky y Telegram los publica la oficina sola cuando la página ya responde (si tienen cuenta y secreto; mira el tablero).',
     '',
     '### X (hilo)',
     '',
@@ -217,6 +224,7 @@ export async function distribuir({ config, gh, state, slugs: changedItems, recie
     onSpend: (usd) => addSpend(state, usd),
   });
 
+  const paraRedes = [];
   for (const { slug, edicion } of recienPublicados) {
     const raw = await readFile(join(ROOT, contentDir(edicion), `${slug}.md`), 'utf8');
     const { data, content } = matter(raw);
@@ -228,6 +236,7 @@ export async function distribuir({ config, gh, state, slugs: changedItems, recie
       notes.push(`Textos para redes sin Claude (${err.message}).`);
     }
     copy ??= plainSocial({ slug, data, body: content, campaign: config.distribucion.utm_campaign, edicion });
+    paraRedes.push({ slug, edicion, data, body: content, copy });
     const issueBody = socialIssueBody({ slug, data, copy, edicion });
     if (gh) {
       await gh.ensureLabel(LABEL_SOCIAL, '1d76db', 'Textos listos para publicar en redes');
@@ -244,9 +253,10 @@ export async function distribuir({ config, gh, state, slugs: changedItems, recie
     }
   }
 
+  let live = null;
   if (config.distribucion.indexnow && slugs.length) {
     const urls = slugs.map((s) => articleUrl(s.slug, s.edicion));
-    const live = await waitForPage(urls[0]);
+    live = await waitForPage(urls[0]);
     if (!live) {
       record(state, { dep: 'distribucion', tipo: 'aviso', msg: `${urls[0]} no respondía tras 10 minutos; IndexNow no avisado.` });
     } else {
@@ -255,6 +265,73 @@ export async function distribuir({ config, gh, state, slugs: changedItems, recie
       const ok = status === 200 || status === 202;
       record(state, { dep: 'distribucion', tipo: ok ? 'ok' : 'aviso', msg: `IndexNow: ${urls.length} URL(s), respuesta ${status}.` });
       notes.push(`IndexNow ${status}.`);
+    }
+  }
+
+  state.redes ??= {};
+  state.redes.estado = estadoRedes(config);
+  const conRedes = paraRedes.filter((p) => redesDe(config, p.edicion).length);
+  if (conRedes.length) {
+    live ??= await waitForPage(articleUrl(conRedes[0].slug, conRedes[0].edicion));
+    if (!live) {
+      record(state, { dep: 'distribucion', tipo: 'aviso', msg: 'La página no respondía: Bluesky y Telegram, sin publicar.' });
+    } else {
+      notes.push(...(await publicarEnRedes({ config, state, items: conRedes })));
+    }
+  }
+  return notes;
+}
+
+/**
+ * Posts each new article to the edition's Bluesky account and Telegram
+ * channel, once: what was posted is remembered in the dashboard's state.
+ */
+export async function publicarEnRedes({ config, state, items, env = process.env, fetchFn = fetch, now = new Date() }) {
+  const notes = [];
+  state.redes ??= {};
+  state.redes.publicados ??= [];
+  const campaign = config.distribucion.utm_campaign;
+  for (const { slug, edicion, data, body, copy } of items) {
+    for (const red of redesDe(config, edicion, env)) {
+      const key = `${red.red}:${edicion}:${slug}`;
+      if (state.redes.publicados.includes(key)) continue;
+      try {
+        let url = '';
+        if (red.red === 'bluesky') {
+          let thumb = null;
+          try {
+            thumb = data.image ? new Uint8Array(await readFile(join(ROOT, 'public', data.image))) : null;
+          } catch {
+            // No cover on disk: the card goes without it.
+          }
+          url = await blueskyPost({
+            handle: red.handle,
+            password: red.password,
+            text: copy.bluesky || `${data.title}. ${data.description}`,
+            card: { uri: utm(slug, 'bluesky', campaign, edicion), title: data.title, description: data.description },
+            thumb,
+            lang: edicion,
+            fetchFn,
+            now,
+          });
+        } else {
+          const link = utm(slug, 'telegram', campaign, edicion);
+          url = await telegramPost({
+            token: red.token,
+            chat: red.chat,
+            text: telegramText({ title: data.title, description: data.description, points: takeawaysOf(body), link }),
+            link,
+            fetchFn,
+          });
+        }
+        state.redes.publicados = [...state.redes.publicados, key].slice(-300);
+        const name = red.red === 'bluesky' ? 'Bluesky' : 'Telegram';
+        record(state, { dep: 'distribucion', tipo: 'ok', msg: `${name}: publicado «${data.title}».`, ...(url ? { url } : {}) });
+        notes.push(`${name}: ${url || 'publicado'}`);
+      } catch (err) {
+        record(state, { dep: 'distribucion', tipo: 'aviso', msg: `${red.red === 'bluesky' ? 'Bluesky' : 'Telegram'}: ${err.message}`.slice(0, 300) });
+        notes.push(`${red.red}: ${err.message}`);
+      }
     }
   }
   return notes;

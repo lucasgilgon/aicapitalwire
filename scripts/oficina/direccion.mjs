@@ -24,6 +24,7 @@ import { github } from './lib/github.mjs';
 import { loadArticles, SITE_URL } from './lib/contenido.mjs';
 import { LABEL, LABEL_AUTO, LABEL_BLOCKED, LABEL_ES, LABEL_URGENT, cleanStreak } from './publicacion.mjs';
 import { xAllowance } from './lib/social.mjs';
+import { estadoRedes } from './lib/redes.mjs';
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const MONTHS_LONG = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -58,6 +59,14 @@ export function xSpendLine(state, config, now = new Date()) {
     `**X (aparte de Claude):** ${a.mes.toFixed(2)} $ de ${a.tope} $ este mes · hoy ${a.hoy.toFixed(2)} $, quedan ${a.quedaHoy.toFixed(2)} $ para hoy. La cifra buena está en la consola de desarrollador de X.${aviso}`,
     '',
   ];
+}
+
+/** Where Distribución posts by itself: what the last distribution saw, or the config alone before it. */
+export function redesLine(state, config) {
+  if (!config.distribucion?.redes) return [];
+  const estado = state.redes?.estado ?? estadoRedes(config, null);
+  const parts = estado.map((e) => `${e.edicion === 'es' ? 'español' : 'inglés'}: Bluesky ${e.bluesky}, Telegram ${e.telegram}`);
+  return [`**Redes que publica sola:** ${parts.join(' · ')}. X y LinkedIn van en el issue «Para redes».`, ''];
 }
 
 /** The breaking-news watch: when it last looked and what scored highest. */
@@ -103,6 +112,7 @@ export function renderDashboard(state, config, { pendientes = null, ejecucionUrl
     '',
     ...xSpendLine(state, config, now),
     ...vigiaLine(state, config),
+    ...redesLine(state, config),
     '## Departamentos',
     '',
     '| Departamento | Modo | Último trabajo |',

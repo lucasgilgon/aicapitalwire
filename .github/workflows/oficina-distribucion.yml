@@ -2,8 +2,8 @@ name: Oficina · Distribución
 
 # Cuando un artículo llega a main (has fusionado su PR): fija la fecha de
 # publicación al momento de la fusión, avisa a IndexNow cuando la página ya
-# responde y abre un issue «Para redes» con los textos listos para copiar.
-# No publica nada en ninguna red.
+# responde, publica en Bluesky y en Telegram (si tienen cuenta y secreto) y
+# abre un issue «Para redes» con los textos de X y LinkedIn listos para copiar.
 on:
   push:
     branches: [main]
@@ -40,3 +40,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
+          BLUESKY_APP_PASSWORD_ES: ${{ secrets.BLUESKY_APP_PASSWORD_ES }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
