@@ -9,6 +9,7 @@
  */
 
 import { CATEGORIES, EDICIONES, SECCION_EQUIVALENTE, SECCIONES, categoriasDe } from './lib/contenido.mjs';
+import { modeloDe } from './lib/config.mjs';
 import { arr, ask, obj, oneOf, str } from './lib/llm.mjs';
 import { lectoresParaPlan } from './lib/lectores.mjs';
 import { SERIES_IDS, catalogoParaPlan } from './lib/series.mjs';
@@ -146,7 +147,7 @@ export async function planificar({ config, budget, candidatos, articles, tracker
 
   const { json, usd } = await ask({
     label: urgente ? 'Planificación (última hora)' : 'Planificación',
-    model: config.modelo,
+    model: modeloDe(config, 'planificacion'),
     budget,
     system: urgente ? SYSTEM_URGENTE : SYSTEM,
     user,

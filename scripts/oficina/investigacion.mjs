@@ -16,6 +16,7 @@
  */
 
 import { comoTracker } from './lib/series.mjs';
+import { modeloDe } from './lib/config.mjs';
 import { filingText, get } from './lib/fuentes.mjs';
 import { arr, ask, bool, obj, str, WEB_FETCH, WEB_SEARCH } from './lib/llm.mjs';
 import { clip, htmlToText, normalizeUrl } from './lib/texto.mjs';
@@ -300,7 +301,7 @@ export async function investigar({ config, budget, plan, trackers, today, grafic
   const es = plan.edicion === 'es';
   const research = await ask({
     label: 'Investigación',
-    model: config.modelo,
+    model: modeloDe(config, 'investigacion'),
     budget,
     system: es ? `${RESEARCH_SYSTEM}\n\n${RESEARCH_ES}` : RESEARCH_SYSTEM,
     user: brief,
@@ -317,7 +318,7 @@ export async function investigar({ config, budget, plan, trackers, today, grafic
   const allowed = new Set([...research.urls, ...ownUrls]);
   const structured = await ask({
     label: 'Investigación (ficha)',
-    model: config.modelo,
+    model: modeloDe(config, 'ficha'),
     budget,
     system: es
       ? `${STRUCTURE_SYSTEM.replace('"lagunas" lists, in English,', '"lagunas" lists, in Spanish,')}\n\nThe piece is for the Spanish edition: write each "afirmacion" and each "descripcion" in Spanish. "cita" stays word for word, in the language of the source.`

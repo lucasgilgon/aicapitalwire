@@ -19,7 +19,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
-import { isOn, loadConfig, ROOT } from './lib/config.mjs';
+import { isOn, loadConfig, modeloDe, ROOT } from './lib/config.mjs';
 import { addSpend, markSeen, openState, record, spentThisMonth, wasSeen } from './lib/estado.mjs';
 import { Budget, BudgetError } from './lib/gasto.mjs';
 import { configureBotIdentity, git, github } from './lib/github.mjs';
@@ -175,7 +175,7 @@ async function proposeUpdate({ config, budget, gh, item, now, seco }) {
   ]));
   const { json, usd } = await ask({
     label: 'Mantenimiento',
-    model: config.modelo,
+    model: modeloDe(config, 'mantenimiento'),
     budget,
     system: UPDATE_SYSTEM,
     user: [

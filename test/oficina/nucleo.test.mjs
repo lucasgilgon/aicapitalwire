@@ -75,3 +75,17 @@ test('the shipped config is valid and stays within the caps Lucas set', async ()
   assert.ok(!isOn({ ...c, pausa: true }, 'radar'));
   assert.throws(() => validateConfig({ ...c, gasto: { tope_mensual_usd: '10', tope_por_articulo_usd: 4 } }), /tope_mensual_usd/);
 });
+
+test('each step may run on its own model; the rest use the general one', async () => {
+  const { modeloDe } = await import('../../scripts/oficina/lib/config.mjs');
+  const { modelosUsados } = await import('../../scripts/oficina/tirada.mjs');
+  const config = JSON.parse(await readFile(new URL('../../oficina/config.json', import.meta.url), 'utf8'));
+  validateConfig(config);
+  assert.equal(modeloDe(config, 'investigacion'), config.modelo);
+  assert.equal(modeloDe(config, 'redaccion'), config.modelo);
+  assert.equal(modeloDe(config, 'verificacion'), 'claude-sonnet-5-5');
+  assert.equal(modeloDe({ modelo: 'claude-opus-5-5' }, 'verificacion'), 'claude-opus-5-5');
+  assert.equal(modelosUsados(config).planificacion, 'claude-sonnet-5-5');
+  assert.throws(() => validateConfig({ ...config, modelos: { titulares: 'claude-sonnet-5-5' } }), /no es un paso/);
+  assert.throws(() => validateConfig({ ...config, modelos: { verificacion: 'gpt-5' } }), /modelo de Claude/);
+});

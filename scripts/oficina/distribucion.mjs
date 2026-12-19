@@ -22,7 +22,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import matter from 'gray-matter';
-import { isOn, loadConfig, ROOT } from './lib/config.mjs';
+import { isOn, loadConfig, modeloDe, ROOT } from './lib/config.mjs';
 import { addSpend, openState, record, spentThisMonth } from './lib/estado.mjs';
 import { Budget } from './lib/gasto.mjs';
 import { configureBotIdentity, git, github } from './lib/github.mjs';
@@ -104,7 +104,7 @@ export async function socialCopy({ config, budget, slug, data, body, edicion = '
   const linkIn = utm(slug, 'linkedin', campaign, edicion);
   const { json, usd } = await ask({
     label: 'Distribución',
-    model: config.modelo,
+    model: modeloDe(config, 'distribucion'),
     budget,
     system: edicion === 'es' ? SOCIAL_SYSTEM_ES : SOCIAL_SYSTEM,
     // The opening is enough to write two posts; the whole article would only cost more.

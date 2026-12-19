@@ -53,6 +53,14 @@ export function validateConfig(c) {
   need(typeof c.pausa === 'boolean', '«pausa» tiene que ser true o false');
   need(typeof c.modelo === 'string' && c.modelo.startsWith('claude-'), '«modelo» tiene que ser un modelo de Claude');
   need(typeof c.revisor === 'string' && c.revisor.length > 0, '«revisor» es tu usuario de GitHub');
+  if (c.modelos !== undefined) {
+    need(c.modelos && typeof c.modelos === 'object', '«modelos» es un objeto: paso → modelo');
+    for (const [paso, m] of Object.entries(c.modelos)) {
+      if (paso.startsWith('_')) continue;
+      need(MODEL_STEPS.includes(paso), `«modelos.${paso}» no es un paso que use Claude (${MODEL_STEPS.join(', ')})`);
+      need(typeof m === 'string' && m.startsWith('claude-'), `«modelos.${paso}» tiene que ser un modelo de Claude`);
+    }
+  }
 
   need(c.gasto && isNumber(c.gasto.tope_mensual_usd) && c.gasto.tope_mensual_usd >= 0,
     '«gasto.tope_mensual_usd» tiene que ser un número (0 = no gastar nada)');
@@ -148,6 +156,15 @@ export async function loadConfig(path = CONFIG_PATH) {
     throw new ConfigError(`oficina/config.json no se puede leer: ${err.message}`);
   }
   return validateConfig(raw);
+}
+
+/** The steps that call Claude, each of which may have its own model in «modelos». */
+export const MODEL_STEPS = ['planificacion', 'investigacion', 'ficha', 'redaccion', 'correccion', 'verificacion', 'distribucion', 'mantenimiento'];
+
+/** The model a step uses: its own in «modelos», or the general «modelo». */
+export function modeloDe(config, paso) {
+  const m = config.modelos?.[paso];
+  return typeof m === 'string' && m.startsWith('claude-') ? m : config.modelo;
 }
 
 /** Whether a department may work today. The pause stops everything. */

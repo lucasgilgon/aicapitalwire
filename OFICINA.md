@@ -181,7 +181,7 @@ Lo normal debería quedar bastante por debajo, hacia 1 $ por artículo. Datos re
 
 Con 20 $ al mes salen **unos 12–15 artículos al mes entre las dos ediciones**, piezas de última hora incluidas (que son más cortas y suelen costar menos). X va aparte, con sus 10 $, y se paga en la cuenta de desarrollador de X, no en la consola de Claude.
 
-Si aun así quieres gastar menos, cambiar `modelo` a `claude-sonnet-5-5` cuesta la mitad por token (2 $ y 10 $ por millón, frente a 4 $ y 20 $). Es decisión tuya: no lo he cambiado.
+**Modelo por paso** (`modelos` en `oficina/config.json`, desde el 19-dic-2026, con tu visto bueno): Planificación, Verificación, Corrección, textos para redes y Mantenimiento van con `claude-sonnet-5-5`, que cuesta la mitad por token (2 $ y 10 $ por millón, frente a 4 $ y 20 $). Investigación, la ficha y Redacción siguen con `modelo` (Opus), porque de ellas sale lo que se publica. Para volver a todo Opus, borra las líneas de `modelos`. El expediente de cada artículo apunta qué modelo usó cada paso.
 
 **Fallback del servidor activado:** si un clasificador de seguridad rechaza una petición, Anthropic la repite con el modelo de respaldo recomendado dentro de la misma llamada (`fallbacks: "default"`). Si toda la cadena se niega, la tirada se para y lo dice.
 

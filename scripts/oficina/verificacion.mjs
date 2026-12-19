@@ -15,6 +15,7 @@
  */
 
 import { checkDraft, checkLinksAlive, graves, internalPathsEs } from './lib/verificar.mjs';
+import { modeloDe } from './lib/config.mjs';
 import { linksIn } from './lib/texto.mjs';
 import { arr, ask, bool, obj, oneOf, str } from './lib/llm.mjs';
 import { evidenceOf } from './investigacion.mjs';
@@ -145,7 +146,7 @@ export async function verificar({ config, budget, plan, ficha, borrador, urls, a
   const linked = linkedArticles(borrador.cuerpo, articles);
   const { json, usd } = await ask({
     label: 'Verificación',
-    model: config.modelo,
+    model: modeloDe(config, 'verificacion'),
     budget,
     system: es ? SYSTEM_ES : SYSTEM,
     user: [

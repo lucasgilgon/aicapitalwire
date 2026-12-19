@@ -9,6 +9,7 @@
  */
 
 import { casa, styleReference } from './lib/formato.mjs';
+import { modeloDe } from './lib/config.mjs';
 import { articlePath, tagIndex } from './lib/contenido.mjs';
 import { arr, ask, obj, str } from './lib/llm.mjs';
 
@@ -122,7 +123,7 @@ function briefFor({ config, plan, ficha, articles, today, grafico = null }) {
 export async function redactar({ config, budget, plan, ficha, articles, today, grafico = null }) {
   const { json, usd } = await ask({
     label: 'Redacción',
-    model: config.modelo,
+    model: modeloDe(config, 'redaccion'),
     budget,
     system: systemPrompt({ articles, plan }),
     user: briefFor({ config, plan, ficha, articles, today, grafico }),
@@ -139,7 +140,7 @@ export async function corregir({ config, budget, plan, ficha, articles, today, b
   const list = problemas.map((p, i) => `${i + 1}. [${p.gravedad}] ${p.regla}: ${p.detalle}`).join('\n');
   const { json, usd } = await ask({
     label: 'Redacción (corrección)',
-    model: config.modelo,
+    model: modeloDe(config, 'correccion'),
     budget,
     system: systemPrompt({ articles, plan }),
     user: [

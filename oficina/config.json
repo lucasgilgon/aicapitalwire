@@ -2,6 +2,14 @@
   "_lee_esto": "Interruptores de la oficina editorial. Qué hace cada campo: OFICINA.md, sección «Los interruptores». Lo de pago nace a 0: sin tope mensual no se gasta nada.",
   "pausa": false,
   "modelo": "claude-opus-5-5",
+  "modelos": {
+    "_lee_esto": "Modelo por paso. Investigación y Redacción usan «modelo» (el mejor); los pasos que deciden, comprueban o resumen pueden ir con uno más barato. Un paso que no aparece aquí usa «modelo».",
+    "planificacion": "claude-sonnet-5-5",
+    "verificacion": "claude-sonnet-5-5",
+    "correccion": "claude-sonnet-5-5",
+    "distribucion": "claude-sonnet-5-5",
+    "mantenimiento": "claude-sonnet-5-5"
+  },
   "revisor": "lucasgilgon",
   "gasto": {
     "tope_mensual_usd": 20,

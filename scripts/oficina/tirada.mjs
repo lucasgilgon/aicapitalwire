@@ -21,7 +21,7 @@ import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
-import { isOn, loadConfig, ROOT } from './lib/config.mjs';
+import { isOn, loadConfig, MODEL_STEPS, modeloDe, ROOT } from './lib/config.mjs';
 import { addSpend, markSeen, openState, record, spentThisMonth } from './lib/estado.mjs';
 import { Budget, BudgetError } from './lib/gasto.mjs';
 import { git, github } from './lib/github.mjs';
@@ -58,6 +58,10 @@ class Stop extends Error {
     this.tipo = tipo;
   }
 }
+
+/** Which model each step of the run used, for the file that travels with the article. */
+export const modelosUsados = (config) =>
+  Object.fromEntries(MODEL_STEPS.filter((p) => p !== 'mantenimiento' && p !== 'distribucion').map((p) => [p, modeloDe(config, p)]));
 
 /** The Vigía's counters for today: breaking pieces planned and written. */
 export function vigiaHoy(state, now = new Date()) {
@@ -305,7 +309,7 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
     const graficoFile = s.body.includes(`[grafico:${s.slug}]`) ? grafico : null;
     const files = filesFor(s.slug, plan.edicion);
     const exp = () =>
-      expediente({ slug: s.slug, plan, ficha, verificacion, rondas, coste, modelo: config.modelo, ejecucion, notas: research.notas, now, grafico: graficoFile });
+      expediente({ slug: s.slug, plan, ficha, verificacion, rondas, coste, modelo: config.modelo, modelos: modelosUsados(config), ejecucion, notas: research.notas, now, grafico: graficoFile });
     const write = () =>
       writeArticleFiles({ slug: s.slug, markdown: toMarkdown(s.body, s.data), expedienteJson: exp(), edicion: plan.edicion, grafico: graficoFile });
     await write();

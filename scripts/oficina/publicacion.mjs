@@ -47,12 +47,13 @@ export function pullTitle({ titulo, bloqueado, urgente, edicion }) {
   return titulo;
 }
 
-export function expediente({ slug, plan, ficha, verificacion, rondas, coste, modelo, ejecucion, notas, now, grafico = null }) {
+export function expediente({ slug, plan, ficha, verificacion, rondas, coste, modelo, modelos = null, ejecucion, notas, now, grafico = null }) {
   return {
     version: 1,
     slug,
     creado: now.toISOString(),
     modelo,
+    ...(modelos ? { modelos } : {}),
     ejecucion,
     coste_usd: Math.round(coste * 100) / 100,
     plan: { ...plan, candidato: plan.candidato ?? null },
