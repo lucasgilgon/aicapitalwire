@@ -90,6 +90,16 @@ export function guardia(state, { pendientes = [], spent = 0, cap = 0, now = new 
     const blocked = (p.labels ?? []).some((l) => (l.name ?? l) === 'oficina:bloqueado');
     const dias = p.created_at ? Math.floor((now - new Date(p.created_at)) / 864e5) : 0;
     const espera = dias > 0 ? ` Lleva ${dias} ${dias === 1 ? 'día' : 'días'} esperando.` : '';
+    // A ready article GitHub would not let the office open as a PR: it waits as an issue (no `head`).
+    if (!p.head) {
+      out.push({
+        tipo: blocked ? 'bloqueada' : 'revisar',
+        que: `Abrir el PR de «${String(p.title ?? '').replace(/^Artículo listo: /, '').slice(0, 120)}» (#${p.number})`,
+        porque: `GitHub no deja a la oficina abrir pull requests: abre la incidencia y pulsa su enlace (un clic). Para que no vuelva a pasar: Settings → Actions → General → «Allow GitHub Actions to create and approve pull requests».${espera}`,
+        enlace: p.html_url,
+      });
+      continue;
+    }
     out.push({
       tipo: blocked ? 'bloqueada' : 'revisar',
       que: blocked ? `Mirar #${p.number}: llegó bloqueado` : `Revisar y fusionar o cerrar #${p.number}`,

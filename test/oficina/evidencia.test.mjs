@@ -412,3 +412,15 @@ test('the follow-up phase names the chosen story’s antecedents, not the whole 
   assert.deepEqual(antecedentesDeHistoria({ candidato: { titulo: 'Nuevo plan de vivienda asequible' } }, { articles }), [], 'nothing of ours: a new story');
   assert.deepEqual(antecedentesDeHistoria(null, { articles }), []);
 });
+
+test('a ready article GitHub left as an issue waits for Lucas like a PR, with the one-click way out', () => {
+  const issue = { number: 5, title: 'Artículo listo: Las pensiones suben un 3,5 %', html_url: 'https://github.com/o/r/issues/5', created_at: NOW.toISOString(), labels: [{ name: 'oficina' }] };
+  const pr = { number: 6, title: 'Otro artículo', html_url: 'https://github.com/o/r/pull/6', created_at: NOW.toISOString(), labels: [{ name: 'oficina' }], head: { ref: 'oficina/otro' } };
+  const g = guardia({ historias: [], eventos: [] }, { pendientes: [issue, pr], spent: 1, cap: 20, now: NOW });
+  assert.equal(g.length, 2);
+  assert.equal(g[0].tipo, 'revisar');
+  assert.match(g[0].que, /^Abrir el PR de «Las pensiones suben un 3,5 %» \(#5\)$/);
+  assert.match(g[0].porque, /Allow GitHub Actions to create and approve pull requests/);
+  assert.equal(g[0].enlace, issue.html_url);
+  assert.match(g[1].que, /Revisar y fusionar o cerrar #6/);
+});

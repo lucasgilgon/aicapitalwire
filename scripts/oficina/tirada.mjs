@@ -175,7 +175,8 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
     }
 
     if (gh) {
-      pendientes = await gh.openPullsWithLabel(LABEL);
+      // Open PRs, and ready articles GitHub left as an issue: both wait for Lucas.
+      pendientes = await gh.porRevisar(LABEL);
       // Breaking news does not wait for the queue; the Vigía's daily cap bounds it.
       if (!dry && !urgente && pendientes.length >= config.redaccion.max_prs_abiertos) {
         throw new Stop(
@@ -461,13 +462,23 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
     let rondas = 0;
     let sinPresupuesto = false;
     let aprobacion;
+    // What writing and checking cost, so the story's card adds up to the run's cost.
+    const usdFase = { redaccion: 0, verificacion: 0 };
+    const pagado = async (paso, fn) => {
+      const antes = budget.spentRun;
+      try {
+        return await fn();
+      } finally {
+        usdFase[paso] += budget.spentRun - antes;
+      }
+    };
     if (punto?.siguiente === 'seo') {
       ({ borrador, verificacion, rondas, aprobacion } = punto);
     } else {
       enCurso = 'redaccion';
-      ({ borrador } = await redactar(ctx));
+      ({ borrador } = await pagado('redaccion', () => redactar(ctx)));
       enCurso = 'verificacion';
-      verificacion = await verificar({ ...ctx, borrador, urls: research.urls, trackers });
+      verificacion = await pagado('verificacion', () => verificar({ ...ctx, borrador, urls: research.urls, trackers }));
       while (verificacion.graves.length && rondas < config.redaccion.rondas_de_correccion) {
         // A correction is a rewrite plus a second check. If the article's cap
         // cannot pay for both, it is not started: the draft reaches Lucas
@@ -480,16 +491,17 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
         rondas += 1;
         note(`Verificación: ${verificacion.graves.length} problemas graves; ronda de corrección ${rondas}.`);
         enCurso = 'redaccion';
-        ({ borrador } = await corregir({ ...ctx, borrador, problemas: verificacion.problemas }));
+        ({ borrador } = await pagado('redaccion', () => corregir({ ...ctx, borrador, problemas: verificacion.problemas })));
         enCurso = 'verificacion';
-        verificacion = await verificar({ ...ctx, borrador, urls: research.urls, trackers });
+        verificacion = await pagado('verificacion', () => verificar({ ...ctx, borrador, urls: research.urls, trackers }));
       }
       // Verification approves one exact text: any later change to what the reader reads voids it.
       aprobacion = aprobar({ borrador, verificacion, now });
-      fase(h, 'redaccion', { nota: `«${borrador.titulo}»${rondas ? `, ${rondas} ronda de corrección` : ''}.`, now });
+      fase(h, 'redaccion', { nota: `«${borrador.titulo}»${rondas ? `, ${rondas} ronda de corrección` : ''}.`, usd: usdFase.redaccion, now });
       fase(h, 'verificacion', {
         estado: aprobacion.aprobada ? 'ok' : 'bloqueado',
         nota: aprobacion.aprobada ? `Aprobada la versión ${aprobacion.huella}; ${verificacion.problemas.length} avisos.` : `${verificacion.graves.length} graves: ${verificacion.graves[0].regla}.`,
+        usd: usdFase.verificacion,
         now,
       });
       record(state, {
@@ -619,10 +631,12 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
       if (budget.canAfford('verificacion')) {
         enCurso = 'verificacion';
         note('El texto cambió después de verificarse: se verifica esta versión.');
-        verificacion = await verificar({ ...ctx, borrador: { ...borrador, titulo: final.titulo, descripcion: final.descripcion, cuerpo: final.cuerpo }, urls: research.urls, trackers });
+        verificacion = await pagado('verificacion', () =>
+          verificar({ ...ctx, borrador: { ...borrador, titulo: final.titulo, descripcion: final.descripcion, cuerpo: final.cuerpo }, urls: research.urls, trackers }),
+        );
         aprobacion = aprobar({ borrador: final, verificacion, now });
         puerta = puertaDePublicacion({ aprobacion, final, build });
-        fase(h, 'verificacion', { estado: aprobacion.aprobada ? 'ok' : 'bloqueado', nota: `Reverificada la versión ${aprobacion.huella}: ${puerta.motivo}`, now });
+        fase(h, 'verificacion', { estado: aprobacion.aprobada ? 'ok' : 'bloqueado', nota: `Reverificada la versión ${aprobacion.huella}: ${puerta.motivo}`, usd: usdFase.verificacion, now });
       }
     }
     const bloqueado = !puerta.listo;
@@ -730,7 +744,11 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
     if (plan.insignia && !opened.reutilizado) state.insignias = [...(state.insignias ?? []), now.toISOString()].slice(-8);
     const target = opened.pull ?? opened.issue;
     estadoHistoria(h, bloqueado ? 'bloqueada' : 'lista', {
-      siguiente: bloqueado ? 'Leer el motivo en el PR: arreglarlo a mano o cerrarlo' : 'Revisar y fusionar (publicar) o cerrar (descartar)',
+      siguiente: !opened.pull
+        ? `GitHub no dejó abrir el PR: ábrelo desde la incidencia #${target.number} (un clic) y revísalo`
+        : bloqueado
+          ? 'Leer el motivo en el PR: arreglarlo a mano o cerrarlo'
+          : 'Revisar y fusionar (publicar) o cerrar (descartar)',
       motivo: puerta.motivo,
       pr: target.number,
       url: target.html_url,
@@ -793,7 +811,7 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
     // Only a real run answers for the day: a dry run afterwards must not reopen it.
     if (!urgente && !dry) state.tirada_real = { t: now.toISOString(), resultado };
     if (dry) for (const e of state.eventos.slice(desde)) e.seco = true;
-    if (gh && pendientes !== null) pendientes = await gh.openPullsWithLabel(LABEL).catch(() => pendientes);
+    if (gh && pendientes !== null) pendientes = await gh.porRevisar(LABEL).catch(() => pendientes);
     // The Editor de guardia: what needs Lucas, and why.
     state.guardia = guardia(state, { pendientes, spent: spentThisMonth(state, new Date()), cap: config.gasto.tope_mensual_usd, now: new Date() });
     await store.save(renderDashboard(state, config, { pendientes, ejecucionUrl: ejecucion, now: new Date() }));

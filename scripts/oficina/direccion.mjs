@@ -166,7 +166,7 @@ export function renderDashboard(state, config, { pendientes = null, ejecucionUrl
       const days = Math.floor((now - new Date(p.created_at)) / 864e5);
       const icon = tags.includes(LABEL_BLOCKED) ? '⛔' : tags.includes(LABEL_URGENT) ? '🔴' : '📝';
       lines.push(
-        `- ${icon} [#${p.number} ${p.title.replace(/^⛔ \[bloqueado\] /, '')}](${p.html_url})${tags.includes(LABEL_ES) ? ' · 🇪🇸' : ''} · ${days === 0 ? 'hoy' : `hace ${days} d`}`,
+        `- ${icon} [#${p.number} ${p.title.replace(/^⛔ \[bloqueado\] /, '')}](${p.html_url})${tags.includes(LABEL_ES) ? ' · 🇪🇸' : ''} · ${days === 0 ? 'hoy' : `hace ${days} d`}${p.head ? '' : ' · GitHub no dejó abrir el PR: ábrelo desde la incidencia (un clic)'}`,
       );
     }
   }
@@ -322,7 +322,7 @@ async function main() {
         record(state, { dep: 'direccion', tipo: 'aviso', msg: `Search Console no responde: ${err.message}` });
       }
       if (gh) {
-        pendientes = await gh.openPullsWithLabel(LABEL);
+        pendientes = await gh.porRevisar(LABEL);
         const closed = await gh.recentClosedPulls(LABEL, 2);
         const streak = await cleanStreak(gh);
         const report = weeklyReport({ state, closed, pendientes, streak, config, now });

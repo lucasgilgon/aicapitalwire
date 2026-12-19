@@ -110,3 +110,37 @@ test('a scheduled backup hour runs only if the day has no finished real run', as
   const config = JSON.parse(await readFile(new URL('../../oficina/config.json', import.meta.url), 'utf8'));
   assert.deepEqual([...config.redaccion.dias].sort(), [0, 1, 2, 3, 4, 5, 6]);
 });
+
+test('the waiting list joins open PRs and ready articles left as issues', async () => {
+  const { github, TITULO_SIN_PR } = await import('../../scripts/oficina/lib/github.mjs');
+  const respuestas = {
+    pulls: [{ number: 6, title: 'PR', labels: [{ name: 'oficina' }], head: {} }, { number: 7, title: 'Otro', labels: [{ name: 'otra' }], head: {} }],
+    issues: [
+      { number: 5, title: `${TITULO_SIN_PR}Pensiones`, labels: [{ name: 'oficina' }] },
+      { number: 8, title: 'Enviar a redes: X', labels: [{ name: 'oficina' }] },
+      { number: 9, title: `${TITULO_SIN_PR}Ya es PR`, labels: [{ name: 'oficina' }], pull_request: {} },
+      // Lucas opened its PR (#6, «PR») from the link: the issue no longer waits.
+      { number: 4, title: `${TITULO_SIN_PR}PR`, labels: [{ name: 'oficina' }] },
+    ],
+  };
+  const fetchOriginal = globalThis.fetch;
+  const escrito = [];
+  globalThis.fetch = async (url, o = {}) => {
+    const u = String(url);
+    if (o.method && o.method !== 'GET') {
+      escrito.push(`${o.method} ${u.replace(/^.*\/repos\/o\/r/, '')}`);
+      return new Response('{}', { status: 200 });
+    }
+    const body = u.includes('/pulls?') ? respuestas.pulls : respuestas.issues;
+    return new Response(JSON.stringify(body), { status: 200 });
+  };
+  try {
+    const gh = github({ GITHUB_TOKEN: 'x', GITHUB_REPOSITORY: 'o/r' });
+    const n = (await gh.porRevisar('oficina')).map((x) => x.number);
+    assert.deepEqual(n, [6, 5]);
+    // The issue whose PR Lucas opened is closed with a note, so it does not come back after the merge.
+    assert.deepEqual(escrito, ['POST /issues/4/comments', 'PATCH /issues/4']);
+  } finally {
+    globalThis.fetch = fetchOriginal;
+  }
+});

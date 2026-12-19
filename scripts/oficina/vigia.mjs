@@ -126,7 +126,7 @@ export async function vigia({ seco = false, now = new Date() } = {}) {
     if (!story) rememberSeen(state, [], now);
   } finally {
     // The X cursor and its spend change every watch: they must be saved even when nothing fires.
-    const pendientes = gh ? await gh.openPullsWithLabel(LABEL).catch(() => null) : null;
+    const pendientes = gh ? await gh.porRevisar(LABEL).catch(() => null) : null;
     await store.save(renderDashboard(state, config, { pendientes, ejecucionUrl: runUrl(), now: new Date() }));
   }
 
