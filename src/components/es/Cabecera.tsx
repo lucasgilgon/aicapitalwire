@@ -1,28 +1,17 @@
 import Link from 'next/link';
 import { Isotype } from '@/components/Logo';
 import MarketTicker from '@/components/MarketTicker';
-import { getArticulos } from '@/lib/articles';
-import { edicion, fechaLarga, navEs } from '@/lib/es';
+import { edicion, navEs } from '@/lib/es';
 import { site } from '@/lib/site';
 
 /** The masthead of the Spanish edition: the same printed masthead, in Spanish, linking home to /es/. */
-export default async function Cabecera() {
-  const articulos = await getArticulos();
-  const ultima = articulos[0]?.pubDate;
-
+export default function Cabecera() {
   return (
     <header className="border-b-2 border-rule-strong bg-paper">
       <div className="mx-auto w-full max-w-6xl px-5">
         <div className="flex items-center justify-between gap-4 border-b border-rule py-2">
-          <p className="meta">
-            {ultima ? (
-              <>
-                Actualizado el <time dateTime={ultima}>{fechaLarga(ultima)}</time>
-              </>
-            ) : (
-              edicion.tagline
-            )}
-          </p>
+          {/* No site-wide "updated" date: each piece carries its own, and a masthead date borrowed from the newest one says nothing true about the rest. */}
+          <p className="meta">Edición en español</p>
           <p className="meta flex items-center gap-4">
             <Link href="/es/politica-editorial" className="hover:text-ink">
               Cómo trabajamos

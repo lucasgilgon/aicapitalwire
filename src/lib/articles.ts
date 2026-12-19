@@ -140,6 +140,13 @@ function deriveFormat(data: Record<string, unknown>): ArticleFormat {
   return data.type === 'evergreen' ? 'guide' : 'analysis';
 }
 
+/**
+ * Keeps a figure and its sign on one line. Spanish style puts a space before
+ * "%" and "€" ("3,5 %", "1.200 €"); a plain space lets a headline break
+ * there and leave the sign alone at the start of the next line.
+ */
+export const glueUnits = (text: string) => text.replace(/(\d)[ \u00a0]([%€])/g, '$1\u00a0$2');
+
 function parse(slug: string, raw: string): Article {
   const { data, content } = matter(raw);
   const words = content.replace(/<[^>]+>/g, ' ').match(/\S+/g)?.length ?? 0;
@@ -147,8 +154,8 @@ function parse(slug: string, raw: string): Article {
 
   return {
     slug,
-    title: data.title ?? slug,
-    description: data.description ?? '',
+    title: glueUnits(data.title ?? slug),
+    description: glueUnits(data.description ?? ''),
     pubDate: data.pubDate ?? new Date(0).toISOString(),
     updatedDate: data.updatedDate,
     category: data.category ?? 'finance-markets',
@@ -554,7 +561,7 @@ export function renderBody(body: string): string {
   issuedIds = new Map();
   const html = articleMarkdown.parse(body, { async: false }) as string;
   // A paragraph that held only a left-out image would leave an empty gap.
-  return wrapTables(checkInternalLinks(html.replace(/<p>\s*<\/p>\n?/g, '')));
+  return glueUnits(wrapTables(checkInternalLinks(html.replace(/<p>\s*<\/p>\n?/g, ''))));
 }
 
 /** Inline Markdown for the short strings in structured frontmatter fields. */
