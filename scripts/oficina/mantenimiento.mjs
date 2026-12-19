@@ -40,6 +40,7 @@ import { LABEL } from './publicacion.mjs';
 import { renderDashboard, runUrl, stepSummary } from './direccion.mjs';
 import { trackerFacts } from './investigacion.mjs';
 import { HOUSE_RULES } from './lib/formato.mjs';
+import { esProgramada, reciente, VENTANAS } from './lib/reloj.mjs';
 
 export const LABEL_MAINT = 'oficina:mantenimiento';
 export const LABEL_FUENTE = 'oficina:fuente-cambiada';
@@ -287,13 +288,18 @@ export async function fuentesCambiadas({ gh, state, now = new Date(), dry = fals
   return { ...r, abiertas, vencen };
 }
 
-export async function mantenimiento({ seco = false } = {}) {
+export async function mantenimiento({ seco = false, programada = false } = {}) {
   const config = await loadConfig();
   const gh = github();
   const dry = seco || !gh;
   const store = await openState(gh, { assignee: config.revisor });
   const { state } = store;
   const now = new Date();
+  // The other clock already ran this week's review: nothing to do, and nothing written to the board.
+  if (programada && reciente(state.mantenimiento?.t, VENTANAS.mantenimiento, now)) {
+    console.log(`Mantenimiento: nada, ya revisó a las ${state.mantenimiento.t.slice(11, 16)} UTC del ${state.mantenimiento.t.slice(0, 10)}.`);
+    return { ok: true };
+  }
   let pendientes = null;
   let ok = true;
 
@@ -371,6 +377,6 @@ export async function mantenimiento({ seco = false } = {}) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { values } = parseArgs({ options: { seco: { type: 'boolean', default: false } } });
-  const r = await mantenimiento({ seco: values.seco || process.env.OFICINA_SECO === 'true' });
+  const r = await mantenimiento({ seco: values.seco || process.env.OFICINA_SECO === 'true', programada: esProgramada() });
   if (!r.ok) process.exitCode = 1;
 }

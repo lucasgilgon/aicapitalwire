@@ -27,6 +27,7 @@ import { radar } from './radar.mjs';
 import { tirada, vigiaHoy } from './tirada.mjs';
 import { renderDashboard, runUrl } from './direccion.mjs';
 import { LABEL } from './publicacion.mjs';
+import { esProgramada, reciente, VENTANAS } from './lib/reloj.mjs';
 
 /** How long a timed item stays "just in", and how long the Vigía remembers what it has looked at. */
 const FRESH_HOURS = 4;
@@ -70,7 +71,7 @@ export function rememberSeen(state, claves, now = new Date()) {
   state.vigia.vistos = Object.fromEntries([...kept, ...claves.map((k) => [k, now.toISOString()])]);
 }
 
-export async function vigia({ seco = false, now = new Date() } = {}) {
+export async function vigia({ seco = false, now = new Date(), programada = false } = {}) {
   const config = await loadConfig();
   const u = config.ultima_hora;
   const hour = madridHour(now);
@@ -90,6 +91,12 @@ export async function vigia({ seco = false, now = new Date() } = {}) {
   const dry = seco || !gh;
   const store = await openState(gh, { assignee: config.revisor });
   const { state } = store;
+  // The other clock already looked this hour: nothing to do, and nothing written to the board.
+  if (programada && reciente(state.vigia?.ultima?.t, VENTANAS.vigia, now)) {
+    const msg = `ya miró a las ${state.vigia.ultima.t.slice(11, 16)} UTC`;
+    console.log(`Vigía: nada, ${msg}.`);
+    return { ok: true, stop: msg };
+  }
   const hoy = vigiaHoy(state, now);
   let story = null;
   let note = '';
@@ -140,6 +147,6 @@ export async function vigia({ seco = false, now = new Date() } = {}) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { values } = parseArgs({ options: { seco: { type: 'boolean', default: false } } });
-  const result = await vigia({ seco: values.seco || process.env.OFICINA_SECO === 'true' });
+  const result = await vigia({ seco: values.seco || process.env.OFICINA_SECO === 'true', programada: esProgramada() });
   if (!result.ok) process.exitCode = 1;
 }

@@ -4,8 +4,15 @@ name: Oficina · Dirección
 # coste, racha para la autopublicación y, si está conectado, Search Console).
 on:
   schedule:
+    # Lunes 08:23 UTC. El reloj principal es el Worker acw-reloj (reloj/);
+    # este queda de respaldo: si el informe ya salió, no hace nada.
     - cron: '23 8 * * 1'
   workflow_dispatch:
+    inputs:
+      programada:
+        description: 'Lanzada por el reloj (no la marques a mano): si el trabajo ya está hecho, no hace nada.'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -37,3 +44,4 @@ jobs:
           # Opcionales: sin ellos el informe no trae datos de búsqueda.
           GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
           GSC_SITE: ${{ vars.GSC_SITE }}
+          OFICINA_PROGRAMADA: ${{ (github.event_name == 'schedule' || inputs.programada) && 'true' || 'false' }}

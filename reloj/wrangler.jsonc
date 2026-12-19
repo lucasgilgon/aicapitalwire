@@ -1,0 +1,15 @@
+// El reloj de la oficina: lanza las órdenes de GitHub Actions a su hora.
+// Qué hace y cómo se pone la clave: OFICINA.md («El reloj»).
+// Desplegar (desde esta carpeta): npx wrangler deploy
+{
+  "name": "acw-reloj",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "triggers": {
+    // Debe coincidir con CRON de worker.mjs (lo vigila test/oficina/reloj.test.mjs).
+    "crons": ["13,17,23,30,41,47 * * * *"]
+  },
+  "observability": { "enabled": true }
+  // Secreto (nunca aquí): GH_TOKEN, con «npx wrangler secret put GH_TOKEN» o en el panel de Cloudflare.
+}

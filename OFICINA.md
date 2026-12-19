@@ -26,7 +26,7 @@ Escribe en **dos ediciones**: la **inglesa**, que es la principal (aicapitalwire
 
 ## Un día de trabajo
 
-La tirada (`scripts/oficina/tirada.mjs`, todos los días a las 06:17 UTC, sábado y domingo incluidos; `redaccion.dias` dice cuáles escribe). GitHub a veces se salta una tarea programada, así que hay dos horas de reserva (09:47 y 14:13 UTC): si la tirada del día ya se hizo no hacen nada; si falló o no llegó a lanzarse, la hacen. Nunca salen dos tiradas el mismo día:
+La tirada (`scripts/oficina/tirada.mjs`, todos los días a las 06:17 UTC, sábado y domingo incluidos; `redaccion.dias` dice cuáles escribe). La lanza el reloj de Cloudflare (abajo, «El reloj»), con GitHub de respaldo. Hay dos horas de reserva (09:47 y 14:13 UTC): si la tirada del día ya se hizo no hacen nada; si falló o no llegó a lanzarse, la hacen. Nunca salen dos tiradas el mismo día:
 
 | Departamento | Qué hace | ¿Usa Claude? |
 | --- | --- | --- |
@@ -184,16 +184,32 @@ La fuente **Defensa** (contratos del Pentágono) está apagada: war.gov bloquea 
 
 | Workflow | Cuándo |
 | --- | --- |
-| Oficina · Redacción | Todos los días 06:17 UTC (los de `redaccion.dias`), con reserva a las 09:47 y 14:13 UTC si esa no llegó a hacerse; o a mano (en seco, tema, forzar). |
-| Oficina · Vigía | Cada hora, al minuto 41, de 05 a 22 UTC (el horario fino lo pone la config), o a mano (en seco). |
+| Workflow | Cuándo (UTC) |
+| --- | --- |
+| Oficina · Redacción | Todos los días 06:17 (los de `redaccion.dias`), con reserva a las 09:47 y 14:13 si esa no llegó a hacerse; o a mano (en seco, tema, forzar). |
+| Oficina · Vigía | Cada hora, al minuto 41, de 05 a 22 (el horario fino lo pone la config), o a mano (en seco). |
 | Oficina · Distribución | Al llegar artículos a `main`; y al poner tú la etiqueta `oficina:enviar` en un issue «Para redes». |
-| Oficina · Mantenimiento | Domingos 07:41 UTC, o a mano. |
-| Oficina · Dirección | Lunes 08:23 UTC, o a mano. |
+| Oficina · Mantenimiento | Domingos 07:23 (respaldo de GitHub a las 07:41), o a mano. |
+| Oficina · Dirección | Lunes 08:23, o a mano. |
+| Update trackers | De lunes a viernes, 23:30. |
 | Oficina · Pruebas | Al cambiar el código de la oficina. Gratis. |
 
 Comparten grupo de concurrencia `oficina`: nunca escriben el tablero a la vez.
 
-**Minutos de Actions:** el repo es privado, así que los minutos cuentan. El Vigía son unas 18 ejecuciones al día de un minuto o dos (instalar y mirar), unos **700–900 minutos al mes**; la tirada diaria y los demás, unos 300 más. El plan gratuito de GitHub trae 2.000 al mes para repos privados. Si se queda corto, sube el minuto de inicio del cron del Vigía a cada dos horas (`41 5-22/2 * * *`) o reduce `ultima_hora.desde`/`hasta`.
+### El reloj
+
+GitHub se salta muchas tareas programadas, o las lanza con horas de retraso, cuando va cargado: un sábado de prueba lanzó 2 de las 18 horas del Vigía y ninguna tirada. Por eso las horas de arriba las da un **Worker de Cloudflare**, `acw-reloj` (`reloj/worker.mjs`, la agenda en `AGENDA`), cuyos cron sí son puntuales: a cada hora le pide a GitHub que lance la orden, como si la lanzaras tú a mano pero sin el modo en seco. Las horas de GitHub siguen en los workflows como **respaldo** (la del Vigía, solo cada tres horas). Una orden lanzada por cualquiera de los dos relojes (`programada`) mira antes si ya está hecha: la tirada, si hoy ya salió; el Vigía, si miró hace menos de 40 minutos; Mantenimiento y Dirección, si trabajaron en las últimas 20 horas. Si lo está, no hace nada y no toca el tablero, así que dos relojes nunca gastan dos veces.
+
+El Worker necesita **una clave de GitHub** (una vez al año):
+
+1. GitHub → foto de perfil → **Settings** → **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
+2. Nombre `acw-reloj`; caducidad, la más larga que deje. **Repository access** → *Only select repositories* → `aicapitalwire`. **Permissions** → **Actions: Read and write** (nada más). Genera y copia la clave.
+3. Cloudflare → **Workers y Pages** → `acw-reloj` → **Ajustes** → **Variables y secretos** → **Añadir** → tipo **Secreto**, nombre `GH_TOKEN`, pega la clave → **Desplegar**. No la pegues en ningún otro sitio.
+4. Abre `https://acw-reloj.lucasgilgon.workers.dev/comprobar`: debe decir «La clave funciona» y cuándo caduca. La página principal (`/`) dice si la clave está puesta y las próximas órdenes; nunca enseña la clave.
+
+Las órdenes que lanza el reloj aparecen en Actions como lanzadas a mano por ti («workflow_dispatch»). Si una no sale, el registro del Worker (Cloudflare → `acw-reloj` → Registros) dice por qué: «falta GH_TOKEN», «GitHub 401» (clave caducada: haz otra) o «GitHub 422» (un workflow cambió sus opciones; lo vigila `test/oficina/reloj.test.mjs`). Para cambiar la agenda, edita `AGENDA` y despliega desde `reloj/` con `npx wrangler deploy` (si cambian los minutos, también `wrangler.jsonc`).
+
+**Minutos de Actions:** el repo es privado, así que los minutos cuentan. El Vigía son 18 ejecuciones al día de un minuto o dos (instalar y mirar), unos **800–1.000 minutos al mes**; sus respaldos de GitHub, que casi siempre no hacen nada, un minuto cada uno; la tirada diaria (unos 10 minutos), sus reservas y los demás, unos 400 más. El plan gratuito de GitHub trae 2.000 al mes para repos privados. Si se queda corto, quita horas al Vigía en `AGENDA` (por ejemplo, de dos en dos) o reduce `ultima_hora.desde`/`hasta`.
 
 ## Coste
 
@@ -248,6 +264,7 @@ npm run oficina:radar
 
 - `scripts/oficina/tirada.mjs` — la tirada diaria (y la de última hora, que la llama el Vigía).
 - `scripts/oficina/vigia.mjs` — el Vigía de última hora.
+- `reloj/worker.mjs` — el reloj (Worker de Cloudflare `acw-reloj`) y su agenda; `scripts/oficina/lib/reloj.mjs`, lo que mira cada orden programada para no repetir trabajo.
 - `scripts/oficina/{radar,planificacion,investigacion,redaccion,verificacion,seo,publicacion}.mjs` — los departamentos de la tirada.
 - `scripts/oficina/{mantenimiento,distribucion,direccion}.mjs` — los semanales y el de después de publicar.
 - `scripts/oficina/lib/` — config, memoria (`estado`), gasto, cliente de Claude (`llm`), GitHub, fuentes, radar social (`social`), criba, cifras (en inglés y en español), verificación, formato de la casa (con sus reglas en español).

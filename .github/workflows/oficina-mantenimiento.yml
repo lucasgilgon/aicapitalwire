@@ -5,7 +5,8 @@ name: Oficina · Mantenimiento
 # ya no existen (los lista en el tablero).
 on:
   schedule:
-    # Domingo 07:41 UTC: lejos de la tirada diaria y de Dirección.
+    # Domingo 07:41 UTC: lejos de la tirada diaria y de Dirección. El reloj
+    # principal es el Worker acw-reloj (reloj/); este queda de respaldo.
     - cron: '41 7 * * 0'
   workflow_dispatch:
     inputs:
@@ -13,6 +14,10 @@ on:
         description: 'En seco: no abre PR'
         type: boolean
         default: true
+      programada:
+        description: 'Lanzada por el reloj (no la marques a mano): si el trabajo ya está hecho, no hace nada.'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -43,6 +48,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OFICINA_SECO: ${{ github.event_name == 'workflow_dispatch' && inputs.seco && 'true' || 'false' }}
+          OFICINA_PROGRAMADA: ${{ (github.event_name == 'schedule' || inputs.programada) && 'true' || 'false' }}
 
       - name: Resultado en seco
         if: always() && hashFiles('oficina-salida/**') != ''

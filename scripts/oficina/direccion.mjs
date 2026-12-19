@@ -29,6 +29,7 @@ import { LABEL, LABEL_AUTO, LABEL_BLOCKED, LABEL_ES, LABEL_URGENT, cleanStreak }
 import { xAllowance } from './lib/social.mjs';
 import { estadoRedes } from './lib/redes.mjs';
 import { claveArticulo, deUrl, googleToken, gscQuery, lectoresLine, ventana } from './lib/lectores.mjs';
+import { esProgramada, reciente, VENTANAS } from './lib/reloj.mjs';
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const MONTHS_LONG = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -319,6 +320,11 @@ async function main() {
   const now = new Date();
   let pendientes = null;
   let exitCode = 0;
+  // The other clock already wrote this week's report: nothing to do, and nothing written to the board.
+  if (esProgramada() && reciente(state.direccion?.informe, VENTANAS.direccion, now)) {
+    console.log(`Dirección: nada, el informe de la semana ya salió a las ${state.direccion.informe.slice(11, 16)} UTC.`);
+    return;
+  }
 
   try {
     if (!isOn(config, 'direccion')) {
@@ -338,6 +344,7 @@ async function main() {
         const report = weeklyReport({ state, closed, pendientes, streak, config, now });
         await store.save(renderDashboard(state, config, { pendientes, ejecucionUrl: runUrl(), now }));
         await gh.comment(store.issue.number, report);
+        state.direccion = { ...(state.direccion ?? {}), informe: now.toISOString() };
         await stepSummary(report);
         record(state, { dep: 'direccion', tipo: 'ok', msg: 'Informe semanal publicado en el tablero.' });
       } else {

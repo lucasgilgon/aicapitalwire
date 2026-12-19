@@ -106,7 +106,7 @@ test('a scheduled backup hour runs only if the day has no finished real run', as
   const yml = await readFile(new URL('../../.github/workflows/oficina-redaccion.yml', import.meta.url), 'utf8');
   const crons = [...yml.matchAll(/cron: '([^']+)'/g)].map((m) => m[1]);
   assert.ok(crons.length >= 3 && crons.every((c) => c.endsWith('* * *')), crons.join(' | '));
-  assert.match(yml, /OFICINA_PROGRAMADA: \$\{\{ github\.event_name == 'schedule' && 'true' \|\| 'false' \}\}/);
+  assert.match(yml, /OFICINA_PROGRAMADA: \$\{\{ \(github\.event_name == 'schedule' \|\| inputs\.programada\) && 'true' \|\| 'false' \}\}/);
   const config = JSON.parse(await readFile(new URL('../../oficina/config.json', import.meta.url), 'utf8'));
   assert.deepEqual([...config.redaccion.dias].sort(), [0, 1, 2, 3, 4, 5, 6]);
 });

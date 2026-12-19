@@ -10,6 +10,8 @@ on:
     # de que los trackers se actualicen (23:30)
     # y de que el Federal Register publique, antes de que abra Europa.
     - cron: '17 6 * * *'
+    # El reloj principal es el Worker acw-reloj de Cloudflare (reloj/), que
+    # lanza esta orden a las mismas horas; estas de GitHub quedan de respaldo.
     # Horas de reserva: GitHub a veces se salta una tarea programada. Si la
     # tirada del día ya se hizo, estas no hacen nada; si falló o no llegó a
     # lanzarse, la hacen (y retoman lo pagado si quedó un punto de recuperación).
@@ -27,6 +29,10 @@ on:
         default: ''
       forzar:
         description: 'Trabajar aunque hoy no sea día de redacción'
+        type: boolean
+        default: false
+      programada:
+        description: 'Lanzada por el reloj (no la marques a mano): si el trabajo ya está hecho, no hace nada.'
         type: boolean
         default: false
 
@@ -67,7 +73,7 @@ jobs:
           OFICINA_SECO: ${{ github.event_name == 'workflow_dispatch' && inputs.seco && 'true' || 'false' }}
           OFICINA_TEMA: ${{ inputs.tema }}
           # Programada: una sola tirada al día aunque salten varias horas.
-          OFICINA_PROGRAMADA: ${{ github.event_name == 'schedule' && 'true' || 'false' }}
+          OFICINA_PROGRAMADA: ${{ (github.event_name == 'schedule' || inputs.programada) && 'true' || 'false' }}
           NEXT_TELEMETRY_DISABLED: 1
 
       - name: Resultado en seco

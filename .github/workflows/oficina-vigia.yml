@@ -8,15 +8,22 @@ name: Oficina · Vigía
 # Mirar no cuesta nada; escribir cuenta dentro del tope de gasto del mes.
 on:
   schedule:
-    # Al minuto 41 de cada hora de 05 a 22 UTC (de 06 a 23 en Madrid en
-    # invierno, de 07 a 00 en verano). El horario fino lo decide la config.
-    - cron: '41 5-22 * * *'
+    # El reloj principal es el Worker acw-reloj de Cloudflare (reloj/): lanza
+    # al vigía al minuto 41 de cada hora de 05 a 22 UTC (de 06 a 23 en Madrid
+    # en invierno). GitHub se salta muchas de sus horas, así que aquí solo
+    # queda un respaldo cada tres horas; si el reloj ya miró, no hace nada.
+    # El horario fino lo decide la config.
+    - cron: '41 6-21/3 * * *'
   workflow_dispatch:
     inputs:
       seco:
         description: 'En seco: si algo salta, escribe la pieza pero no abre PR. Gasta igual.'
         type: boolean
         default: true
+      programada:
+        description: 'Lanzada por el reloj (no la marques a mano): si el trabajo ya está hecho, no hace nada.'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -48,6 +55,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
           OFICINA_SECO: ${{ github.event_name == 'workflow_dispatch' && inputs.seco && 'true' || 'false' }}
+          OFICINA_PROGRAMADA: ${{ (github.event_name == 'schedule' || inputs.programada) && 'true' || 'false' }}
           NEXT_TELEMETRY_DISABLED: 1
 
       - name: Resultado en seco
