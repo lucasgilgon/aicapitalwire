@@ -42,11 +42,32 @@ export function decodeState(body) {
   return { ...emptyState(), ...state };
 }
 
-/** Keeps the log and the seen-list bounded so the issue body never hits GitHub's limit. */
-export function trim(state) {
+/**
+ * The most the encoded memory may take in the issue body. GitHub refuses a
+ * body over 65,536 characters, and the board drawn above the memory needs
+ * its share.
+ */
+export const MAX_STATE_CHARS = 48000;
+
+/**
+ * Keeps the log and the seen-list bounded so the issue body never hits
+ * GitHub's limit: first by count, then by size, dropping the oldest entries
+ * of whichever of the two takes more room.
+ */
+export function trim(state, maxChars = MAX_STATE_CHARS) {
   state.eventos = state.eventos.slice(-MAX_EVENTS);
-  const seen = Object.entries(state.vistos).sort((a, b) => a[1].localeCompare(b[1]));
-  state.vistos = Object.fromEntries(seen.slice(-MAX_SEEN));
+  let seen = Object.entries(state.vistos).sort((a, b) => a[1].localeCompare(b[1])).slice(-MAX_SEEN);
+  state.vistos = Object.fromEntries(seen);
+  while (encodeState(state).length > maxChars && (state.eventos.length > 10 || seen.length > 50)) {
+    const eventsBytes = JSON.stringify(state.eventos).length;
+    const seenBytes = JSON.stringify(state.vistos).length;
+    if ((eventsBytes >= seenBytes && state.eventos.length > 10) || seen.length <= 50) {
+      state.eventos = state.eventos.slice(Math.ceil(state.eventos.length / 10));
+    } else {
+      seen = seen.slice(Math.ceil(seen.length / 10));
+      state.vistos = Object.fromEntries(seen);
+    }
+  }
   return state;
 }
 

@@ -29,10 +29,24 @@ test('state is bounded', () => {
   const s = emptyState();
   for (let i = 0; i < 400; i++) s.eventos.push({ t: String(i), msg: 'x' });
   for (let i = 0; i < 1200; i++) s.vistos[`k${i}`] = new Date(2026, 0, 1, 0, 0, i).toISOString();
-  trim(s);
+  trim(s, Infinity);
   assert.equal(s.eventos.length, 250);
   assert.equal(Object.keys(s.vistos).length, 900);
   assert.ok(s.vistos.k1199 && !s.vistos.k0);
+});
+
+test('state fits in the issue body however long the log grows', () => {
+  const s = emptyState();
+  const msg = 'Vigía: nada por encima del umbral; lo más alto, un real decreto de subvenciones a la vivienda en alquiler. '.repeat(2);
+  for (let i = 0; i < 250; i++) s.eventos.push({ t: new Date(Date.UTC(2026, 11, 1, 0, i)).toISOString(), dep: 'vigia', tipo: 'nada', msg });
+  for (let i = 0; i < 900; i++) s.vistos[`boe:BOE-A-2026-${String(i).padStart(5, '0')}`] = new Date(Date.UTC(2026, 0, 1, 0, 0, i)).toISOString();
+  assert.ok(encodeState(s).length > 65536);
+  trim(s);
+  assert.ok(encodeState(s).length <= 48000);
+  // The newest of each survive.
+  assert.equal(s.eventos.at(-1).t, new Date(Date.UTC(2026, 11, 1, 0, 249)).toISOString());
+  assert.ok(s.vistos['boe:BOE-A-2026-00899']);
+  assert.ok(s.eventos.length >= 10 && Object.keys(s.vistos).length >= 50);
 });
 
 test('cost: tokens, cache and searches; the dearer of requested and served', () => {

@@ -56,6 +56,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
+          # Search Console (opcional): qué se lee, para que Planificación lo tenga en cuenta.
+          GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
+          GSC_SITE: ${{ vars.GSC_SITE }}
           OFICINA_SECO: ${{ github.event_name == 'workflow_dispatch' && inputs.seco && 'true' || 'false' }}
           OFICINA_TEMA: ${{ inputs.tema }}
           NEXT_TELEMETRY_DISABLED: 1

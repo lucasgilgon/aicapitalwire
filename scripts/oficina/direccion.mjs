@@ -15,16 +15,16 @@
  *   node scripts/oficina/direccion.mjs           weekly report
  */
 
-import { createSign } from 'node:crypto';
 import { appendFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { DEPARTMENT_NAMES, DEPARTMENTS, isOn, loadConfig } from './lib/config.mjs';
 import { openState, record, spentThisMonth } from './lib/estado.mjs';
 import { github } from './lib/github.mjs';
-import { loadArticles, SITE_URL } from './lib/contenido.mjs';
+import { loadAllArticles, SITE_URL } from './lib/contenido.mjs';
 import { LABEL, LABEL_AUTO, LABEL_BLOCKED, LABEL_ES, LABEL_URGENT, cleanStreak } from './publicacion.mjs';
 import { xAllowance } from './lib/social.mjs';
 import { estadoRedes } from './lib/redes.mjs';
+import { claveArticulo, deUrl, googleToken, gscQuery, lectoresLine, ventana } from './lib/lectores.mjs';
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const MONTHS_LONG = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -113,6 +113,7 @@ export function renderDashboard(state, config, { pendientes = null, ejecucionUrl
     ...xSpendLine(state, config, now),
     ...vigiaLine(state, config),
     ...redesLine(state, config),
+    ...lectoresLine(state),
     '## Departamentos',
     '',
     '| Departamento | Modo | Último trabajo |',
@@ -203,74 +204,31 @@ export const runUrl = () =>
 
 // --- Search Console (optional) ---------------------------------------------
 
-const b64url = (buf) => Buffer.from(buf).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
-
-/** OAuth token for a service account, read-only Search Console scope. */
-export async function googleToken(serviceAccountJson) {
-  const sa = JSON.parse(serviceAccountJson);
-  const now = Math.floor(Date.now() / 1000);
-  const header = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
-  const claims = b64url(
-    JSON.stringify({
-      iss: sa.client_email,
-      scope: 'https://www.googleapis.com/auth/webmasters.readonly',
-      aud: 'https://oauth2.googleapis.com/token',
-      iat: now,
-      exp: now + 3600,
-    }),
-  );
-  const signature = b64url(createSign('RSA-SHA256').update(`${header}.${claims}`).sign(sa.private_key));
-  const res = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-      assertion: `${header}.${claims}.${signature}`,
-    }),
-  });
-  if (!res.ok) throw new Error(`Google OAuth ${res.status}`);
-  return (await res.json()).access_token;
-}
-
-export async function searchMetrics({ articles, env = process.env, now = new Date() }) {
+export async function searchMetrics({ articles, env = process.env, now = new Date(), fetchFn = fetch }) {
   if (!env.GSC_SERVICE_ACCOUNT_JSON || !env.GSC_SITE) return null;
-  const token = await googleToken(env.GSC_SERVICE_ACCOUNT_JSON);
-  const end = new Date(now.getTime() - 3 * 864e5); // Search Console lags two to three days
-  const start = new Date(end.getTime() - 27 * 864e5);
-  const res = await fetch(
-    `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(env.GSC_SITE)}/searchAnalytics/query`,
-    {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        startDate: start.toISOString().slice(0, 10),
-        endDate: end.toISOString().slice(0, 10),
-        dimensions: ['page'],
-        rowLimit: 1000,
-      }),
-    },
-  );
-  if (!res.ok) throw new Error(`Search Console ${res.status}`);
-  const rows = (await res.json()).rows ?? [];
+  const token = await googleToken(env.GSC_SERVICE_ACCOUNT_JSON, fetchFn);
+  const win = ventana(now);
+  const rows = await gscQuery({ token, site: env.GSC_SITE, fetchFn, body: { ...win, dimensions: ['page'], rowLimit: 1000 } });
   const bySlug = new Map();
   for (const r of rows) {
-    const slug = new URL(r.keys[0]).pathname.replace(/^\/|\/$/g, '');
-    const e = bySlug.get(slug) ?? { clics: 0, impresiones: 0 };
+    const { slug, edicion } = deUrl(r.keys[0]);
+    const key = claveArticulo(slug, edicion);
+    const e = bySlug.get(key) ?? { clics: 0, impresiones: 0 };
     e.clics += r.clicks;
     e.impresiones += r.impressions;
-    bySlug.set(slug, e);
+    bySlug.set(key, e);
   }
   const sum = (list) =>
     list.reduce(
       (acc, a) => {
-        const e = bySlug.get(a.slug);
+        const e = bySlug.get(claveArticulo(a.slug, a.edicion));
         return { n: acc.n + 1, clics: acc.clics + (e?.clics ?? 0), impresiones: acc.impresiones + (e?.impresiones ?? 0) };
       },
       { n: 0, clics: 0, impresiones: 0 },
     );
   const live = articles.filter((a) => !a.draft);
   return {
-    hasta: end.toISOString().slice(0, 10),
+    hasta: win.endDate,
     oficina: sum(live.filter((a) => a.oficina)),
     resto: sum(live.filter((a) => !a.oficina)),
   };
@@ -321,7 +279,7 @@ async function main() {
     if (!isOn(config, 'direccion')) {
       record(state, { dep: 'direccion', tipo: 'parado', msg: config.pausa ? 'Oficina en pausa.' : 'Dirección apagada.' });
     } else {
-      const articles = await loadArticles();
+      const articles = await loadAllArticles();
       try {
         const metrics = await searchMetrics({ articles, now });
         if (metrics) state.metricas = metrics;

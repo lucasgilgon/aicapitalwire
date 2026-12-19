@@ -10,6 +10,7 @@
 
 import { CATEGORIES, EDICIONES, SECCION_EQUIVALENTE, SECCIONES, categoriasDe } from './lib/contenido.mjs';
 import { arr, ask, obj, oneOf, str } from './lib/llm.mjs';
+import { lectoresParaPlan } from './lib/lectores.mjs';
 import { SERIES_IDS, catalogoParaPlan } from './lib/series.mjs';
 
 const EDITIONS = `
@@ -109,7 +110,7 @@ export function editionMix(articles, now = new Date()) {
   return { en: recent.filter((a) => a.edicion !== 'es').length, es: recent.filter((a) => a.edicion === 'es').length };
 }
 
-export async function planificar({ config, budget, candidatos, articles, trackers, pendientes, recientes, tema, today, urgente = false, now = new Date() }) {
+export async function planificar({ config, budget, candidatos, articles, trackers, pendientes, recientes, tema, today, urgente = false, now = new Date(), lectores = null }) {
   const trackerSlugs = trackers.map((t) => t.slug);
   const coverage = articles
     .filter((a) => !a.draft)
@@ -133,6 +134,8 @@ export async function planificar({ config, budget, candidatos, articles, tracker
       : '',
     `${urgente ? 'The flagged story, and the candidates that tell the same story' : 'Candidates from the Radar, best scored first'} (JSON, one per line):\n${candidatos.map((c) => JSON.stringify(forPrompt(c))).join('\n')}`,
     `Our trackers: ${trackers.map((t) => `${t.slug} (${t.title}, ${t.category})`).join('; ')}`,
+    // Breaking news is chosen for being new, not for search demand.
+    urgente ? '' : lectoresParaPlan(lectores),
     `Official data series we can chart (grafico):\n${catalogoParaPlan(spanishOn ? 'es' : 'en')}`,
     `Already waiting for review — do not duplicate:\n${pendientes.length ? pendientes.map((t) => `- ${t}`).join('\n') : '(nothing)'}`,
     `Recent office work:\n${recientes.length ? recientes.map((r) => `- ${r}`).join('\n') : '(none yet)'}`,

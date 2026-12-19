@@ -74,6 +74,22 @@ Un **post es una alarma, nunca una fuente**. Dice que algo puede estar pasando; 
 - **Bluesky** (gratis, sin clave): las cuentas de `radar.bluesky.cuentas`. Para la política española, agencias y fuentes neutras (EFE, Europa Press, La Moncloa, Newtral, Maldita), no medios de una línea editorial marcada; para internacional y economía, Reuters, AP y Bloomberg; para IA, The Verge, TechCrunch y Andrej Karpathy. De cada cuenta, los tres posts más compartidos de la ventana.
 - **X** (de pago, aparte de Claude, con su clave `X_BEARER_TOKEN`): las cuentas de `radar.x.cuentas`, de la más importante a la menos: La Moncloa, los líderes de PSOE, PP, Vox y Sumar, y OpenAI, Anthropic y Google DeepMind. Lee solo los posts nuevos desde la última vez (sin reposts ni respuestas), cobra a `usd_por_post` cada uno y se para al llegar a lo que le toca ese día. Si una cuenta no existe, lo apunta y no la vuelve a pedir. Las cuentas se cambian en la config; antes de añadir la de un partido, añade también las de los demás.
 
+## Lo que se lee: Search Console (opcional)
+
+Con Search Console conectado, la oficina mira **una vez al día**, antes de planificar, qué artículos traen clics de Google y en qué búsquedas aparecemos (últimos 28 días). Planificación recibe un resumen corto: lo más leído de las dos ediciones y las búsquedas en las que salimos entre el puesto 5 y el 20, donde una pieza mejor o más reciente puede ganar. Es una señal de demanda, no una orden: una historia más floja no gana por una palabra clave. La última hora no lo mira. El tablero enseña la línea «Lectores (Google)». No gasta nada de Claude.
+
+Para conectarlo (una vez, unos 10 minutos):
+
+1. En [console.cloud.google.com](https://console.cloud.google.com), crea un proyecto (o usa uno tuyo) y activa la **Google Search Console API** (APIs y servicios → Biblioteca).
+2. IAM y administración → **Cuentas de servicio** → Crear. No necesita roles. Dentro de la cuenta: Claves → Añadir clave → **JSON**. Se descarga un fichero.
+3. En [Search Console](https://search.google.com/search-console) → Configuración → **Usuarios y permisos** → Añadir usuario: el correo de la cuenta de servicio (acaba en `iam.gserviceaccount.com`), permiso **Restringido** (solo lectura).
+4. En GitHub → Settings → Secrets and variables → Actions:
+   - pestaña **Secrets** → New secret `GSC_SERVICE_ACCOUNT_JSON`, con el contenido entero del fichero JSON;
+   - pestaña **Variables** → New variable `GSC_SITE` = `sc-domain:aicapitalwire.com` (la propiedad de dominio, que ya existe en tu Search Console).
+5. Ya está: la siguiente tirada lo lee. El informe de los lunes también lo usa.
+
+De paso, en Search Console → Sitemaps, añade `news-sitemap.xml` (los artículos de las últimas 48 horas, para Google News) además de `sitemap.xml`.
+
 ## Después de fusionar: Distribución
 
 Al llegar un artículo a `main` («Oficina · Distribución»):
@@ -91,7 +107,7 @@ Al llegar un artículo a `main` («Oficina · Distribución»):
 
 El **tablero** es un issue fijado con la etiqueta `oficina-estado`. Lo reescribe cada ejecución: modo de cada departamento (🟢 trabaja solo, 🟠 te necesita/parado, ⚪ apagado, ⏸️ pausa), gasto del mes contra el tope, PR esperando, salud de cada fuente, mantenimiento y los últimos movimientos. Debajo, en un comentario HTML, va la memoria de la oficina (lo gastado y lo ya visto). **No lo edites**: si se rompe ese bloque, la oficina se para en vez de olvidar lo que lleva gastado.
 
-Los lunes, «Oficina · Dirección» deja en el tablero el **informe semanal**: publicados, descartados, bloqueados, coste y la racha para la autopublicación. Con Search Console conectado añade clics e impresiones de los artículos de la oficina frente al resto (opcional: secreto `GSC_SERVICE_ACCOUNT_JSON` con la clave de una cuenta de servicio añadida como usuario en Search Console, y variable `GSC_SITE`, por ejemplo `sc-domain:aicapitalwire.com`).
+Los lunes, «Oficina · Dirección» deja en el tablero el **informe semanal**: publicados, descartados, bloqueados, coste y la racha para la autopublicación. Con Search Console conectado (arriba, «Lo que se lee») añade clics e impresiones de los artículos de la oficina, de las dos ediciones, frente al resto.
 
 ## Autopublicación de notas de datos (nace apagada)
 
@@ -199,6 +215,7 @@ npm run oficina:radar
 - `scripts/oficina/{radar,planificacion,investigacion,redaccion,verificacion,seo,publicacion}.mjs` — los departamentos de la tirada.
 - `scripts/oficina/{mantenimiento,distribucion,direccion}.mjs` — los semanales y el de después de publicar.
 - `scripts/oficina/lib/` — config, memoria (`estado`), gasto, cliente de Claude (`llm`), GitHub, fuentes, radar social (`social`), criba, cifras (en inglés y en español), verificación, formato de la casa (con sus reglas en español).
+- `scripts/oficina/lib/lectores.mjs` — Search Console: el resumen de lo que se lee para Planificación y el tablero.
 - `scripts/oficina/lib/series.mjs` — el catálogo de series oficiales y su descarga; `src/lib/graficos.ts` y `embedGraficos` en `src/lib/embeds.ts` las dibujan.
 - `oficina/config.json` — los interruptores. `oficina/expedientes/` — el expediente de cada artículo (plan, ficha, verificación), que llega con su PR.
 - Web: `src/lib/articles.ts` (campos `aiAssisted`, `automated`, `imageCredit`, `breaking`; artículos en inglés en `content/articles/`, en español en `content/es/`), `src/app/(en)/[slug]/page.tsx` (aviso, firma Data Desk), `src/app/(en)/editorial-policy/page.tsx` (sección «Use of AI»), `src/app/(es)/` (la edición española: portada, secciones, artículo, archivo, RSS y política editorial), `src/lib/es.ts` (secciones y textos de la edición). La edición española no se indexa en buscadores hasta que tiene 3 artículos.

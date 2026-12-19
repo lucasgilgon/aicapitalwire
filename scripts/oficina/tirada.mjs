@@ -28,6 +28,7 @@ import { git, github } from './lib/github.mjs';
 import { loadAllArticles, loadTrackers } from './lib/contenido.mjs';
 import { todayIso } from './lib/texto.mjs';
 import { bajarSerie } from './lib/series.mjs';
+import { refrescarLectores } from './lib/lectores.mjs';
 import { radar } from './radar.mjs';
 import { planificar, withinPace } from './planificacion.mjs';
 import { enoughFacts, investigar, MIN_FACTS } from './investigacion.mjs';
@@ -185,6 +186,11 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
       .map((e) => `${e.t.slice(0, 10)} ${e.tipo}${e.edicion ? ` [${e.edicion}]` : ''}: ${e.titulo}`);
     enCurso = 'planificacion';
     if (urgente) vigiaHoy(state, now).intentos += 1;
+    // What readers come for, from Search Console: at most once a day, and only for the considered desk.
+    if (!urgente) {
+      const lectura = await refrescarLectores({ state, articles, now });
+      if (lectura) note(lectura);
+    }
     const { plan, usd: planUsd } = await planificar({
       config,
       budget,
@@ -197,6 +203,7 @@ export async function tirada({ seco = false, tema = '', forzar = false, urgente 
       today,
       urgente: Boolean(urgente),
       now,
+      lectores: state.lectores ?? null,
     });
     // A breaking story the desk turned down may still be tomorrow's considered piece: only the daily desk discards.
     if (!dry && !urgente) markSeen(state, plan.descartadas);
