@@ -1162,12 +1162,175 @@
   }
 
   // Loads are independent of each other; each failure degrades only its widget.
+  /* 6. OFFICIAL DATA (FRED · ECB · CFTC · SEC Form 4) ----------------------
+     Built server-side from the institutions' own releases. Each row keeps
+     its own observation date and links to the series page, so a reader can
+     check the number where it was published. */
+
+  var OFFICIAL = null;
+
+  function fmtNum(v, dp) {
+    if (!isNum(v)) return '—';
+    return v.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  }
+
+  function dpOf(v) {
+    var s = String(v);
+    var i = s.indexOf('.');
+    return i === -1 ? 0 : Math.min(4, s.length - i - 1);
+  }
+
+  function fmtDateShort(d) { // '2026-12-17' -> '17 Dec 26', '2026-11-01' (monthly) -> 'Nov 26'
+    if (!d) return '—';
+    var y = d.slice(2, 4), m = MON[Number(d.slice(5, 7)) - 1] || '';
+    var day = Number(d.slice(8, 10));
+    return (d.length === 7 || day === 1 ? '' : day + ' ') + m + ' ' + y;
+  }
+
+  function fmtCompact(v) {
+    if (!isNum(v)) return '—';
+    var a = Math.abs(v), sg = v < 0 ? '−' : '';
+    if (a >= 1e9) return sg + '$' + (a / 1e9).toFixed(1) + 'B';
+    if (a >= 1e6) return sg + '$' + (a / 1e6).toFixed(1) + 'M';
+    if (a >= 1e3) return sg + '$' + (a / 1e3).toFixed(0) + 'k';
+    return sg + '$' + a.toFixed(0);
+  }
+
+  function extLink(text, href, title) {
+    var a = el('a', null, text);
+    a.href = href;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    if (title) a.title = title;
+    return a;
+  }
+
+  function renderOfficialMacro() {
+    var tb = document.querySelector('#tbl-official tbody');
+    tb.textContent = '';
+    var rows = (OFFICIAL && OFFICIAL.macro) || [];
+    if (!rows.length && !(OFFICIAL && OFFICIAL.fredConfigured === false)) {
+      var tr0 = el('tr');
+      var td0 = el('td', 'dim', 'Official series unavailable right now');
+      td0.colSpan = 5;
+      tr0.appendChild(td0);
+      tb.appendChild(tr0);
+      return;
+    }
+    var group = null;
+    rows.forEach(function (r) {
+      if (r.group !== group) {
+        group = r.group;
+        var gtr = el('tr', 'grp');
+        var gtd = el('td', null, group);
+        gtd.colSpan = 5;
+        gtr.appendChild(gtd);
+        tb.appendChild(gtr);
+      }
+      var dp = dpOf(r.value);
+      var tr = el('tr');
+      tr.title = r.label + ' · ' + r.source + ' · latest observation ' + r.date +
+        (r.prevDate ? ' · previous ' + fmtNum(r.prev, dp) + ' on ' + r.prevDate : '');
+      var nm = el('td', 'name off-name');
+      nm.appendChild(extLink(r.label + ' ↗', r.url, r.source));
+      tr.appendChild(nm);
+      tr.appendChild(el('td', 'px', fmtNum(r.value, dp) + (r.unit === '%' ? '%' : '')));
+      var ch = el('td', 'chg ' + clsOf(r.change), isNum(r.change) ? (r.change > 0 ? '+' : '') + fmtNum(r.change, dp) : '—');
+      ch.title = 'Change vs previous release';
+      tr.appendChild(ch);
+      tr.appendChild(el('td', 'r dim', fmtDateShort(r.date)));
+      var sp = el('td', 'r sparkcol');
+      var pts = (r.history || []).map(function (o) { return o[1]; });
+      if (pts.length > 2) sp.innerHTML = sparklineSVG(pts);
+      tr.appendChild(sp);
+      tb.appendChild(tr);
+    });
+    if (OFFICIAL && OFFICIAL.fredConfigured === false) {
+      var ntr = el('tr');
+      var ntd = el('td', 'dim', 'US series from FRED (Fed, Treasury, BLS, BEA, EIA) unavailable right now.');
+      ntd.colSpan = 5;
+      ntr.appendChild(ntd);
+      tb.insertBefore(ntr, tb.firstChild);
+    }
+  }
+
+  function renderCot() {
+    var tb = document.querySelector('#tbl-cot tbody');
+    tb.textContent = '';
+    var rows = (OFFICIAL && OFFICIAL.positioning) || [];
+    rows.forEach(function (r) {
+      var tr = el('tr');
+      tr.title = r.who + ' net position (long minus short contracts) · report of ' + r.date +
+        ' · open interest ' + fmtNum(r.openInterest, 0);
+      var nm = el('td', 'name off-name');
+      nm.appendChild(extLink(r.label, r.url, r.source));
+      nm.appendChild(el('span', 'dim off-who', r.who));
+      tr.appendChild(nm);
+      tr.appendChild(el('td', 'px ' + clsOf(r.net), (r.net > 0 ? '+' : '') + fmtNum(r.net, 0)));
+      tr.appendChild(el('td', 'chg ' + clsOf(r.netChange), isNum(r.netChange) ? (r.netChange > 0 ? '+' : '') + fmtNum(r.netChange, 0) : '—'));
+      var pc = el('td', 'r', isNum(r.pctile) ? String(r.pctile) : '—');
+      pc.title = 'Percentile rank of this week\'s net position against the past year';
+      tr.appendChild(pc);
+      var sp = el('td', 'r sparkcol');
+      var pts = (r.history || []).map(function (o) { return o[1]; });
+      if (pts.length > 2) sp.innerHTML = sparklineSVG(pts);
+      tr.appendChild(sp);
+      tb.appendChild(tr);
+    });
+    var d = rows.length ? rows[0].date : null;
+    $('cot-foot').textContent = 'CFTC Commitments of Traders' + (d ? ' · positions as of ' + d + ' (Tuesday), published Friday' : '') +
+      ' · NET = long − short contracts · Δ = vs prior week · PCTL = 1-year percentile rank';
+  }
+
+  function renderInsiders() {
+    var ul = $('insider-list');
+    ul.textContent = '';
+    var ins = OFFICIAL && OFFICIAL.insiders;
+    var trades = (ins && ins.trades) || [];
+    if (!trades.length) {
+      ul.appendChild(el('li', 'dim', ins ? 'No open-market insider buys or sells since ' + ins.since : 'Form 4 data unavailable'));
+    }
+    trades.forEach(function (t) {
+      var li = el('li', 'ins-row');
+      li.appendChild(el('span', 'wire-tag', '[' + t.ticker + ']'));
+      li.appendChild(el('span', 'ins-side ' + (t.side === 'BUY' ? 'up' : 'dn'), t.side));
+      var who = el('span', 'ins-who', t.owner + ' · ' + t.role);
+      li.appendChild(who);
+      var amt = el('span', 'ins-amt',
+        fmtNum(t.shares, 0) + ' sh' + (isNum(t.price) ? ' @ $' + fmtNum(t.price, 2) : '') +
+        (isNum(t.valueUSD) ? ' = ' + fmtCompact(t.valueUSD) : ''));
+      li.appendChild(amt);
+      var meta = el('span', 'ins-meta dim', fmtDateShort(t.date) + (t.plan10b5_1 ? ' · 10b5-1 plan' : ''));
+      if (t.plan10b5_1) meta.title = 'Traded under a 10b5-1 plan, set up in advance: not a fresh decision.';
+      li.appendChild(meta);
+      li.appendChild(extLink('Form 4 ↗', t.url, 'Filed ' + t.filed + ' on SEC EDGAR'));
+      ul.appendChild(li);
+    });
+    $('insider-tag').textContent = trades.length + ' TRADES';
+    $('insider-foot').textContent = 'SEC EDGAR · Form 4 · open-market buys (P) and sells (S) only, since ' +
+      ((ins && ins.since) || '—') + ' · ' + ((ins && ins.companies) || 0) + ' US-listed issuers checked';
+  }
+
+  function loadOfficial() {
+    return loadJSON('data/official.json').then(function (j) {
+      OFFICIAL = j;
+      renderOfficialMacro();
+      renderCot();
+      renderInsiders();
+      $('official-foot').textContent = 'FRED (Federal Reserve Board, Treasury, BLS, BEA, EIA) · ECB Data Portal · ' +
+        'each row is dated to its latest release · built ' + (j.generatedUTC || '—');
+    }).catch(function () {
+      $('official-foot').textContent = 'Official data unavailable right now';
+    });
+  }
+
   function loadProprietaryWidgets() {
     loadBrief();
     loadGpr();
     loadCapex();
     loadCofer();
     loadWire();
+    loadOfficial();
   }
 
   /* --------------------------- Heatmap ------------------------------- */

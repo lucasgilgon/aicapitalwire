@@ -10,6 +10,9 @@ import fallback from '@/data/terminal/capex.json';
  * fiscal Q1 (July-September) lines up with everyone else's Q3.
  */
 
+/** The identification the site's tracker bot already sends: SEC asks automated clients to name themselves. */
+export const USER_AGENT = 'AI Capital Wire tracker bot (giladvisory@proton.me)';
+
 type Fact = { start?: string; end: string; val: number; accn: string; fy: number; fp: string; form: string; filed: string };
 
 type Co = { ticker: string; cik: number; concept: string };
@@ -38,8 +41,7 @@ async function facts(co: Co): Promise<Fact[] | null> {
     const res = await fetch(
       `https://data.sec.gov/api/xbrl/companyconcept/CIK${pad(co.cik)}/us-gaap/${co.concept}.json`,
       {
-        // SEC asks automated clients to identify themselves.
-        headers: { 'User-Agent': 'AICapitalWire-terminal/1.0', Accept: 'application/json' },
+        headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
         next: { revalidate: 21600 },
         signal: AbortSignal.timeout(10000),
       },

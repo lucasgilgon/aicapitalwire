@@ -727,3 +727,25 @@ tr.stale td, .stale { opacity: .45; }
 /* Full-width charts scale with the screen; cap them so they stay a panel, not a poster. */
 .chart-body svg, .cofer-chart svg { max-height: 340px; }
 .capex-side { flex-basis: 150px; }
+
+/* Official data, positioning, insiders */
+.off-tbl tr.grp td {
+  color: var(--amber);
+  font-size: 10px;
+  letter-spacing: 1px;
+  padding-top: 8px;
+}
+.off-tbl .off-name { max-width: none; white-space: nowrap; }
+#tbl-cot .off-name { max-width: none; white-space: normal; }
+#tbl-cot td, #tbl-cot th { padding-left: 4px; padding-right: 4px; }
+.off-name a { color: var(--fg); }
+.off-name a:hover { color: var(--amber); }
+.off-who { display: block; font-size: 10px; }
+.insiders .ins-row { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; }
+.ins-side { font-weight: 700; font-size: 11px; }
+.ins-side.up { color: var(--up); }
+.ins-side.dn { color: var(--dn); }
+.ins-who { color: var(--fg); flex: 1 1 100%; font-size: 11px; }
+.ins-amt { font-variant-numeric: tabular-nums; font-size: 11px; }
+.ins-meta { font-size: 10px; }
+.insiders a { font-size: 10px; margin-left: auto; }

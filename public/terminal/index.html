@@ -158,6 +158,42 @@
     <div class="widget-foot" id="gpr-foot"></div>
   </section>
 
+  <!-- POSITIONING (CFTC COT) -->
+  <section class="widget" id="w-cot" aria-label="Futures positioning, CFTC">
+    <div class="widget-head">
+      <span class="widget-title">POSITIONING · CFTC COT</span>
+      <span class="widget-tag">WEEKLY</span>
+    </div>
+    <table class="qt" id="tbl-cot">
+      <thead><tr><th>MARKET</th><th class="r">NET</th><th class="r">&Delta; WK</th><th class="r">PCTL</th><th class="r sparkcol">1Y</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="widget-foot" id="cot-foot">CFTC Commitments of Traders</div>
+  </section>
+
+  <!-- OFFICIAL MACRO (FRED / ECB) -->
+  <section class="widget widget-span2" id="w-official" aria-label="Official macro data">
+    <div class="widget-head">
+      <span class="widget-title">OFFICIAL DATA · RATES, INFLATION, ENERGY</span>
+      <span class="widget-tag" title="Federal Reserve, Treasury, BLS, BEA, EIA, ECB">PRIMARY SOURCES</span>
+    </div>
+    <table class="qt off-tbl" id="tbl-official">
+      <thead><tr><th>SERIES</th><th class="r">LATEST</th><th class="r">&Delta;</th><th class="r">AS OF</th><th class="r sparkcol">TREND</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="widget-foot" id="official-foot">Loading official series…</div>
+  </section>
+
+  <!-- INSIDER TRADES (SEC FORM 4) -->
+  <section class="widget widget-span2" id="w-insiders" aria-label="Insider trades, SEC Form 4">
+    <div class="widget-head">
+      <span class="widget-title">INSIDER TRADES · FORM 4</span>
+      <span class="widget-tag" id="insider-tag">—</span>
+    </div>
+    <ul class="wire insiders" id="insider-list"></ul>
+    <div class="widget-foot" id="insider-foot">SEC EDGAR · Form 4</div>
+  </section>
+
   <!-- HYPERSCALER CAPEX -->
   <section class="widget widget-span2" id="w-capex" aria-label="Hyperscaler capex">
     <div class="widget-head">

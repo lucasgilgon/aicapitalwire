@@ -3,6 +3,8 @@ import imf from '@/data/terminal/imf-weo.json';
 import { getArticles } from '@/lib/articles';
 import { categoryMap, site } from '@/lib/site';
 import { GPR_EXTRA, groups, names, NEWS_TICKERS, universe } from './universe';
+import { insiderTrades } from './insiders';
+import { cot, fredConfigured, macroBoard } from './official';
 import { capex } from './sec';
 import { fetchAll, fetchNews, isNum, type Daily } from './yahoo';
 
@@ -82,7 +84,14 @@ export async function marketSnapshot() {
   return {
     asOf: today(),
     generatedUTC: utcStamp(),
-    sources: ['Yahoo Finance (quotes, delayed)', 'IMF World Economic Outlook (macro forecasts)'],
+    sources: [
+      'Yahoo Finance (quotes and headlines, delayed)',
+      'FRED, St. Louis Fed (Federal Reserve Board, Treasury, BLS, BEA, EIA series)',
+      'European Central Bank Data Portal',
+      'CFTC Commitments of Traders',
+      'SEC EDGAR (10-Q/10-K capex, Form 4 insider trades)',
+      'IMF World Economic Outlook and COFER',
+    ],
     groups: outGroups,
     quotes,
     sparklines,
@@ -315,3 +324,26 @@ export async function articles() {
 
 export { capex };
 export const staticFiles = { cofer } as const;
+
+/* --- Official data ---------------------------------------------------------- */
+
+/**
+ * Everything the terminal shows from official sources, in one file, each
+ * figure with its date, its source and a link to check it. It is also meant
+ * for the newsroom: an article can quote any of these with its citation.
+ */
+export async function official() {
+  const [macro, positioning, insiders] = await Promise.all([macroBoard(), cot(), insiderTrades()]);
+  return {
+    generatedUTC: utcStamp(),
+    note:
+      'Official series only. Each row carries the date of its latest observation, which is ' +
+      'not today for monthly or weekly data. FRED distributes Federal Reserve Board, Treasury, ' +
+      'BLS, BEA and EIA data; CFTC positions are as of Tuesday, published Friday.',
+    /** False until FRED_API_KEY is set: the Fed, Treasury, BLS, BEA and EIA rows are missing until then. */
+    fredConfigured: fredConfigured(),
+    macro,
+    positioning,
+    insiders,
+  };
+}
