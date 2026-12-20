@@ -4,9 +4,15 @@
  * mark. Upload the two files in brand/x/ by hand under Edit profile; X has
  * no API for it that a free account can use.
  *
- *   brand/x/avatar.png   400x400. X crops it to a circle.
- *   brand/x/banner.png   1500x500. X shows it at 3:1 and lays the avatar
- *                        over its bottom-left corner.
+ *   brand/x/avatar.png              400x400. X crops it to a circle.
+ *   brand/x/banner-1500x600.png     2.5:1, the shape of X's header today.
+ *
+ * Why 2.5:1 and not the 1500x500 X still asks for: in December 2026 the web
+ * profile shows the header in a 2.5:1 box (815x325 on screen) and the upload
+ * dialog crops to the same shape (750x302). A 3:1 image at the minimum zoom
+ * loses about 140px off each side, which cut the start of the masthead. An
+ * image already at 2.5:1 goes through the crop whole. The name carries the
+ * size so that a download of an older file cannot pass for this one.
  *
  * The banner sets the masthead in Source Serif 4, as the site does. next/font
  * downloads it for the site at build time, but librsvg can only draw a font
@@ -62,39 +68,36 @@ function avatar() {
   );
 }
 
+const BANNER = { width: 1500, height: 600 };
+
 /**
- * Header: the link-preview card stretched to 3:1. Lime rule on top, masthead
- * and tagline in the upper left, the mark large and quiet on the right.
+ * Header: the link-preview card at 2.5:1. Lime rule on top, masthead and
+ * tagline in the upper left, the mark large and quiet on the right.
  *
- * Where things can go is set by what X does to the image:
- *
- *  - The web profile (December 2026) shows the header in a 2.5:1 box, not
- *    3:1, and fills it by cropping: about 125px of the 1500 go off each side.
- *    So nothing that matters sits left of x=200 or right of x=1300.
- *  - The avatar overlaps the bottom-left corner. Across both crops it covers
- *    at most x 40–445 and y 330–500 of this image, so the type stays above
- *    y≈300.
- *  - Phones can trim a strip off the top and bottom.
- *
- * The big mark on the right is decoration that can lose its edges.
+ * What X puts on top of it sets where the type can go:
+ *  - The avatar overlaps the bottom-left corner: on the web it covers about
+ *    x 40–380, y 430–600 of this image.
+ *  - The apps may still show the header at 3:1, which takes 50px off the top
+ *    and the bottom and moves the avatar up to about y 380.
+ * So the type sits between y≈150 and y≈350, clear of both, and the big mark
+ * is decoration that can lose its edges.
  */
 function banner() {
-  const W = 1500;
-  const H = 500;
-  /** Left edge of the type: clear of the 2.5:1 crop, with a margin. */
-  const L = 200;
+  const { width: W, height: H } = BANNER;
+  /** Left edge of the type. */
+  const L = 120;
   return Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
       `<rect width="${W}" height="${H}" fill="${INK}"/>` +
-      mark({ x: 960, y: 70, h: 520, fg: INK_RAISED }) +
+      mark({ x: 1000, y: 90, h: 600, fg: INK_RAISED }) +
       `<rect x="0" y="0" width="${W}" height="8" fill="${LIME}"/>` +
-      `<text x="${L}" y="130" fill="${LIME}" font-family="${SANS}" font-size="19" ` +
-      `font-weight="600" letter-spacing="3.8">AICAPITALWIRE.COM</text>` +
+      `<text x="${L}" y="168" fill="${LIME}" font-family="${SANS}" font-size="20" ` +
+      `font-weight="600" letter-spacing="4">AICAPITALWIRE.COM</text>` +
       // The serif's capital A has a wider side bearing than Inter's: pulled
       // back so the two left edges line up by eye.
-      `<text x="${L - 6}" y="236" fill="${PAPER}" font-family="${SERIF}" font-size="108" ` +
+      `<text x="${L - 6}" y="282" fill="${PAPER}" font-family="${SERIF}" font-size="116" ` +
       `font-weight="600" letter-spacing="-2">AI Capital Wire</text>` +
-      `<text x="${L}" y="292" fill="${MUTE}" font-family="${SANS}" font-size="30">` +
+      `<text x="${L}" y="342" fill="${MUTE}" font-family="${SANS}" font-size="32">` +
       `AI, capital and geopolitics — decoded for investors.</text>` +
       `</svg>`,
   );
@@ -111,10 +114,11 @@ const png = (svg, width, height = width) =>
     .png({ compressionLevel: 9 })
     .toBuffer();
 
+const bannerName = `banner-${BANNER.width}x${BANNER.height}.png`;
 for (const [name, buf] of [
   ['avatar.png', await png(avatar(), 400)],
-  ['banner.png', await png(banner(), 1500, 500)],
+  [bannerName, await png(banner(), BANNER.width, BANNER.height)],
 ]) {
   await writeFile(join(out, name), buf);
-  console.log(`  brand/x/${name.padEnd(12)} ${(buf.length / 1024).toFixed(1)} KB`);
+  console.log(`  brand/x/${name.padEnd(22)} ${(buf.length / 1024).toFixed(1)} KB`);
 }
