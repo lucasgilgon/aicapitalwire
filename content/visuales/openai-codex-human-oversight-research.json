@@ -1,0 +1,36 @@
+{
+  "slug": "openai-codex-human-oversight-research",
+  "edicion": "en",
+  "tipo": "tabla",
+  "titulo": "Comprensión de investigadores sobre lo que hizo Codex",
+  "unidad": "% de preguntas acertadas",
+  "nota": "Muestra el acierto frente al azar. No se conoce el tamaño de muestra del 51%.",
+  "filas": [
+    {
+      "etiqueta": "Azar (3 opciones)",
+      "valor": "33 percent",
+      "numero": 33,
+      "fecha": "2026-12",
+      "fuente_url": "https://openai.com/index/human-oversight-of-ai-research",
+      "entidad": "openai"
+    },
+    {
+      "etiqueta": "Todas las preguntas (266 intentadas)",
+      "valor": "45 percent",
+      "numero": 45,
+      "fecha": "2026-12",
+      "fuente_url": "https://openai.com/index/human-oversight-of-ai-research",
+      "entidad": "openai"
+    },
+    {
+      "etiqueta": "Decisiones valoradas 7/7",
+      "valor": "51 percent",
+      "numero": 51,
+      "fecha": "2026-12",
+      "fuente_url": "https://openai.com/index/human-oversight-of-ai-research",
+      "entidad": "openai"
+    }
+  ],
+  "relaciones": [],
+  "generado": "2026-12-20T06:19:08.654Z"
+}
