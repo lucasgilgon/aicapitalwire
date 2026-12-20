@@ -8,9 +8,13 @@ import {
   elegirArticulo,
   elegirTracker,
   enlaceTracker,
+  FORMAS_VIRAL,
+  formaDe,
   hechosTracker,
   llevaEnlace,
   MARGEN,
+  MAX_CIFRAS_GANCHO,
+  MAX_CIFRAS_VIRAL,
   problemasDePost,
   PROHIBIDAS_ROIBLAZE,
   publicarDiario,
@@ -112,6 +116,28 @@ test('problemasDePost: deja pasar un post limpio y para enlace, @, cifra inventa
   assert.match(problemasDePost('', { evidencia }).join(), /vacío/);
   assert.deepEqual(problemasDePost(`Brent: ${'https://aicapitalwire.com/trackers/brent-crude/'.padEnd(60, 'a')} $126.69`, { evidencia, enlace: true }), [], 'a link is allowed when asked, and counts 23');
   assert.match(problemasDePost('Nada de marca $126.69', { evidencia, marca: /roiblaze/i }).join(), /roiblaze/);
+});
+
+test('un volcado de cifras no sale: el primer post real tenía seis y se habría rechazado', () => {
+  const articulo = 'OpenAI asked 94 of its own researchers about 540 decisions. They got 45% right and were unsure 43% of the time. On the most important decisions accuracy was 51% against 33% for random guessing. Codex disclosed only 60% of them.';
+  const evidencia = [articulo];
+  const volcado = 'OpenAI asked 94 of its own researchers what their Codex agents had decided. They got 45% right, and said they were unsure 43% of the time. On decisions rated most important, accuracy was 51% against 33% for random guessing. Codex disclosed only 60% of those decisions.';
+  assert.deepEqual(problemasDePost(volcado, { evidencia }), [], 'sin el límite de cifras pasaba todo');
+  const con = problemasDePost(volcado, { evidencia, maxCifras: MAX_CIFRAS_VIRAL });
+  assert.equal(con.length, 1);
+  assert.match(con[0], /lleva 6 cifras y el máximo son 3/);
+  const bueno = 'The lab that builds the agents cannot tell what its own agent decided.\n\n94 of its researchers tried. They got less than half right.';
+  assert.deepEqual(problemasDePost(bueno, { evidencia, maxCifras: MAX_CIFRAS_VIRAL }), [], 'una idea con una cifra pasa');
+  const hilo = 'Brent fell 15.9% in a month, from $99.13 to $83.33.';
+  assert.deepEqual(problemasDePost(hilo, { evidencia: [hilo], maxCifras: MAX_CIFRAS_GANCHO }), [], 'el gancho de un hilo de datos cabe con tres');
+});
+
+test('cada día una forma distinta de post viral, en rueda', () => {
+  assert.ok(FORMAS_VIRAL.length >= 5);
+  assert.equal(new Set(FORMAS_VIRAL).size, FORMAS_VIRAL.length);
+  const seguidas = Array.from({ length: FORMAS_VIRAL.length }, (_, i) => formaDe(i));
+  assert.equal(new Set(seguidas).size, FORMAS_VIRAL.length, 'no se repite hasta dar la vuelta');
+  assert.equal(formaDe(FORMAS_VIRAL.length), formaDe(0));
 });
 
 test('un post que se pasa de largo se corrige: hasta tres intentos, y el aviso del segundo lleva lo que falló', async () => {
