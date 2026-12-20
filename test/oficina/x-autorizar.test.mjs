@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { authorizeUrl, codeFromRedirect, exchangeCode, pkce, tokenRecord, whoAmI } from '../../scripts/oficina/x-autorizar.mjs';
+import { DEFAULT_REDIRECT, authorizeUrl, codeFromRedirect, exchangeCode, isLoopback, pkce, startRedirectServer, tokenRecord, whoAmI } from '../../scripts/oficina/x-autorizar.mjs';
 
 const fakeFetch = (status, body, seen = {}) => async (url, init) => {
   seen.url = url;
@@ -88,4 +88,41 @@ test('tokenRecord: guarda los tokens y cuándo caducan, nada más', () => {
   const r = tokenRecord({ access_token: 'AT', refresh_token: 'RT', expires_in: 7200, scope: 's', client_secret: 'NO' }, new Date('2026-12-20T10:00:00Z'));
   assert.deepEqual(Object.keys(r).sort(), ['access_token', 'caduca', 'obtenido', 'refresh_token', 'scope']);
   assert.equal(r.caduca, '2026-12-20T12:00:00.000Z');
+});
+
+test('isLoopback: solo http://127.0.0.1 con puerto; la web y localhost no', () => {
+  assert.ok(isLoopback(DEFAULT_REDIRECT));
+  assert.ok(isLoopback('http://127.0.0.1:3000/cb'));
+  assert.ok(!isLoopback('https://aicapitalwire.com/'));
+  assert.ok(!isLoopback('http://localhost:8976/callback')); // X pide 127.0.0.1, no localhost
+  assert.ok(!isLoopback('http://127.0.0.1/callback'));
+  assert.ok(!isLoopback('no es una url'));
+});
+
+test('startRedirectServer: recibe el code que X manda al navegador y ignora lo demás', async () => {
+  const { port, redirected } = await startRedirectServer('http://127.0.0.1:0/callback');
+  const base = `http://127.0.0.1:${port}`;
+  assert.equal((await fetch(`${base}/favicon.ico`)).status, 404);
+  assert.equal((await fetch(`${base}/callback`)).status, 404); // sin respuesta de X no cuenta
+  assert.equal((await fetch(`${base}/otra?state=s&code=c`)).status, 404);
+  const ok = await fetch(`${base}/callback?state=st&code=abc`);
+  assert.equal(ok.status, 200);
+  assert.match(await ok.text(), /volver a la Terminal/);
+  const url = await redirected;
+  assert.equal(codeFromRedirect(url, 'st'), 'abc');
+});
+
+test('startRedirectServer: si X devuelve un error, lo pasa para que se explique', async () => {
+  const { port, redirected } = await startRedirectServer('http://127.0.0.1:0/callback');
+  await fetch(`http://127.0.0.1:${port}/callback?state=st&error=access_denied`);
+  const url = await redirected;
+  assert.throws(() => codeFromRedirect(url, 'st'), /access_denied/);
+});
+
+test('startRedirectServer: se rinde si nadie contesta, y avisa si el puerto está ocupado', async () => {
+  const first = await startRedirectServer('http://127.0.0.1:0/callback', { timeoutMs: 50 });
+  await assert.rejects(first.redirected, /5 minutos/);
+  const busy = await startRedirectServer('http://127.0.0.1:0/callback');
+  await assert.rejects(startRedirectServer(`http://127.0.0.1:${busy.port}/callback`), /ocupado/);
+  await fetch(`http://127.0.0.1:${busy.port}/callback?state=s&code=c`); // lo deja cerrado
 });

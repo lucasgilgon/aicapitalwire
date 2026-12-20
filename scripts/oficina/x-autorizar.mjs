@@ -9,6 +9,14 @@
  *
  *   ~/.aicapitalwire/x-tokens.json   (mode 600, outside the repository)
  *
+ * X gives the authorization code only 30 seconds of life
+ * (https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code),
+ * too little to copy and paste by hand. So by default the script listens on
+ * http://127.0.0.1:8976/callback (a loopback address X accepts for local use),
+ * receives the code itself and trades it at once. That address has to be one of
+ * the app's Callback URLs in the X console. With another X_REDIRECT_URI it falls
+ * back to asking for the address to be pasted, which has to be done in time.
+ *
  * It needs Node 18+ and nothing else; it imports nothing from the repository so
  * it can be downloaded on its own. The Client ID and Client Secret come from
  * the X console (the app's «Keys & Tokens» tab) and are typed here or taken from
@@ -19,8 +27,10 @@
  * one it gets back.
  */
 
+import { execFile } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { chmod, mkdir, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
@@ -31,8 +41,8 @@ export const AUTHORIZE_URL = 'https://x.com/i/oauth2/authorize';
 export const TOKEN_URL = 'https://api.x.com/2/oauth2/token';
 export const ME_URL = 'https://api.x.com/2/users/me';
 export const SCOPES = ['tweet.read', 'tweet.write', 'users.read', 'offline.access'];
-/** Must match, character for character, the Callback URI saved in the X app. */
-export const DEFAULT_REDIRECT = 'https://aicapitalwire.com/';
+/** Must match, character for character, one of the Callback URLs saved in the X app. */
+export const DEFAULT_REDIRECT = 'http://127.0.0.1:8976/callback';
 export const TOKEN_FILE = join(homedir(), '.aicapitalwire', 'x-tokens.json');
 
 const b64url = (buf) => buf.toString('base64url');
@@ -133,6 +143,79 @@ export function tokenRecord(tokens, now = new Date()) {
   };
 }
 
+/** A loopback address: this computer can receive X's answer by itself. */
+export function isLoopback(redirect) {
+  try {
+    const u = new URL(redirect);
+    return u.protocol === 'http:' && u.hostname === '127.0.0.1' && u.port !== '';
+  } catch {
+    return false;
+  }
+}
+
+const DONE_PAGE = `<!doctype html><meta charset="utf-8"><title>Listo</title>
+<body style="font-family:system-ui;max-width:32rem;margin:4rem auto;padding:0 1rem">
+<h1>Listo</h1><p>Ya puedes cerrar esta pestaña y volver a la Terminal.</p></body>`;
+
+/**
+ * Listens on the loopback redirect address until X sends the browser there with
+ * a state and a code (or an error). Only that request counts; anything else,
+ * a favicon for instance, gets a 404. Resolves once it is listening with the
+ * port and a promise for the full address the browser was sent to.
+ */
+export function startRedirectServer(redirect, { timeoutMs = 300000 } = {}) {
+  const target = new URL(redirect);
+  return new Promise((resolveListening, rejectListening) => {
+    let finish;
+    let fail;
+    const redirected = new Promise((resolve, reject) => {
+      finish = resolve;
+      fail = reject;
+    });
+    redirected.catch(() => {}); // the caller awaits it later; a timeout must not be "unhandled" meanwhile
+    let timer;
+    const server = createServer((req, res) => {
+      const url = new URL(req.url, `http://127.0.0.1:${server.address().port}`);
+      const answered = url.searchParams.has('state') && (url.searchParams.has('code') || url.searchParams.has('error'));
+      if (url.pathname !== target.pathname || !answered) {
+        res.writeHead(404, { Connection: 'close' }).end();
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', Connection: 'close' });
+      res.end(DONE_PAGE, () => {
+        clearTimeout(timer);
+        server.close();
+        server.closeAllConnections?.();
+        finish(url.href);
+      });
+    });
+    server.once('error', (err) => {
+      clearTimeout(timer);
+      const why = err.code === 'EADDRINUSE' ? `El puerto ${target.port} está ocupado por otro programa: ciérralo o cambia X_REDIRECT_URI` : err.message;
+      rejectListening(new Error(why));
+    });
+    server.listen(Number(target.port), '127.0.0.1', () => {
+      timer = setTimeout(() => {
+        server.close();
+        server.closeAllConnections?.();
+        fail(new Error('Han pasado 5 minutos sin que X devolviera el permiso: repite el script'));
+      }, timeoutMs);
+      resolveListening({ port: server.address().port, redirected });
+    });
+  });
+}
+
+/** Opens the address in the default browser where it can; the address is printed anyway. */
+function openBrowser(url) {
+  const cmd = process.platform === 'darwin' ? 'open' : process.platform === 'linux' ? 'xdg-open' : null;
+  if (!cmd) return;
+  try {
+    execFile(cmd, [url], () => {}).on('error', () => {});
+  } catch {
+    // Not fatal: the address is on screen.
+  }
+}
+
 async function saveTokens(record, file = TOKEN_FILE) {
   const dir = join(file, '..');
   await mkdir(dir, { recursive: true, mode: 0o700 });
@@ -173,17 +256,36 @@ async function main() {
 
   const { verifier, challenge } = pkce();
   const state = b64url(randomBytes(16));
-  console.log(`
+  const url = authorizeUrl({ clientId, redirect, state, challenge });
+
+  let answer;
+  if (isLoopback(redirect)) {
+    const server = await startRedirectServer(redirect);
+    console.log(`
+Voy a abrir X en el navegador. Tiene que ser el que tenga la sesión de la cuenta que va a publicar
+(si tienes otra cuenta abierta, cámbiala antes: el permiso se da a la cuenta de esa sesión).
+Si no se abre solo, copia esta dirección en ese navegador:
+
+${url}
+
+Pulsa «Authorize app». No hay que copiar nada: el script sigue solo cuando X te devuelva aquí.
+`);
+    openBrowser(url);
+    answer = await server.redirected;
+  } else {
+    console.log(`
 1. Abre esta dirección en el navegador donde tengas la sesión de la cuenta que va a publicar
    (si tienes otra cuenta abierta, cámbiala antes: el permiso se da a la cuenta de esa sesión):
 
-${authorizeUrl({ clientId, redirect, state, challenge })}
+${url}
 
 2. Pulsa «Authorize app». X te llevará a ${redirect} (puede salir una página de error o la portada: da igual).
 3. Copia la dirección COMPLETA de la barra del navegador y pégala aquí.
+   OJO: X da solo 30 segundos desde que aceptas, así que pégala enseguida.
 `);
-  const pasted = await ask('Dirección: ');
-  const code = codeFromRedirect(pasted, state);
+    answer = await ask('Dirección: ');
+  }
+  const code = codeFromRedirect(answer, state);
   const tokens = await exchangeCode({ clientId, clientSecret, code, verifier, redirect });
 
   // Saved before anything else: the code can be used only once.
