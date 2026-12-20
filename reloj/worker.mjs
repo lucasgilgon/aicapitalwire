@@ -142,6 +142,13 @@ export function estado(env, now = new Date()) {
 }
 
 const FLUJOS = [...new Set(AGENDA.map((a) => a.flujo))];
+/**
+ * The page is public, so a flood of visits must not spend the key's GitHub
+ * allowance (5000 calls an hour) and leave the clock unable to launch: each
+ * copy of the Worker asks GitHub at most once every ten minutes. Changing the
+ * key starts new copies, so a fresh check is always one visit away.
+ */
+export const COMPROBAR_CADA_MS = 10 * 60e3;
 let cache = null;
 
 /** A branch that never exists: a dispatch to it cannot start anything. */
@@ -163,9 +170,9 @@ export async function puedeLanzar(env, fetchImpl = fetch) {
   return { si: false, status: r.status };
 }
 
-/** Pregunta a GitHub si la clave ve los workflows de la agenda. Como mucho una vez cada 30 s. */
+/** Pregunta a GitHub si la clave ve los workflows de la agenda. Como mucho una vez cada diez minutos. */
 export async function comprobar(env, { fetchImpl = fetch, now = Date.now() } = {}) {
-  if (cache && now - cache.t < 30e3) return cache.texto;
+  if (cache && now - cache.t < COMPROBAR_CADA_MS) return cache.texto;
   let texto;
   if (!env.GH_TOKEN) {
     texto = 'Falta la clave GH_TOKEN: no puedo lanzar nada.';

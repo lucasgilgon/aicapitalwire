@@ -16,6 +16,8 @@
  */
 
 export const MARCA = '<!-- oficina-punto -->';
+/** Who writes points: the Actions bot. On a public repository anyone may comment on the board. */
+export const AUTOR_DE_PUNTOS = 'github-actions[bot]';
 export const HORAS_VIGENCIA = 36;
 export const MAX_INTENTOS = 2;
 const MAX_CHARS = 60000;
@@ -47,13 +49,20 @@ export function puntoVigente(punto, now = new Date()) {
   return now - new Date(punto.t) <= HORAS_VIGENCIA * 3600e3;
 }
 
+/**
+ * Only a comment the office itself wrote is a point. Anyone can comment on a
+ * public issue, and a point carries the draft a resumed run turns into a pull
+ * request: a stranger's comment with the marker must never be read as one.
+ */
+export const esDeLaOficina = (c) => c?.user?.login === AUTOR_DE_PUNTOS && c.user.type === 'Bot';
+
 /** The store for points on one issue. Without GitHub (local runs) it keeps nothing. */
 export function puntos(gh, issueNumber) {
   const off = !gh || !issueNumber;
   async function find() {
     if (off) return null;
     const comments = await gh.issueComments(issueNumber);
-    return comments.find((c) => (c.body ?? '').startsWith(MARCA)) ?? null;
+    return comments.find((c) => esDeLaOficina(c) && (c.body ?? '').startsWith(MARCA)) ?? null;
   }
   return {
     async leer() {

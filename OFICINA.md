@@ -236,6 +236,18 @@ Con 20 $ al mes salen **unos 16–18 artículos al mes entre las dos ediciones**
 
 **Fallback del servidor activado:** si un clasificador de seguridad rechaza una petición, Anthropic la repite con el modelo de respaldo recomendado dentro de la misma llamada (`fallbacks: "default"`). Si toda la cadena se niega, la tirada se para y lo dice.
 
+## Repositorio público: qué la protege
+
+El código se puede leer, pero solo tú y el bot podéis cambiar nada. Lo que lo garantiza, y lo que vigila `test/oficina/seguridad.test.mjs`:
+
+- Ningún workflow se dispara con código ajeno y las claves a la vez: nada de `pull_request_target`, `workflow_run` ni comentarios. Las pruebas de un PR corren sin secretos y con permiso de solo lectura.
+- Todos los workflows declaran sus permisos, y los que no suben nada no dejan el token guardado en la copia (`persist-credentials: false`).
+- Ningún texto que pueda escribir un desconocido (títulos, cuerpos de issues o PR, nombres de rama) entra en un comando.
+- La oficina solo hace caso a lo que lleva sus etiquetas (que solo tú y el bot podéis poner) y a sus propios comentarios: un comentario de otro con la marca del punto de recuperación no cuenta.
+- El envío a redes exige la etiqueta `oficina:enviar` puesta por ti.
+- La página del reloj es pública, así que pregunta a GitHub como mucho una vez cada diez minutos: muchas visitas no gastan la clave.
+- Los fallos de seguridad se avisan en privado (`.github/SECURITY.md`), y el texto y las imágenes tienen todos los derechos reservados (`LICENSE`).
+
 ## Lo que no hace, a propósito
 
 - No publica artículos (salvo notas de datos con el interruptor y la racha).

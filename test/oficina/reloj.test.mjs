@@ -120,8 +120,8 @@ test('the status page says whether the key is set, never the key', () => {
 test('comprobar explains a rejected key and confirms a working one', async () => {
   let f = falso([{ status: 401 }]);
   assert.match(await comprobar({ GH_TOKEN: 'x' }, { fetchImpl: f.fetchImpl, now: 1e12 }), /rechaza la clave/);
-  // Within 30 s it answers from memory: no second call to GitHub.
-  assert.match(await comprobar({ GH_TOKEN: 'x' }, { fetchImpl: f.fetchImpl, now: 1e12 + 1000 }), /rechaza la clave/);
+  // Within ten minutes it answers from memory: a flood of visits cannot spend the key's allowance.
+  assert.match(await comprobar({ GH_TOKEN: 'x' }, { fetchImpl: f.fetchImpl, now: 1e12 + 9 * 60e3 }), /rechaza la clave/);
   assert.equal(f.llamadas.length, 1);
 
   const workflows = [...new Set(AGENDA.map((a) => a.flujo))].map((x) => ({ path: `.github/workflows/${x}`, state: 'active' }));
@@ -129,7 +129,7 @@ test('comprobar explains a rejected key and confirms a working one', async () =>
     { status: 200, body: JSON.stringify({ workflows }), headers: { 'github-authentication-token-expiration': '2027-12-19 10:00:00 UTC' } },
     { status: 422, body: '{"message":"No ref found for: acw-reloj-comprobacion-no-existe"}' },
   ]);
-  const ok = await comprobar({ GH_TOKEN: 'x' }, { fetchImpl: f.fetchImpl, now: 1e12 + 60e3 });
+  const ok = await comprobar({ GH_TOKEN: 'x' }, { fetchImpl: f.fetchImpl, now: 1e12 + 11 * 60e3 });
   assert.match(ok, /La clave funciona: veo las 5 órdenes/);
   assert.match(ok, /Puede lanzar órdenes/);
   assert.match(ok, /Caduca: 2027-12-19/);
@@ -138,7 +138,7 @@ test('comprobar explains a rejected key and confirms a working one', async () =>
   assert.deepEqual(JSON.parse(f.llamadas[1].init.body), { ref: RAMA_DE_PRUEBA });
 
   f = falso([{ status: 200, body: JSON.stringify({ workflows }) }, { status: 403 }]);
-  const sin = await comprobar({ GH_TOKEN: 'x' }, { fetchImpl: f.fetchImpl, now: 1e12 + 120e3 });
+  const sin = await comprobar({ GH_TOKEN: 'x' }, { fetchImpl: f.fetchImpl, now: 1e12 + 22 * 60e3 });
   assert.match(sin, /NO puede lanzar órdenes \(GitHub 403\)/);
   assert.match(sin, /No caduca\./);
 });

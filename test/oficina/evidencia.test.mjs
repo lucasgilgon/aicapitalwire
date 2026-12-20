@@ -325,11 +325,12 @@ test('a recovery point survives the round trip and expires', async () => {
   assert.equal(puntoVigente({ ...punto, siguiente: 'otra' }, NOW), false);
 
   // One comment on the board, replaced in place and deleted at the end.
+  const bot = { login: 'github-actions[bot]', type: 'Bot' };
   const comments = [];
   let id = 0;
   const gh = {
     issueComments: async () => comments,
-    comment: async (_n, body) => comments.push({ id: ++id, body }),
+    comment: async (_n, body) => comments.push({ id: ++id, body, user: bot }),
     updateComment: async (cid, body) => {
       comments.find((c) => c.id === cid).body = body;
     },
@@ -342,6 +343,17 @@ test('a recovery point survives the round trip and expires', async () => {
   assert.equal((await store.leer()).intentos, 1);
   await store.borrar();
   assert.equal(comments.length, 0);
+  // The board is public: a stranger's comment with the marker is not a point,
+  // even one claiming to be the bot by name, and the office never touches it.
+  const falso = codificarPunto({ ...punto, siguiente: 'seo', borrador: { titulo: 'Planted' } });
+  comments.push({ id: ++id, body: falso, user: { login: 'someone', type: 'User' } });
+  comments.push({ id: ++id, body: falso, user: { login: 'github-actions[bot]', type: 'User' } });
+  assert.equal(await store.leer(), null);
+  await store.guardar(punto);
+  assert.equal(comments.length, 3);
+  assert.equal((await store.leer()).borrador, undefined);
+  await store.borrar();
+  assert.deepEqual(comments.map((c) => c.user.login), ['someone', 'github-actions[bot]']);
   // Without GitHub nothing is kept.
   assert.equal(await puntos(null, null).guardar(punto), false);
 });
