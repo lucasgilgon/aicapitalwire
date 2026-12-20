@@ -1,0 +1,205 @@
+#!/usr/bin/env node
+/**
+ * Authorizes the X account that will publish, once, from the editor's own
+ * computer: OAuth 2.0 authorization code with PKCE, as a confidential client.
+ *
+ * X no longer issues OAuth 1.0a keys to apps created after 1 December 2026, so
+ * posting needs a user access token. This script walks through the one-off
+ * consent and keeps the result in a file only its owner can read:
+ *
+ *   ~/.aicapitalwire/x-tokens.json   (mode 600, outside the repository)
+ *
+ * It needs Node 18+ and nothing else; it imports nothing from the repository so
+ * it can be downloaded on its own. The Client ID and Client Secret come from
+ * the X console (the app's «Keys & Tokens» tab) and are typed here or taken from
+ * X_CLIENT_ID / X_CLIENT_SECRET; the secret is never echoed or printed.
+ *
+ * The refresh token it stores is rotated by X every time it is used (see
+ * https://docs.x.com/x-ads-api/mcp), so whatever posts later must save the new
+ * one it gets back.
+ */
+
+import { createHash, randomBytes } from 'node:crypto';
+import { chmod, mkdir, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { createInterface } from 'node:readline/promises';
+import { pathToFileURL } from 'node:url';
+import { Writable } from 'node:stream';
+
+export const AUTHORIZE_URL = 'https://x.com/i/oauth2/authorize';
+export const TOKEN_URL = 'https://api.x.com/2/oauth2/token';
+export const ME_URL = 'https://api.x.com/2/users/me';
+export const SCOPES = ['tweet.read', 'tweet.write', 'users.read', 'offline.access'];
+/** Must match, character for character, the Callback URI saved in the X app. */
+export const DEFAULT_REDIRECT = 'https://aicapitalwire.com/';
+export const TOKEN_FILE = join(homedir(), '.aicapitalwire', 'x-tokens.json');
+
+const b64url = (buf) => buf.toString('base64url');
+
+/** A PKCE pair: a random verifier and its SHA-256 challenge. */
+export function pkce() {
+  const verifier = b64url(randomBytes(32));
+  return { verifier, challenge: b64url(createHash('sha256').update(verifier).digest()) };
+}
+
+/** The address the editor opens to approve the app. */
+export function authorizeUrl({ clientId, redirect, state, challenge }) {
+  const q = new URLSearchParams({
+    response_type: 'code',
+    client_id: clientId,
+    redirect_uri: redirect,
+    scope: SCOPES.join(' '),
+    state,
+    code_challenge: challenge,
+    code_challenge_method: 'S256',
+  });
+  return `${AUTHORIZE_URL}?${q}`;
+}
+
+/**
+ * The authorization code out of the address X sent the browser to. The state
+ * must be the one we made: otherwise the address is not the answer to our request.
+ */
+export function codeFromRedirect(pasted, state) {
+  let url;
+  try {
+    url = new URL(String(pasted ?? '').trim());
+  } catch {
+    throw new Error('Eso no es una dirección completa: copia toda la URL de la barra del navegador, desde https://');
+  }
+  const error = url.searchParams.get('error');
+  if (error) {
+    throw new Error(`X no ha dado el permiso (${error}${url.searchParams.get('error_description') ? `: ${url.searchParams.get('error_description')}` : ''})`);
+  }
+  if (url.searchParams.get('state') !== state) {
+    throw new Error('Esa dirección no corresponde a esta autorización (el «state» no coincide): repite el script desde el principio');
+  }
+  const code = url.searchParams.get('code');
+  if (!code) throw new Error('La dirección no trae ningún «code»: copia la de la página a la que te llevó X tras aceptar');
+  return code;
+}
+
+const basic = (id, secret) => `Basic ${Buffer.from(`${id}:${secret}`).toString('base64')}`;
+
+/** Exchanges the code for tokens. Errors carry X's reason, never the request (it holds the secret). */
+export async function exchangeCode({ clientId, clientSecret, code, verifier, redirect, fetchFn = fetch }) {
+  const res = await fetchFn(TOKEN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: basic(clientId, clientSecret) },
+    body: new URLSearchParams({
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: redirect,
+      code_verifier: verifier,
+      client_id: clientId,
+    }),
+    signal: AbortSignal.timeout(20000),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.access_token) {
+    const why = data?.error_description ?? data?.detail ?? data?.error ?? res.statusText;
+    throw new Error(`X rechaza el código: ${res.status} ${String(why).slice(0, 200)}`);
+  }
+  const scopes = String(data.scope ?? '').split(/\s+/);
+  const missing = SCOPES.filter((s) => !scopes.includes(s));
+  if (!data.refresh_token || missing.length) {
+    throw new Error(
+      `X no ha concedido todo lo que hace falta (falta: ${[...(data.refresh_token ? [] : ['refresh token']), ...missing].join(', ')}). ` +
+        'Revisa que la app tenga permisos «Read and write» y repite.',
+    );
+  }
+  return data;
+}
+
+/** Which account the token belongs to, so the editor sees it is the right one. */
+export async function whoAmI(accessToken, fetchFn = fetch) {
+  const res = await fetchFn(ME_URL, { headers: { Authorization: `Bearer ${accessToken}` }, signal: AbortSignal.timeout(20000) });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.data?.username) {
+    throw new Error(`no he podido comprobar la cuenta: ${res.status} ${String(data?.detail ?? data?.title ?? res.statusText).slice(0, 160)}`);
+  }
+  return data.data.username;
+}
+
+/** What is kept on disk: the tokens and when they were obtained, nothing about the app's secret. */
+export function tokenRecord(tokens, now = new Date()) {
+  return {
+    obtenido: now.toISOString(),
+    caduca: new Date(now.getTime() + (tokens.expires_in ?? 7200) * 1000).toISOString(),
+    scope: tokens.scope,
+    access_token: tokens.access_token,
+    refresh_token: tokens.refresh_token,
+  };
+}
+
+async function saveTokens(record, file = TOKEN_FILE) {
+  const dir = join(file, '..');
+  await mkdir(dir, { recursive: true, mode: 0o700 });
+  await writeFile(file, `${JSON.stringify(record, null, 2)}\n`, { mode: 0o600 });
+  await chmod(file, 0o600); // writeFile's mode does not apply to a file that already exists
+}
+
+/** Reads a line; with {secret: true} what is typed is not echoed. */
+async function ask(question, { secret = false } = {}) {
+  if (!secret) {
+    const rl = createInterface({ input: process.stdin, output: process.stdout });
+    const answer = await rl.question(question);
+    rl.close();
+    return answer.trim();
+  }
+  const out = new Writable({
+    write(chunk, _enc, cb) {
+      if (!out.muted) process.stdout.write(chunk);
+      cb();
+    },
+  });
+  const rl = createInterface({ input: process.stdin, output: out, terminal: Boolean(process.stdin.isTTY) });
+  process.stdout.write(question);
+  out.muted = true;
+  const answer = await rl.question('');
+  out.muted = false;
+  rl.close();
+  process.stdout.write('\n');
+  return answer.trim();
+}
+
+async function main() {
+  console.log('\nAutorizar la cuenta de X que va a publicar\n');
+  const clientId = process.env.X_CLIENT_ID || (await ask('Client ID (consola de X → tu app → Keys & Tokens): '));
+  const clientSecret = process.env.X_CLIENT_SECRET || (await ask('Client Secret (no se verá lo que escribas): ', { secret: true }));
+  if (!clientId || !clientSecret) throw new Error('Hacen falta el Client ID y el Client Secret');
+  const redirect = process.env.X_REDIRECT_URI || DEFAULT_REDIRECT;
+
+  const { verifier, challenge } = pkce();
+  const state = b64url(randomBytes(16));
+  console.log(`
+1. Abre esta dirección en el navegador donde tengas la sesión de la cuenta que va a publicar
+   (si tienes otra cuenta abierta, cámbiala antes: el permiso se da a la cuenta de esa sesión):
+
+${authorizeUrl({ clientId, redirect, state, challenge })}
+
+2. Pulsa «Authorize app». X te llevará a ${redirect} (puede salir una página de error o la portada: da igual).
+3. Copia la dirección COMPLETA de la barra del navegador y pégala aquí.
+`);
+  const pasted = await ask('Dirección: ');
+  const code = codeFromRedirect(pasted, state);
+  const tokens = await exchangeCode({ clientId, clientSecret, code, verifier, redirect });
+
+  // Saved before anything else: the code can be used only once.
+  await saveTokens(tokenRecord(tokens));
+  console.log(`\nPermiso concedido. Guardado en ${TOKEN_FILE} (solo lo puede leer tu usuario). No lo subas a ningún sitio.`);
+
+  try {
+    console.log(`La cuenta autorizada es @${await whoAmI(tokens.access_token)}. Si no es la que querías, repite con la sesión correcta.`);
+  } catch (err) {
+    console.log(`Aviso: ${err.message}. El permiso está guardado igualmente.`);
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((err) => {
+    console.error(`\nError: ${err.message}`);
+    process.exit(1);
+  });
+}
