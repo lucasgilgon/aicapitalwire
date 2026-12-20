@@ -70,11 +70,13 @@ export function xSpendLine(state, config, now = new Date()) {
 export function redesLine(state, config) {
   if (!config.distribucion?.redes) return [];
   const estado = state.redes?.estado ?? estadoRedes(config, null);
-  const parts = estado.map((e) => `${e.edicion === 'es' ? 'español' : 'inglés'}: Bluesky ${e.bluesky}, Telegram ${e.telegram}`);
+  const conX = Boolean(config.distribucion.redes.x?.activo);
+  const parts = estado.map((e) => `${e.edicion === 'es' ? 'español' : 'inglés'}: Bluesky ${e.bluesky}, Telegram ${e.telegram}${conX && e.x ? `, X ${e.x}` : ''}`);
+  const resto = conX ? 'LinkedIn lo publicas tú' : 'X y LinkedIn los publicas tú';
   const manual = (config.distribucion.redes.envio ?? 'manual') !== 'automatico';
   return manual
-    ? [`**Redes (se envían cuando pones la etiqueta oficina:enviar en su issue «Para redes»):** ${parts.join(' · ')}. X y LinkedIn los publicas tú desde el mismo issue.`, '']
-    : [`**Redes que publica sola:** ${parts.join(' · ')}. X y LinkedIn van en el issue «Para redes».`, ''];
+    ? [`**Redes (se envían cuando pones la etiqueta oficina:enviar en su issue «Para redes»):** ${parts.join(' · ')}. ${resto} desde el mismo issue.`, '']
+    : [`**Redes que publica sola:** ${parts.join(' · ')}. ${conX ? 'LinkedIn va' : 'X y LinkedIn van'} en el issue «Para redes».`, ''];
 }
 
 /** The breaking-news watch: when it last looked and what scored highest. */
