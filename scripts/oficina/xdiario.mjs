@@ -68,6 +68,7 @@ export const PROHIBIDAS_ROIBLAZE = [
   [/\bm[aá]s (?:clientes|ventas|visitas|llamadas|reservas)\b|\bduplica\w*|\bmultiplica\w*/i, 'promete resultados'],
   [/\b(?:rese[ñn]as?|estrellas|valoraci(?:ón|ones)|testimonios?|opiniones)\b/i, 'usa reseñas o valoraciones'],
   [/\b\d{3}[ .-]?\d{3}[ .-]?\d{3}\b/, 'escribe un teléfono'],
+  [/(?=[^]*\blanding\b)(?=[^]*\bbaj(?:a|an|ar|ará|arán|aría)\b)/i, 'dice que la cuota baja y en la Landing no baja (pasa de 79 € a 80 € en el mes 13)'],
 ];
 
 /**
@@ -185,7 +186,7 @@ export const ANGULOS_ROIBLAZE = [
   'el plazo: cuántos días tarda una web y qué pasa en cada tramo',
   'la garantía: qué pasa si el diseño no te convence',
   'pago único o cuota mensual: qué lleva cada uno',
-  'el mes 13: la web pasa a ser tuya y la cuota baja',
+  'el mes 13: la web pasa a ser tuya y la cuota pasa a la de mantenimiento (baja en Presencia Online, Negocio Digital y Tienda Online; en la Landing no baja)',
   'trabajar con una sola persona y un máximo de 3 proyectos al mes',
   'el presupuesto cerrado y por escrito en menos de 24 horas laborables',
   'la tienda online: qué incluye y cuánto cuesta',

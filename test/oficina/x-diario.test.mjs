@@ -160,6 +160,14 @@ test('un post que se pasa de largo se corrige: hasta tres intentos, y el aviso d
   assert.equal(MARGEN(270), 230, 'a Claude se le dice que apunte por debajo del tope real');
 });
 
+test('ROIBlaze: no dice que la cuota de la Landing baja en el mes 13 (pasa de 79 a 80 €)', () => {
+  const evidencia = ['La Landing cuesta 500 € o 79 € al mes. En el mes 13 pasa a 80 € al mes. En Presencia Online la cuota baja de 100 € a 80 € al mes.'];
+  const f = (t) => problemasDePost(t, { evidencia, locale: 'es', marca: /roiblaze/i, extra: PROHIBIDAS_ROIBLAZE });
+  assert.match(f('ROIBlaze: la Landing son 79 € al mes y en el mes 13 la cuota baja sola.').join(), /en la Landing no baja/);
+  assert.deepEqual(f('ROIBlaze: una landing por 500 € o 79 € al mes. En el mes 13 pasa a 80 €.'), []);
+  assert.deepEqual(f('ROIBlaze: en Presencia Online la cuota baja de 100 € a 80 € al mes en el mes 13.'), [], 'de otros planes sí puede decir que baja');
+});
+
 test('ROIBlaze: solo cifras de la hoja de datos, y nunca gratis, reseñas, teléfonos ni promesas', async () => {
   const datos = await readFile(new URL('../../oficina/roiblaze.md', import.meta.url), 'utf8');
   const o = { evidencia: [datos], locale: 'es', marca: /roiblaze/i, extra: PROHIBIDAS_ROIBLAZE };

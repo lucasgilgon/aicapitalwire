@@ -36,7 +36,7 @@ posts seguirán diciendo lo de antes.
 
 - La mayoría de las webs se entregan en 7 a 14 días.
 - Pago único: 50% al reservar y 50% al aprobar la web. Si pagas el 100% al reservar, un 5% de descuento. La web es tuya desde la entrega, con 30 días de soporte.
-- Cuota mensual: alta más 12 cuotas con precio fijo. Lleva dentro el hosting, el dominio a tu nombre, el mantenimiento y una hora de cambios al mes. En el mes 13 la web es tuya y la cuota baja sola a la de mantenimiento (80 € al mes en Landing y Presencia Online, 99 € en Negocio Digital, 129 € en Tienda Online).
+- Cuota mensual: alta más 12 cuotas con precio fijo. Lleva dentro el hosting, el dominio a tu nombre, el mantenimiento y una hora de cambios al mes. En el mes 13 la web es tuya y la cuota pasa a la de mantenimiento: en Presencia Online baja de 100 € a 80 € al mes, en Negocio Digital de 150 € a 99 € y en Tienda Online de 229 € a 129 €. **En la Landing no baja: pasa de 79 € a 80 € al mes** (con la hora de cambios; 49 € al mes sin ella).
 - Sin permanencia. Si quieres irte, avisas con 30 días, te entrega la web y te ayuda a llevarla a tu hosting. Sin penalizaciones.
 - Mantenimiento en pago único: opcional, desde 49 € al mes.
 - Garantía: si el diseño no te convence, te devuelve lo pagado. Y si en los 14 días siguientes a la entrega la web no te encaja, te devuelve todo.
@@ -62,4 +62,5 @@ posts seguirán diciendo lo de antes.
 - No se publican métricas de negocio de los clientes ni testimonios, reseñas, estrellas ni valoraciones.
 - No se dice «gratis», «el mejor», «líder» ni «número 1», ni se compara con otras agencias.
 - No se escribe el teléfono, el correo ni ningún enlace en el post.
+- No se dice que la cuota «baja» en el mes 13 de la Landing: allí pasa de 79 € a 80 €. De «la cuota baja» solo se habla de Presencia Online, Negocio Digital y Tienda Online.
 - No se inventa ningún precio, plazo, descuento ni condición que no esté arriba.
