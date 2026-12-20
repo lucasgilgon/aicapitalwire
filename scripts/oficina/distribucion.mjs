@@ -39,6 +39,7 @@ import { blueskyPost, clipGraphemes, estadoRedes, graphemes, hiloX, redesDe, tel
 export { xLength };
 import { LABEL } from './publicacion.mjs';
 import { renderDashboard, runUrl, stepSummary } from './direccion.mjs';
+import { ritmoExcedido } from './lib/xcupo.mjs';
 
 export const LABEL_SOCIAL = 'oficina:redes';
 /** The label Lucas puts on a «Para redes» issue to have Bluesky, Telegram and X sent. */
@@ -336,7 +337,7 @@ export async function distribuir({ config, gh, state, slugs: changedItems, recie
  * Posts each new article to the edition's Bluesky account and Telegram
  * channel, once: what was posted is remembered in the dashboard's state.
  */
-export async function publicarEnRedes({ config, state, items, env = process.env, fetchFn = fetch, now = new Date(), persistir = async () => {} }) {
+export async function publicarEnRedes({ config, state, items, env = process.env, fetchFn = fetch, now = new Date(), persistir = async () => {}, sinRitmo = false }) {
   const notes = [];
   state.redes ??= {};
   state.redes.publicados ??= [];
@@ -372,6 +373,13 @@ export async function publicarEnRedes({ config, state, items, env = process.env,
           if (gastado + coste > topeUsd + 1e-9) {
             record(state, { dep: 'distribucion', tipo: 'aviso', msg: `X: tope de ${topeUsd} $ al mes (van ${gastado.toFixed(2)} $, este hilo costaría ${coste.toFixed(2)} $); «${data.title}» sin publicar.`.slice(0, 300) });
             notes.push(`x: tope de ${topeUsd} $ al mes alcanzado (van ${gastado.toFixed(2)} $)`);
+            continue;
+          }
+          // The month's pace: a thread with a link waits when a burst of articles would eat the month. Lucas sending it by hand is a yes: no pace then.
+          const ritmo = sinRitmo ? null : ritmoExcedido({ gastado, posts: hilo.posts, x: precios, now });
+          if (ritmo) {
+            record(state, { dep: 'distribucion', tipo: 'aviso', msg: `X: «${data.title}» sin publicar: ${ritmo}. Si lo quieres ya, pon la etiqueta oficina:enviar en su issue «Para redes».`.slice(0, 300) });
+            notes.push(`x: sin publicar, ${ritmo}`);
             continue;
           }
           const cobrar = (usd) => {
@@ -523,7 +531,7 @@ export async function enviarAprobados({ config, gh, state, numero, actor, env = 
     const bluesky = pedido.bluesky ? clipGraphemes(pedido.bluesky.replace(/https?:\/\/\S+/g, '').trim(), 280) : '';
     const copy = { bluesky: bluesky || `${data.title}. ${data.description}`, telegram: pedido.telegram || '', x_hilo: pedido.x_hilo ?? [] };
     const antes = new Set(state.redes?.publicados ?? []);
-    const hechas = await publicarEnRedes({ config, state, items: [{ slug: pedido.slug, edicion: pedido.edicion, data, body: content, copy }], env, fetchFn, persistir });
+    const hechas = await publicarEnRedes({ config, state, items: [{ slug: pedido.slug, edicion: pedido.edicion, data, body: content, copy }], env, fetchFn, persistir, sinRitmo: true });
     const ya = redes.filter((r) => antes.has(`${r.red}:${pedido.edicion}:${pedido.slug}`)).map((r) => nombreRed(r.red));
     const lineas = [...hechas.map((h) => `- ${h}`), ...ya.map((n) => `- ${n}: ya estaba enviado, no lo repito.`)];
     await decir(`Enviado como estaba en el issue:\n\n${lineas.join('\n') || '- Nada nuevo que enviar.'}`);

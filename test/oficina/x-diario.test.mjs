@@ -4,11 +4,13 @@ import { readFile } from 'node:fs/promises';
 import {
   ANGULOS_ROIBLAZE,
   anguloDe,
+  conReintento,
   elegirArticulo,
   elegirTracker,
   enlaceTracker,
   hechosTracker,
   llevaEnlace,
+  MARGEN,
   problemasDePost,
   PROHIBIDAS_ROIBLAZE,
   publicarDiario,
@@ -16,7 +18,10 @@ import {
   sinEnlace,
 } from '../../scripts/oficina/xdiario.mjs';
 import { validateConfig } from '../../scripts/oficina/lib/config.mjs';
+import { publicarEnRedes } from '../../scripts/oficina/distribucion.mjs';
+import { ritmoExcedido, techoDeRitmo } from '../../scripts/oficina/lib/xcupo.mjs';
 import { emptyState } from '../../scripts/oficina/lib/estado.mjs';
+import { BudgetError } from '../../scripts/oficina/lib/gasto.mjs';
 
 const ENV = { X_CLIENT_ID: 'CID', X_CLIENT_SECRET: 'CSECRET', X_REFRESH_TOKEN: 'SEED', X_CLAVE_ESTADO: 'la-clave-del-estado' };
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
@@ -53,6 +58,8 @@ const config = ({ envio = 'automatico', pausa = false, x = {}, diario = {} } = {
       x: {
         activo: true,
         usuario: 'AICapitalWire',
+        ediciones: ['en', 'es'],
+        max_hilos_al_dia: 4,
         max_usd_al_mes: 10,
         usd_por_post: 0.015,
         usd_por_post_con_enlace: 0.2,
@@ -105,6 +112,26 @@ test('problemasDePost: deja pasar un post limpio y para enlace, @, cifra inventa
   assert.match(problemasDePost('', { evidencia }).join(), /vacío/);
   assert.deepEqual(problemasDePost(`Brent: ${'https://aicapitalwire.com/trackers/brent-crude/'.padEnd(60, 'a')} $126.69`, { evidencia, enlace: true }), [], 'a link is allowed when asked, and counts 23');
   assert.match(problemasDePost('Nada de marca $126.69', { evidencia, marca: /roiblaze/i }).join(), /roiblaze/);
+});
+
+test('un post que se pasa de largo se corrige: hasta tres intentos, y el aviso del segundo lleva lo que falló', async () => {
+  const avisos = [];
+  const salidas = [['demasiado largo (285)'], ['sigue largo (275)'], []];
+  const r = await conReintento(async (aviso) => {
+    avisos.push(aviso);
+    return { posts: ['x'], usd: 0, problemas: salidas[avisos.length - 1] };
+  });
+  assert.equal(avisos.length, 3, 'tres intentos como máximo');
+  assert.deepEqual(r.problemas, [], 'el tercero, ya corto, se acepta');
+  assert.equal(avisos[0], '', 'el primero va sin aviso');
+  assert.match(avisos[1], /demasiado largo \(285\)/);
+  assert.match(avisos[2], /sigue largo \(275\)/);
+
+  let llamadas = 0;
+  const mal = await conReintento(async () => ({ posts: ['x'], usd: 0, problemas: [`sigue largo (${(llamadas += 1)})`] }));
+  assert.equal(llamadas, 3, 'si los tres fallan, para y devuelve el último problema');
+  assert.equal(mal.problemas.length, 1);
+  assert.equal(MARGEN(270), 230, 'a Claude se le dice que apunte por debajo del tope real');
 });
 
 test('ROIBlaze: solo cifras de la hoja de datos, y nunca gratis, reseñas, teléfonos ni promesas', async () => {
@@ -261,11 +288,82 @@ test('publicar: el tope de gasto del mes lo para antes de pagar el texto, y tamb
   assert.ok(state.eventos.some((e) => e.tipo === 'aviso'));
 
   const hilo = ['Gancho', 'Dato', 'Cierre https://aicapitalwire.com/trackers/b/'];
-  const state2 = conEstado({ redes: { x_gasto: { '2026-12': 9.9 } } });
+  // A data thread always carries a link: with less than 0,20 $ left it is not even written.
+  const justo = conEstado({ redes: { x_gasto: { '2026-12': 9.9 } } });
+  let escritos = 0;
+  const sinSitio = await publica('tema', { state: justo, fetchFn: x, generar: async () => { escritos += 1; return {}; } });
+  assert.match(sinSitio[0], /tope de 10 \$ al mes \(van 9\.90 \$, esto costaría 0\.20 \$\)/);
+  assert.equal(escritos, 0);
+  // The link fits but the whole thread (0,23 $) does not.
+  const state2 = conEstado({ redes: { x_gasto: { '2026-12': 9.78 } } });
   const noCabe = await publica('tema', { state: state2, fetchFn: x, generar: generador(hilo) });
-  assert.match(noCabe[0], /sin publicar: tope de 10 \$ al mes \(van 9\.90 \$, esto costaría 0\.23 \$\)/);
+  assert.match(noCabe[0], /sin publicar: tope de 10 \$ al mes \(van 9\.78 \$, esto costaría 0\.23 \$\)/);
   assert.equal(x.tweets().length, 0);
-  assert.equal(state2.redes.x_gasto['2026-12'], 9.9);
+  assert.equal(state2.redes.x_gasto['2026-12'], 9.78);
+});
+
+const RITMO = { activo: true, colchon_usd: 0.5, reserva_usd: 1.5 };
+
+test('el ritmo del mes: el dinero para enlaces crece cada día, guarda una reserva y el primer día deja empezar', () => {
+  const x = { max_usd_al_mes: 20, ritmo: RITMO };
+  const techo = (dia) => Number(techoDeRitmo(x, new Date(`2026-12-${String(dia).padStart(2, '0')}T12:00:00Z`)).toFixed(2));
+  assert.equal(techo(1), 1.1, 'day 1: 18,5/31 + 0,5');
+  assert.equal(techo(20), 12.44);
+  assert.equal(techo(31), 18.5, 'the last day never goes past the cap minus the reserve');
+  assert.equal(techoDeRitmo({ max_usd_al_mes: 20 }, AHORA), 20, 'no pace configured: only the monthly cap');
+  assert.equal(techoDeRitmo({ max_usd_al_mes: 20, ritmo: { ...RITMO, activo: false } }, AHORA), 20);
+  // February has 28 days: the pace follows the real month.
+  assert.equal(Number(techoDeRitmo(x, new Date('2027-02-14T12:00:00Z')).toFixed(2)), 9.75, '18,5 × 14/28 + 0,5');
+});
+
+test('el ritmo frena solo los posts con enlace, y avisa de cómo mandarlo ya', async () => {
+  const x = { max_usd_al_mes: 20, usd_por_post: 0.015, usd_por_post_con_enlace: 0.2, ritmo: RITMO };
+  const hilo = ['Gancho', 'Cierre https://aicapitalwire.com/a/'];
+  assert.equal(ritmoExcedido({ gastado: 12.2, posts: hilo, x, now: AHORA }), null, '12,2 + 0,215 cabe en 12,44');
+  assert.match(ritmoExcedido({ gastado: 12.3, posts: hilo, x, now: AHORA }), /hoy caben 12\.44 \$ en posts con enlace \(van 12\.30 \$, esto costaría 0\.21 \$\)/);
+  assert.equal(ritmoExcedido({ gastado: 19, posts: ['sin enlace'], x, now: AHORA }), null, 'a cheap post is never held back by the pace');
+
+  // A burst of articles: the thread waits, and the board says how to send it anyway.
+  const conRitmo = config({ x: { ritmo: RITMO, max_usd_al_mes: 20, ediciones: ['en', 'es'], max_hilos_al_dia: 4 } });
+  const item = { slug: 'a', edicion: 'en', data: { title: 'Un artículo', description: 'd' }, body: '', copy: { x_hilo: hilo } };
+  const state = conEstado({ redes: { x_gasto: { '2026-12': 12.3 } } });
+  const fx = fakeX();
+  const notas = await publicarEnRedes({ config: conRitmo, state, items: [item], env: ENV, fetchFn: fx, now: AHORA });
+  assert.match(notas.join(), /al ritmo del mes/);
+  assert.equal(fx.tweets().length, 0);
+  assert.ok(state.eventos.some((e) => /Un artículo.*al ritmo del mes.*oficina:enviar/.test(e.msg)));
+  assert.ok(!state.redes.publicados?.length, 'not marked as published: it can still go out');
+  // Lucas putting the label is a yes: the pace does not apply, the monthly cap still does.
+  const fx2 = fakeX();
+  await publicarEnRedes({ config: conRitmo, state, items: [item], env: ENV, fetchFn: fx2, now: AHORA, sinRitmo: true });
+  assert.equal(fx2.tweets().length, 2);
+});
+
+test('el hilo de datos espera al ritmo del mes sin gastar en escribirlo, y los posts baratos siguen saliendo', async () => {
+  const conRitmo = config({ x: { max_usd_al_mes: 20, ritmo: RITMO } });
+  const state = conEstado({ redes: { x_gasto: { '2026-12': 12.4 } } });
+  let escritos = 0;
+  const tema = await publica('tema', { state, config: conRitmo, generar: async () => { escritos += 1; return {}; } });
+  assert.match(tema[0], /al ritmo del mes/);
+  assert.equal(escritos, 0);
+  const viral = await publica('viral', { state, config: conRitmo });
+  assert.match(viral[0], /publicado/);
+});
+
+test('la config acepta el ritmo y rechaza una reserva que se come el tope', async () => {
+  const base = JSON.parse(await readFile(new URL('../../oficina/config.json', import.meta.url), 'utf8'));
+  assert.deepEqual(validateConfig(structuredClone(base)).distribucion.redes.x.ritmo, RITMO);
+  const sin = structuredClone(base);
+  delete sin.distribucion.redes.x.ritmo;
+  assert.equal(validateConfig(sin).distribucion.redes.x.ritmo.activo, false, 'off until the config turns it on');
+  const mal = (cambia, esperado) => {
+    const c = structuredClone(base);
+    cambia(c.distribucion.redes.x.ritmo);
+    assert.throws(() => validateConfig(c), esperado);
+  };
+  mal((r) => { r.reserva_usd = 20; }, /reserva_usd.*menos que max_usd_al_mes/);
+  mal((r) => { r.colchon_usd = -1; }, /colchon_usd/);
+  mal((r) => { r.activo = 1; }, /ritmo\.activo/);
 });
 
 test('publicar: un texto que no pasa el filtro no sale, no gasta cupo y no toca el token', async () => {
@@ -280,6 +378,20 @@ test('publicar: un texto que no pasa el filtro no sale, no gasta cupo y no toca 
   assert.match(largo[0], /pasa de 280/);
   const nada = await publica('viral', { state, fetchFn: x, generar: async () => ({ nada: 'no hay un artículo reciente sin usar' }) });
   assert.match(nada[0], /no hay un artículo/);
+});
+
+test('publicar: si Claude se ha quedado sin presupuesto del mes, ese día no hay post y el run no falla', async () => {
+  const state = emptyState();
+  const x = fakeX();
+  const generar = async () => {
+    throw new BudgetError('X diario: pasaría del tope mensual (19.99 $ gastados de 20 $).');
+  };
+  const notas = await publica('viral', { state, fetchFn: x, generar });
+  assert.match(notas[0], /sin presupuesto de Claude para escribirlo: .*tope mensual/);
+  assert.equal(x.tweets().length + x.refreshes().length, 0, 'X was not asked: nothing to say');
+  assert.ok(state.eventos.some((e) => e.tipo === 'aviso' && /sin presupuesto de Claude/.test(e.msg)));
+  assert.equal(state.redes.x_diario['2026-12-20'].viral, undefined, 'the post is still owed');
+  await assert.rejects(publica('viral', { generar: async () => { throw new Error('otro fallo'); } }), /otro fallo/, 'other errors still fail loudly');
 });
 
 test('publicar: si X rechaza el primer post no se cuenta el del día; si el hilo queda a medias, sí y no se repite', async () => {

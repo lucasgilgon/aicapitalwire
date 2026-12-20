@@ -28,6 +28,7 @@ import { ARTICLES_DIR, ARTICULOS_DIR, articleUrl, destinoDe, loadAllArticles, SI
 import { LABEL, LABEL_AUTO, LABEL_BLOCKED, LABEL_ES, LABEL_URGENT, cleanStreak } from './publicacion.mjs';
 import { xAllowance } from './lib/social.mjs';
 import { estadoRedes } from './lib/redes.mjs';
+import { techoDeRitmo } from './lib/xcupo.mjs';
 import { claveArticulo, deUrl, googleToken, gscQuery, lectoresLine, ventana } from './lib/lectores.mjs';
 import { esProgramada, reciente, VENTANAS } from './lib/reloj.mjs';
 
@@ -75,7 +76,7 @@ export function redesLine(state, config) {
   const resto = conX ? 'LinkedIn lo publicas tú' : 'X y LinkedIn los publicas tú';
   const xc = config.distribucion.redes.x;
   const gastoX = conX
-    ? ` **X, publicar:** ${(state.redes?.x_gasto?.[new Date().toISOString().slice(0, 7)] ?? 0).toFixed(2)} $ de ${xc.max_usd_al_mes ?? 10} $ este mes, hasta ${xc.max_hilos_al_dia ?? 4} hilos al día (la cifra buena está en la consola de X).`
+    ? ` **X, publicar:** ${(state.redes?.x_gasto?.[new Date().toISOString().slice(0, 7)] ?? 0).toFixed(2)} $ de ${xc.max_usd_al_mes ?? 10} $ este mes, hasta ${xc.max_hilos_al_dia ?? 4} hilos al día${xc.ritmo?.activo ? `; al ritmo del mes, los posts con enlace llegan hoy hasta ${techoDeRitmo(xc).toFixed(2)} $` : ''} (la cifra buena está en la consola de X).`
     : '';
   const manual = (config.distribucion.redes.envio ?? 'manual') !== 'automatico';
   return manual
