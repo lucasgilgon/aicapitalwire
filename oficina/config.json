@@ -165,7 +165,7 @@
     "indexnow": true,
     "indexnow_clave": "3cec4450d5cebe086468d5013c260393",
     "redes": {
-      "_lee_esto": "Bluesky y Telegram: con «envio» en «manual» la oficina deja el post y el mensaje en el issue «Para redes» y no envía nada hasta que pones en ese issue la etiqueta oficina:enviar; envía lo que diga el issue entonces, una vez. Con «automatico» (como está desde el 20-dic-2026) los publica sola al fusionar, cuando la página ya responde. Cada edición puede tener su cuenta (o la misma para las dos). Bluesky: «handle» sin @ y, en GitHub, un secreto con una contraseña de aplicación (Ajustes → Privacidad y seguridad → Contraseñas de aplicación), nunca la de la cuenta. Telegram: un bot de @BotFather como administrador del canal, su token en el secreto TELEGRAM_BOT_TOKEN y el canal como @nombre. Vacío = esa red no publica esa edición. X: publica el hilo del issue con la cuenta que autorizó x-autorizar.mjs; necesita los secretos X_CLIENT_ID, X_CLIENT_SECRET, X_REFRESH_TOKEN y X_CLAVE_ESTADO (sin ellos, X queda apagado), publica como mucho «max_hilos_al_dia» hilos al día y sigue el mismo «envio» que las demás redes.",
+      "_lee_esto": "Bluesky y Telegram: con «envio» en «manual» la oficina deja el post y el mensaje en el issue «Para redes» y no envía nada hasta que pones en ese issue la etiqueta oficina:enviar; envía lo que diga el issue entonces, una vez. Con «automatico» (como está desde el 20-dic-2026) los publica sola al fusionar, cuando la página ya responde. Cada edición puede tener su cuenta (o la misma para las dos). Bluesky: «handle» sin @ y, en GitHub, un secreto con una contraseña de aplicación (Ajustes → Privacidad y seguridad → Contraseñas de aplicación), nunca la de la cuenta. Telegram: un bot de @BotFather como administrador del canal, su token en el secreto TELEGRAM_BOT_TOKEN y el canal como @nombre. Vacío = esa red no publica esa edición. X: publica el hilo del issue con la cuenta que autorizó x-autorizar.mjs; necesita los secretos X_CLIENT_ID, X_CLIENT_SECRET, X_REFRESH_TOKEN y X_CLAVE_ESTADO (sin ellos, X queda apagado), publica como mucho «max_hilos_al_dia» hilos al día y «max_usd_al_mes» dólares al mes (X cobra 0,015 $ por post y 0,20 $ si el post lleva enlace: son «usd_por_post» y «usd_por_post_con_enlace»; si X cambia los precios, cámbialos aquí) y sigue el mismo «envio» que las demás redes.",
       "envio": "automatico",
       "bluesky": {
         "activo": true,
@@ -183,7 +183,10 @@
         "activo": true,
         "usuario": "AICapitalWire",
         "ediciones": ["en", "es"],
-        "max_hilos_al_dia": 4
+        "max_hilos_al_dia": 4,
+        "max_usd_al_mes": 10,
+        "usd_por_post": 0.015,
+        "usd_por_post_con_enlace": 0.2
       }
     }
   }

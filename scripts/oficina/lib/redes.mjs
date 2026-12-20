@@ -170,6 +170,18 @@ export function hiloX(posts) {
   return { posts: limpios };
 }
 
+/**
+ * What X charges for a thread (https://docs.x.com/x-api/getting-started/pricing):
+ * a post that carries a link costs far more than one without. The prices are in
+ * the config, because X changes them.
+ */
+export function xCosteHilo(posts, precios = {}) {
+  const sin = precios.usd_por_post ?? 0.015;
+  const con = precios.usd_por_post_con_enlace ?? 0.2;
+  const total = posts.reduce((t, p) => t + (/https?:\/\/\S+/.test(p) ? con : sin), 0);
+  return Math.round(total * 1e4) / 1e4;
+}
+
 const sealKey = (secret) => createHash('sha256').update(`acw-x-token-v1:${secret}`).digest();
 
 /** Encrypts a token for the board: «v1.iv.tag.ciphertext», all base64url. A new iv every time. */

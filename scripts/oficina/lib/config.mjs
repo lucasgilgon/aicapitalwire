@@ -114,7 +114,7 @@ export function validateConfig(c) {
   const redes = (c.distribucion.redes ??= {});
   redes.bluesky = { activo: false, cuentas: {}, ...redes.bluesky };
   redes.telegram = { activo: false, secreto: 'TELEGRAM_BOT_TOKEN', canales: {}, ...redes.telegram };
-  redes.x = { activo: false, usuario: '', ediciones: ['en', 'es'], max_hilos_al_dia: 4, ...redes.x };
+  redes.x = { activo: false, usuario: '', ediciones: ['en', 'es'], max_hilos_al_dia: 4, max_usd_al_mes: 10, usd_por_post: 0.015, usd_por_post_con_enlace: 0.2, ...redes.x };
   redes.envio ??= 'manual';
   need(['manual', 'automatico'].includes(redes.envio), '«distribucion.redes.envio» es "manual" (envías tú con la etiqueta oficina:enviar) o "automatico"');
   const secretName = /^[A-Z][A-Z0-9_]*$/;
@@ -131,6 +131,9 @@ export function validateConfig(c) {
     '«distribucion.redes.x.ediciones» es una lista con en y/o es');
   need(Number.isInteger(redes.x.max_hilos_al_dia) && redes.x.max_hilos_al_dia >= 1 && redes.x.max_hilos_al_dia <= 20,
     '«distribucion.redes.x.max_hilos_al_dia» es un número entero de 1 a 20');
+  for (const campo of ['max_usd_al_mes', 'usd_por_post', 'usd_por_post_con_enlace']) {
+    need(isNumber(redes.x[campo]) && redes.x[campo] >= 0, `«distribucion.redes.x.${campo}» es un número de dólares, 0 o más`);
+  }
   need(typeof redes.telegram.secreto === 'string' && secretName.test(redes.telegram.secreto), '«distribucion.redes.telegram.secreto» es el nombre de un secreto de GitHub');
   for (const [ed, canal] of Object.entries(redes.telegram.canales)) {
     need(['en', 'es'].includes(ed), `«distribucion.redes.telegram.canales»: las claves son en y es, no «${ed}»`);
