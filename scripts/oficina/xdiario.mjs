@@ -32,7 +32,7 @@ import { Budget, BudgetError } from './lib/gasto.mjs';
 import { github } from './lib/github.mjs';
 import { loadAllArticles, loadTrackers, SITE_URL } from './lib/contenido.mjs';
 import { arr, ask, obj, str } from './lib/llm.mjs';
-import { unsupportedFigures } from './lib/cifras.mjs';
+import { extractFigures, unsupportedFigures } from './lib/cifras.mjs';
 import { clip } from './lib/texto.mjs';
 import { FORBIDDEN, FORBIDDEN_ES } from './lib/verificar.mjs';
 import { hiloX, X_SECRETS, xAccessToken, xCosteHilo, xLength, xPostThread } from './lib/redes.mjs';
@@ -46,6 +46,10 @@ export const TIPOS = ['viral', 'tema', 'roiblaze'];
 export const MAX_POST = 270;
 /** With a link in the post: X counts it as 23, plus the blank line before it. */
 export const MAX_POST_CON_ENLACE = 250;
+/** More figures than this in a post is a pile of statistics (the first real post had six and nobody cared). */
+export const MAX_CIFRAS_VIRAL = 3;
+export const MAX_CIFRAS_GANCHO = 3;
+export const MAX_CIFRAS_POST = 4;
 const ROIBLAZE_URL = 'https://www.roiblaze.com/';
 
 // ---------------------------------------------------------------------------
@@ -74,11 +78,12 @@ export const PROHIBIDAS_ROIBLAZE = [
  * @param {'en'|'es'} [o.locale]
  * @param {number} [o.max]
  * @param {boolean} [o.enlace]     the post may carry a link
+ * @param {number} [o.maxCifras]    more figures than this is a pile of statistics, not a post
  * @param {RegExp} [o.marca]       a word the post must contain
  * @param {Array<[RegExp, string]>} [o.extra] more forbidden phrases
  * @returns {string[]}
  */
-export function problemasDePost(texto, { evidencia, locale = 'en', max = MAX_POST, enlace = false, marca = null, extra = [] }) {
+export function problemasDePost(texto, { evidencia, locale = 'en', max = MAX_POST, enlace = false, marca = null, maxCifras = null, extra = [] }) {
   const t = String(texto ?? '').trim();
   if (!t) return ['el post está vacío'];
   const problemas = [];
@@ -87,6 +92,10 @@ export function problemasDePost(texto, { evidencia, locale = 'en', max = MAX_POS
   if (/(^|[\s(])@\w/.test(t)) problemas.push('menciona una cuenta con @');
   if ((t.match(/#\w/g) ?? []).length > 2) problemas.push('lleva más de dos etiquetas');
   if (marca && !marca.test(t)) problemas.push(`no dice «${marca.source.replace(/\\/g, '')}»`);
+  if (maxCifras != null) {
+    const n = extractFigures(t, { locale }).length;
+    if (n > maxCifras) problemas.push(`lleva ${n} cifras y el máximo son ${maxCifras}: es un volcado de datos, no un post; quédate con la cifra que sostiene la idea y cuéntala con palabras`);
+  }
   for (const [re, porque] of [...(locale === 'es' ? [...FORBIDDEN_ES, ...FORBIDDEN] : FORBIDDEN), ...extra]) {
     if (re.test(t)) problemas.push(`frase prohibida: ${porque}`);
   }
@@ -205,12 +214,48 @@ export const MARGEN = (max) => max - 40;
 const POST_SCHEMA = obj({ post: str('The post, ready to publish') });
 const HILO_SCHEMA = obj({ posts: arr(str(), '4 to 6 posts; the first is the hook') });
 
+/** One shape a day, in turn, so the account never sounds like a template. */
+export const FORMAS_VIRAL = [
+  'a contrast: two things that should go together and do not',
+  'an irony: the people who do or build something cannot do the obvious thing with it',
+  'plain English: the hard result put the way a smart friend would say it over dinner',
+  'a consequence: what changes, and for whom, because of the fact',
+  'a question the facts answer: ask it, then answer in one line',
+  'one number only, in context, and what it means in human terms',
+];
+
+export const formaDe = (n) => FORMAS_VIRAL[n % FORMAS_VIRAL.length];
+
 const VIRAL_SYSTEM = `
-You write ONE standalone post for X from the AI Capital Wire account, built from a single article. It has to stop the scroll and be worth sharing: open with the most striking fact or figure of the piece (a surprising number, a contrast, a consequence) in one or two short sentences, and deliver it in full. The post must make sense to someone who has never seen the article. Rules: only facts and figures that are in the article, no hype, no clickbait, no teaser that the post does not pay off ("here's why", "you won't believe"), never tell anyone to buy or sell. NO link, no domain name, no @ mentions, no hashtags, at most one emoji. British spelling. Aim for about ${MARGEN(MAX_POST)} characters and never go over ${MAX_POST}: a post over the limit is thrown away, and you count characters badly, so leave room.
+You write ONE standalone post for X from the AI Capital Wire account (AI, capital and geopolitics, for investors), built from a single article. Its only job: make a stranger stop scrolling, think "wait, really?", and share it or follow.
+
+How:
+- Take ONE idea from the article, the most surprising or the most consequential, and drop everything else. Never summarise the article and never line up findings.
+- The first line carries the tension in plain words (an irony, a contradiction, a consequence), not a statistic. Someone who has never heard of the topic must understand it at once and want the next line.
+- At most 2 figures in the whole post (3 only if the idea cannot work without), each one carrying the point and with enough context to mean something. Never put statistics one after another. A figure can be said in words when that is clearer ("less than half", "one in three") as long as it follows directly from a figure in the article.
+- Short sentences, usually one per line with a blank line between them. The last line lands the "so what" for an investor or a builder, using only what follows directly from the facts: no new facts, no prediction, no advice.
+- A human voice, plain words, no jargon. Never open with "Here's", "Thread", "Breaking" or a count of what was found.
+
+Hard rules: only facts and figures that are in the article; no hype, no clickbait, no teaser the post does not pay off; never tell anyone to buy or sell. NO link, no domain name, no @ mentions, no hashtags, at most one emoji. British spelling. Aim for 150 to ${MARGEN(MAX_POST)} characters and never go over ${MAX_POST}: a post over the limit is thrown away and you count characters badly, so leave room.
+
+What NOT to do, a pile of statistics with no idea in it (this one was published and fell flat): "OpenAI asked 94 of its own researchers what their Codex agents had decided. They got 45% right, and said they were unsure 43% of the time. On decisions rated most important, accuracy was 51% against 33% for random guessing. Codex disclosed only 60% of those decisions."
+
+The shape that works (placeholders, not words to copy):
+[The irony or the consequence, in one plain sentence.]
+
+[The one figure that proves it, with its context.]
+
+[The so-what, in one line.]
 `.trim();
 
 const TEMA_SYSTEM = `
-You write a thread for X from the AI Capital Wire account about ONE data tracker, built to spread and to send people to the chart on the site. Post 1 is the hook and must work alone: the single most striking number or contrast in the data, in one or two short sentences, no link. Posts 2 to 4 carry what the data shows, one idea each, in plain words. The last post tells the reader the full chart is on AI Capital Wire in one short sentence; do NOT write any link or domain, it is added after it. Rules: use only the numbers in the facts you are given and quote them as they are, never calculate a new one; say what moved and by how much, and explain a cause only if the notes say so; no hype, no clickbait, no advice to buy or sell. No @ mentions, no hashtags beyond two, at most one emoji in the whole thread. British spelling. Aim for about ${MARGEN(MAX_POST)} characters per post and never go over ${MAX_POST} (a post over the limit is thrown away, and you count characters badly, so leave room); 4 to 6 posts.
+You write a thread for X from the AI Capital Wire account about ONE data tracker. The goal: make strangers stop, read to the end and click through to the full chart on the site.
+
+Post 1 (the hook) must work alone: the one thing in the data that makes a smart person think "wait, really?", the surprise or the consequence in plain words, with at most 3 figures. Never open with the name of the tracker or with a list of numbers. No link.
+Posts 2 to 4: one idea per post. Each starts with the point in plain words and then gives the figure that proves it, with at most 4 figures per post. Say what moved and by how much; give a cause only if the notes state it. Short sentences, a human voice, no jargon.
+The last post tells the reader, in one short sentence, that the full chart is on AI Capital Wire. Do NOT write any link or domain: it is added after it.
+
+Hard rules: use only the numbers in the facts you are given and quote them as they are, never calculate a new one; no hype, no clickbait, no advice to buy or sell. No @ mentions, no hashtags beyond two, at most one emoji in the whole thread. British spelling. Aim for about ${MARGEN(MAX_POST)} characters per post and never go over ${MAX_POST} (a post over the limit is thrown away and you count characters badly, so leave room); 4 to 6 posts.
 `.trim();
 
 const roiblazeSystem = (max) =>
@@ -230,14 +275,14 @@ export async function conReintento(intento) {
   return ultimo;
 }
 
-const preguntar = ({ config, budget, system, user, schema, maxTokens }) =>
+const preguntar = ({ config, budget, system, user, schema, maxTokens, effort = 'low' }) =>
   ask({
     label: 'X diario',
     model: modeloDe(config, 'distribucion'),
     budget,
     system,
     user,
-    effort: 'low',
+    effort,
     schema,
     maxUsd: budget.share('distribucion'),
     minOutputTokens: 500,
@@ -249,23 +294,25 @@ async function generarViral({ config, state, now, budget }) {
   const a = elegirArticulo(await loadAllArticles(), { state, now, dias: d.dias, ediciones: ['en'] });
   if (!a) return { nada: `no hay un artículo en inglés de los últimos ${d.dias} días sin usar` };
   const evidencia = [a.title, a.description, a.body];
+  const n = state.redes?.postdia?.n ?? 0;
   const r = await conReintento(async (aviso) => {
     const { json, usd } = await preguntar({
       config,
       budget,
       system: VIRAL_SYSTEM,
-      user: `<article>\n# ${a.title}\n\n${a.description}\n\n${clip(a.body, 8000)}\n</article>${aviso}`,
+      user: `Today's shape: ${formaDe(n)}.\n\n<article>\n# ${a.title}\n\n${a.description}\n\n${clip(a.body, 8000)}\n</article>${aviso}`,
       schema: POST_SCHEMA,
-      maxTokens: 1500,
+      maxTokens: 2000,
+      effort: 'medium',
     });
     const post = String(json.post ?? '').trim();
-    return { posts: [post], usd, problemas: problemasDePost(post, { evidencia, locale: a.edicion }) };
+    return { posts: [post], usd, problemas: problemasDePost(post, { evidencia, locale: a.edicion, maxCifras: MAX_CIFRAS_VIRAL }) };
   });
   return {
     ...r,
     etiqueta: a.title,
     marcar: (s) => {
-      s.redes.postdia = { usados: [...(s.redes.postdia?.usados ?? []), `${a.edicion}:${a.slug}`].slice(-40) };
+      s.redes.postdia = { usados: [...(s.redes.postdia?.usados ?? []), `${a.edicion}:${a.slug}`].slice(-40), n: n + 1 };
     },
   };
 }
@@ -283,13 +330,14 @@ async function generarTema({ config, state, now, budget }) {
       system: TEMA_SYSTEM,
       user: `<facts>\n${hechos}\n</facts>${aviso}`,
       schema: HILO_SCHEMA,
-      maxTokens: 3000,
+      maxTokens: 4000,
+      effort: 'medium',
     });
     const posts = (json.posts ?? []).map((p) => String(p ?? '').trim()).filter(Boolean);
     const problemas = [];
     if (posts.length < 3) problemas.push('el hilo necesita al menos 3 posts');
     if (posts.length > 6) problemas.push('el hilo tiene más de 6 posts');
-    posts.forEach((p, i) => problemas.push(...problemasDePost(p, { evidencia: [hechos], locale: 'en' }).map((x) => `post ${i + 1}: ${x}`)));
+    posts.forEach((p, i) => problemas.push(...problemasDePost(p, { evidencia: [hechos], locale: 'en', maxCifras: i === 0 ? MAX_CIFRAS_GANCHO : MAX_CIFRAS_POST }).map((x) => `post ${i + 1}: ${x}`)));
     return { posts, usd, problemas };
   });
   const enlace = enlaceTracker(t.slug, config.distribucion.utm_campaign);
