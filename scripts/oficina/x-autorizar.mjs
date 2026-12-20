@@ -46,7 +46,7 @@ import { Writable } from 'node:stream';
 export const AUTHORIZE_URL = 'https://x.com/i/oauth2/authorize';
 export const TOKEN_URL = 'https://api.x.com/2/oauth2/token';
 export const ME_URL = 'https://api.x.com/2/users/me';
-export const SCOPES = ['tweet.read', 'tweet.write', 'users.read', 'offline.access'];
+export const SCOPES = ['tweet.read', 'tweet.write', 'users.read', 'media', 'offline.access'];
 /** Must match, character for character, one of the Callback URLs saved in the X app. */
 export const DEFAULT_REDIRECT = 'http://127.0.0.1:8976/callback';
 export const TOKEN_FILE = join(homedir(), '.aicapitalwire', 'x-tokens.json');

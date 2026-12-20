@@ -31,11 +31,11 @@ import { addSpend, openState, record, spentThisMonth } from './lib/estado.mjs';
 import { Budget, BudgetError } from './lib/gasto.mjs';
 import { github } from './lib/github.mjs';
 import { loadAllArticles, loadTrackers, SITE_URL } from './lib/contenido.mjs';
-import { arr, ask, obj, str } from './lib/llm.mjs';
+import { arr, ask, int, obj, str } from './lib/llm.mjs';
 import { extractFigures, unsupportedFigures } from './lib/cifras.mjs';
 import { clip } from './lib/texto.mjs';
 import { FORBIDDEN, FORBIDDEN_ES } from './lib/verificar.mjs';
-import { hiloX, X_SECRETS, xAccessToken, xCosteHilo, xLength, xPostThread } from './lib/redes.mjs';
+import { hiloX, X_SECRETS, xAccessToken, xCosteHilo, xCosteImagenes, xLength, xPostThread, xSubirImagen } from './lib/redes.mjs';
 import { cupoX } from './lib/xcupo.mjs';
 import { envioManual } from './distribucion.mjs';
 import { LABEL } from './publicacion.mjs';
@@ -68,6 +68,7 @@ export const PROHIBIDAS_ROIBLAZE = [
   [/\bm[aá]s (?:clientes|ventas|visitas|llamadas|reservas)\b|\bduplica\w*|\bmultiplica\w*/i, 'promete resultados'],
   [/\b(?:rese[ñn]as?|estrellas|valoraci(?:ón|ones)|testimonios?|opiniones)\b/i, 'usa reseñas o valoraciones'],
   [/\b\d{3}[ .-]?\d{3}[ .-]?\d{3}\b/, 'escribe un teléfono'],
+  [/(?=[^]*\blanding\b)(?=[^]*\bbaj(?:a|an|ar|ará|arán|aría)\b)/i, 'dice que la cuota baja y en la Landing no baja (pasa de 79 € a 80 € en el mes 13)'],
 ];
 
 /**
@@ -185,7 +186,7 @@ export const ANGULOS_ROIBLAZE = [
   'el plazo: cuántos días tarda una web y qué pasa en cada tramo',
   'la garantía: qué pasa si el diseño no te convence',
   'pago único o cuota mensual: qué lleva cada uno',
-  'el mes 13: la web pasa a ser tuya y la cuota baja',
+  'el mes 13: la web pasa a ser tuya y la cuota pasa a la de mantenimiento (baja en Presencia Online, Negocio Digital y Tienda Online; en la Landing no baja)',
   'trabajar con una sola persona y un máximo de 3 proyectos al mes',
   'el presupuesto cerrado y por escrito en menos de 24 horas laborables',
   'la tienda online: qué incluye y cuánto cuesta',
@@ -199,7 +200,54 @@ export const ANGULOS_ROIBLAZE = [
   'cómo se trabaja: los cuatro pasos desde la llamada hasta la publicación',
 ];
 
-export const anguloDe = (n) => ANGULOS_ROIBLAZE[n % ANGULOS_ROIBLAZE.length];
+/** While the offer runs, ROIBlaze talks only about paying once: no angle about monthly fees, the 13th month or leaving. */
+export const angulosDe = (sinCuota = false) => (sinCuota ? ANGULOS_ROIBLAZE.filter((a) => !/cuota|permanencia|mes 13/i.test(a)) : ANGULOS_ROIBLAZE);
+
+export const anguloDe = (n, sinCuota = false) => {
+  const lista = angulosDe(sinCuota);
+  return lista[n % lista.length];
+};
+
+// ---------------------------------------------------------------------------
+// The limited-time offer (config: distribucion.redes.x.diario.roiblaze.oferta)
+// ---------------------------------------------------------------------------
+
+/** The real webs whose photos (their roiblaze.com screenshots) go in the offer thread. */
+export const FOTOS_ROIBLAZE = {
+  'panda-cars': { archivo: 'oficina/fotos/roiblaze/panda-cars.webp', nombre: /panda/i },
+  shizukesa: { archivo: 'oficina/fotos/roiblaze/shizukesa.webp', nombre: /shizukesa/i },
+  'reformas-quinones': { archivo: 'oficina/fotos/roiblaze/reformas-quinones.webp', nombre: /qui[ñn]ones/i },
+};
+
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+/** «2027-01-10» → «10 de enero». */
+export const fechaEs = (iso) => {
+  const [, m, d] = String(iso).split('-').map(Number);
+  return `${d} de ${MESES[m - 1]}`;
+};
+/** Today's date in Madrid as «2027-01-10»: the offer lasts until the end of that day there. */
+export const diaMadrid = (now) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(now);
+
+/** The offer, if it is on and its last day has not passed; null otherwise (it expires by itself). */
+export function ofertaVigente(config, now = new Date()) {
+  const o = config.distribucion?.redes?.x?.diario?.roiblaze?.oferta;
+  return o?.activa && diaMadrid(now) <= o.hasta ? o : null;
+}
+
+/** Whether it is time for the offer thread: never sent, or `hilo_cada_dias` days since the last one (0 = once). */
+export function hiloDebido(state, oferta, now = new Date()) {
+  const ultimo = state.redes?.roiblaze?.oferta_hilo;
+  if (!ultimo) return true;
+  if (!oferta.hilo_cada_dias) return false;
+  return (Date.parse(diaMadrid(now)) - Date.parse(ultimo)) / 864e5 >= oferta.hilo_cada_dias;
+}
+
+/** What Claude is told about the offer: it goes under the fact sheet and wins over its price table. */
+export const textoOferta = (o) =>
+  `## OFERTA VIGENTE (manda sobre la tabla de planes de arriba)\n\nHasta el ${fechaEs(o.hasta)} de ${o.hasta.slice(0, 4)}, incluido, la Landing cuesta ${o.precio_eur} € en pago único, en vez de ${o.precio_normal_eur} €. ${o.texto ?? ''}`.trim();
+
+/** Only paying once is offered for now, so nothing about monthly fees goes out (the Landing's 79 € is one). */
+export const PROHIBIDAS_OFERTA = [[/\bcuotas?\b|\bmensualidad(?:es)?\b|\b79\b/i, 'habla de cuotas mensuales y ahora solo se ofrece el pago único']];
 
 /** Every `cada` posts one carries the link (0 = never). */
 export const llevaEnlace = (n, cada) => cada > 0 && n % cada === cada - 1;
@@ -354,32 +402,114 @@ async function generarTema({ config, state, now, budget }) {
   };
 }
 
-async function generarRoiblaze({ config, state, budget }) {
+const HILO_ROIBLAZE_SCHEMA = obj({
+  posts: arr(str(), '4 to 6 posts; the first is the hook with the offer'),
+  post_de_los_proyectos: int('1-based number of the post that names Panda Cars, Shizukesa and Reformas Quiñones; the three photos are attached to it'),
+});
+
+const roiblazeHiloSystem = () =>
+  `
+Escribes un HILO de X, en español de España, de ROIBlaze, el estudio de diseño web de Lucas Gil en Alcorcón (Madrid). Sale desde la cuenta de AI Capital Wire, así que tiene que quedar claro que habla ROIBlaze: nómbralo en el primer o el segundo post. Anuncia la OFERTA VIGENTE de <datos>, con su precio y su fecha límite tal como están allí, y cuenta por qué merece la pena usando solo lo que dice <datos>: ninguna cifra, precio, plazo, condición ni proyecto que no esté ahí.
+
+Forma del hilo, de 4 a 6 posts:
+1. El gancho: la oferta con su precio y su fecha límite en una o dos frases, que se entienda sin leer nada más. Sin saludo, sin pregunta retórica, sin escribir «hilo».
+2. Qué lleva la Landing y para quién es: un dueño de negocio que no sabe de webs.
+3. El plazo y cómo se trabaja, en palabras llanas.
+4. Tres webs reales entregadas: Panda Cars, Shizukesa y Reformas Quiñones, una frase de cada una con lo que se hizo. Es el post de los proyectos: se le adjuntan las tres fotos, así que no las describas.
+5. (opcional) La garantía, y que trabajas solo con un máximo de 3 proyectos al mes.
+6. El último termina con una frase corta que invita a pedir presupuesto y acaba en dos puntos: el enlace se añade debajo, no lo escribas.
+
+Primera persona del singular, como Lucas (trabaja solo), tono directo y sin adornos. Un post, una idea. Nada de promesas de resultados ni de posiciones en Google, nada de reseñas ni valoraciones, no digas «gratis», sin teléfono, sin correo, sin enlaces, sin etiquetas ni menciones, como mucho un emoji en todo el hilo. Nada de urgencia inventada: la única fecha es la de la oferta. No hables de cuotas mensuales ni de mensualidades: solo del pago único. Cada post apunta a unos ${MARGEN(MAX_POST)} caracteres y no pasa nunca de ${MAX_POST} (el último, de ${MAX_POST_CON_ENLACE}); se te da mal contar caracteres, deja margen.
+`.trim();
+
+/** Why an offer thread cannot go out. `proyectos` is the post Claude says carries the three webs. */
+export function problemasDeHiloRoiblaze(posts, { datos, oferta, proyectos }) {
+  const problemas = [];
+  if (posts.length < 4) problemas.push('el hilo necesita al menos 4 posts');
+  if (posts.length > 6) problemas.push('el hilo tiene más de 6 posts');
+  const ultimo = oferta.enlace === false ? MAX_POST : MAX_POST_CON_ENLACE;
+  posts.forEach((p, i) => {
+    const max = i === posts.length - 1 ? ultimo : MAX_POST;
+    problemas.push(...problemasDePost(p, { evidencia: [datos], locale: 'es', max, maxCifras: MAX_CIFRAS_POST, extra: [...PROHIBIDAS_ROIBLAZE, ...PROHIBIDAS_OFERTA] }).map((x) => `post ${i + 1}: ${x}`));
+  });
+  if (!posts.some((p) => /roiblaze/i.test(p))) problemas.push('ningún post nombra ROIBlaze');
+  if (posts[0] && !new RegExp(`\\b${oferta.precio_eur}\\b`).test(posts[0])) problemas.push(`el primer post no dice el precio de la oferta (${oferta.precio_eur} €)`);
+  const fecha = fechaEs(oferta.hasta);
+  if (!posts.some((p) => p.toLowerCase().includes(fecha))) problemas.push(`ningún post dice hasta cuándo dura la oferta («${fecha}»)`);
+  const k = Number(proyectos);
+  if (!Number.isInteger(k) || k < 2 || k > posts.length) {
+    problemas.push('post_de_los_proyectos tiene que ser el número de un post del hilo, del 2 al último');
+  } else {
+    for (const [clave, f] of Object.entries(FOTOS_ROIBLAZE)) {
+      if (!f.nombre.test(posts[k - 1])) problemas.push(`el post de los proyectos (${k}) no nombra a ${clave}`);
+    }
+  }
+  return problemas;
+}
+
+const urlRoiblaze = (config) => `${ROIBLAZE_URL}?utm_source=x&utm_medium=social&utm_campaign=${encodeURIComponent(config.distribucion.utm_campaign)}`;
+
+/** The offer thread: the three photos on the post about real webs, the link to roiblaze.com under the last one. */
+async function generarHiloOferta({ config, state, now, budget, oferta, datos }) {
+  const recientes = state.redes?.roiblaze?.recientes ?? [];
+  const r = await conReintento(async (aviso) => {
+    const { json, usd } = await preguntar({
+      config,
+      budget,
+      system: roiblazeHiloSystem(),
+      user: `Posts recientes (no repitas su arranque ni su cierre):\n${recientes.map((p) => `- ${p}`).join('\n') || '- (ninguno)'}\n\n<datos>\n${datos}\n</datos>${aviso}`,
+      schema: HILO_ROIBLAZE_SCHEMA,
+      maxTokens: 4000,
+      effort: 'medium',
+    });
+    const posts = (json.posts ?? []).map((p) => String(p ?? '').trim()).filter(Boolean);
+    return { posts, usd, proyectos: json.post_de_los_proyectos, problemas: problemasDeHiloRoiblaze(posts, { datos, oferta, proyectos: json.post_de_los_proyectos }) };
+  });
+  const primero = r.posts[0];
+  const salida = { posts: r.posts, usd: r.usd, problemas: r.problemas, etiqueta: `hilo de la oferta de la Landing (${oferta.precio_eur} €)` };
+  if (!r.problemas.length) {
+    if (oferta.enlace !== false) salida.posts = [...r.posts.slice(0, -1), `${r.posts.at(-1)}\n\n${urlRoiblaze(config)}`];
+    salida.medios = r.posts.map((_, i) => (i === Number(r.proyectos) - 1 ? Object.keys(FOTOS_ROIBLAZE) : []));
+  }
+  return {
+    ...salida,
+    marcar: (s) => {
+      s.redes.roiblaze = { ...s.redes.roiblaze, recientes: [...recientes, primero].slice(-8), oferta_hilo: diaMadrid(now) };
+    },
+  };
+}
+
+async function generarRoiblaze({ config, state, now = new Date(), budget, hiloOferta = false }) {
   const d = config.distribucion.redes.x.diario.roiblaze;
+  const oferta = ofertaVigente(config, now);
   const n = state.redes?.roiblaze?.n ?? 0;
   const recientes = state.redes?.roiblaze?.recientes ?? [];
-  const datos = await readFile(join(ROOT, 'oficina/roiblaze.md'), 'utf8');
+  const hoja = await readFile(join(ROOT, 'oficina/roiblaze.md'), 'utf8');
+  const datos = oferta ? `${hoja}\n\n${textoOferta(oferta)}` : hoja;
+  if (oferta && hiloOferta) return generarHiloOferta({ config, state, now, budget, oferta, datos });
   const conEnlace = llevaEnlace(n, d.enlace_cada);
   const max = conEnlace ? MAX_POST_CON_ENLACE : MAX_POST;
+  const angulo = anguloDe(n, Boolean(oferta));
+  const extra = [...PROHIBIDAS_ROIBLAZE, ...(oferta ? PROHIBIDAS_OFERTA : [])];
   const r = await conReintento(async (aviso) => {
     const { json, usd } = await preguntar({
       config,
       budget,
       system: roiblazeSystem(max),
-      user: `Ángulo de hoy: ${anguloDe(n)}\n\nPosts recientes (no repitas su arranque ni su cierre):\n${recientes.map((p) => `- ${p}`).join('\n') || '- (ninguno)'}\n\n<datos>\n${datos}\n</datos>${aviso}`,
+      user: `Ángulo de hoy: ${angulo}\n\nPosts recientes (no repitas su arranque ni su cierre):\n${recientes.map((p) => `- ${p}`).join('\n') || '- (ninguno)'}\n\n<datos>\n${datos}\n</datos>${aviso}`,
       schema: POST_SCHEMA,
       maxTokens: 1500,
     });
     const post = String(json.post ?? '').trim();
-    return { posts: [post], usd, problemas: problemasDePost(post, { evidencia: [datos], locale: 'es', max, marca: /roiblaze/i, extra: PROHIBIDAS_ROIBLAZE }) };
+    return { posts: [post], usd, problemas: problemasDePost(post, { evidencia: [datos], locale: 'es', max, marca: /roiblaze/i, extra }) };
   });
   const texto = r.posts[0];
-  if (!r.problemas.length && conEnlace) r.posts = [`${texto}\n\n${ROIBLAZE_URL}?utm_source=x&utm_medium=social&utm_campaign=${encodeURIComponent(config.distribucion.utm_campaign)}`];
+  if (!r.problemas.length && conEnlace) r.posts = [`${texto}\n\n${urlRoiblaze(config)}`];
   return {
     ...r,
-    etiqueta: anguloDe(n),
+    etiqueta: angulo,
     marcar: (s) => {
-      s.redes.roiblaze = { n: n + 1, recientes: [...recientes, texto].slice(-8) };
+      s.redes.roiblaze = { ...s.redes.roiblaze, n: n + 1, recientes: [...recientes, texto].slice(-8) };
     },
   };
 }
@@ -418,9 +548,26 @@ export async function publicarDiario({ tipo, config, state, env = process.env, f
   const minimo = cupo.admite(tipo === 'tema' ? ['x\n\nhttps://aicapitalwire.com/x'] : ['x']);
   if (!minimo.ok) return aviso(minimo.motivo);
 
+  // The offer thread carries photos, and a token authorised before X's «media» permission cannot upload them:
+  // ask X what this authorisation covers before spending Claude on a thread that could not go out.
+  const oferta = tipo === 'roiblaze' ? ofertaVigente(config, now) : null;
+  const tocaHilo = Boolean(oferta) && hiloDebido(state, oferta, now);
+  let accessToken = null;
+  let hiloOferta = false;
+  if (tocaHilo) {
+    const info = {};
+    accessToken = await xAccessToken({ state, env, fetchFn, now, persistir, info });
+    hiloOferta = /(^|\s)media(\s|$)/.test(info.scope);
+    const hoy = diaMadrid(now);
+    if (!hiloOferta && state.redes.roiblaze?.aviso_media !== hoy) {
+      state.redes.roiblaze = { ...state.redes.roiblaze, aviso_media: hoy };
+      record(state, { dep: 'distribucion', tipo: 'aviso', msg: 'X (roiblaze): el hilo de la oferta espera: al permiso de X le falta «media» (fotos). Ejecuta x-autorizar.mjs en tu ordenador y pon el refresh token nuevo en el secreto X_REFRESH_TOKEN; mientras, sale un post normal.' });
+    }
+  }
+
   let g;
   try {
-    g = await generar(tipo, { config, state, now, budget, env });
+    g = await generar(tipo, { config, state, now, budget, env, hiloOferta });
   } catch (err) {
     // The articles may have used up Claude's month: that is a day without this post, not a failed run.
     if (err instanceof BudgetError) return aviso(`sin presupuesto de Claude para escribirlo: ${err.message}`);
@@ -430,28 +577,49 @@ export async function publicarDiario({ tipo, config, state, env = process.env, f
   if (g.problemas?.length) return aviso(`no publico «${g.etiqueta}»: ${g.problemas.join('; ')}`);
   const hilo = hiloX(g.posts);
   if (hilo.problema) return aviso(`no publico «${g.etiqueta}»: ${hilo.problema}`);
-  const admitido = cupo.admite(hilo.posts);
+  const fotos = (g.medios ?? []).flat();
+  const admitido = cupo.admite(hilo.posts, fotos.length);
   if (!admitido.ok) return aviso(`«${g.etiqueta}» sin publicar: ${admitido.motivo}`);
 
-  const accessToken = await xAccessToken({ state, env, fetchFn, now, persistir });
+  accessToken ??= await xAccessToken({ state, env, fetchFn, now, persistir });
   cupo.empezar();
+  // Photos first: a thread that cannot get its photos does not go out half dressed.
+  let subidas = 0;
+  const medios = [];
+  try {
+    for (const claves of g.medios ?? []) {
+      const ids = [];
+      for (const clave of claves) {
+        const bytes = await readFile(join(ROOT, FOTOS_ROIBLAZE[clave].archivo));
+        ids.push(await xSubirImagen({ accessToken, bytes, nombre: `${clave}.webp`, fetchFn }));
+        subidas += 1;
+      }
+      medios.push(ids);
+    }
+  } catch (err) {
+    cupo.cancelar();
+    if (subidas) cupo.cobrar(xCosteImagenes(subidas, x));
+    return aviso(`no publico «${g.etiqueta}»: no puedo subir las fotos (${err.message})`);
+  }
   let url;
   try {
-    url = await xPostThread({ accessToken, posts: hilo.posts, usuario: x.usuario, fetchFn });
+    url = await xPostThread({ accessToken, posts: hilo.posts, medios, usuario: x.usuario, fetchFn });
   } catch (err) {
     if (!err.url) {
       cupo.cancelar(); // nothing went out: it is not today's post
+      if (subidas) cupo.cobrar(xCosteImagenes(subidas, x));
       throw err;
     }
     // The first post is out: it counts, and it is never posted again. Only what went out is charged.
-    cupo.cobrar(xCosteHilo(hilo.posts.slice(0, err.hechos), x));
+    cupo.cobrar(xCosteHilo(hilo.posts.slice(0, err.hechos), x, subidas));
     g.marcar(state);
     return aviso(`el hilo de «${g.etiqueta}» quedó a medias (${err.hechos} de ${err.total}) en ${err.url}: ${err.message}`);
   }
   cupo.cobrar(admitido.coste);
   g.marcar(state);
   record(state, { dep: 'distribucion', tipo: 'ok', msg: `X (${tipo}): «${g.etiqueta}» publicado (${admitido.coste.toFixed(3)} $).`.slice(0, 300), url });
-  return [`${tipo}: publicado «${g.etiqueta}» (${hilo.posts.length} post${hilo.posts.length > 1 ? 's' : ''}, ${admitido.coste.toFixed(3)} $): ${url}`];
+  const conFotos = subidas ? ` con ${subidas} foto${subidas > 1 ? 's' : ''}` : '';
+  return [`${tipo}: publicado «${g.etiqueta}» (${hilo.posts.length} post${hilo.posts.length > 1 ? 's' : ''}${conFotos}, ${admitido.coste.toFixed(3)} $): ${url}`];
 }
 
 async function main() {

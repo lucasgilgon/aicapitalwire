@@ -114,7 +114,7 @@ export function validateConfig(c) {
   const redes = (c.distribucion.redes ??= {});
   redes.bluesky = { activo: false, cuentas: {}, ...redes.bluesky };
   redes.telegram = { activo: false, secreto: 'TELEGRAM_BOT_TOKEN', canales: {}, ...redes.telegram };
-  redes.x = { activo: false, usuario: '', ediciones: ['en', 'es'], max_hilos_al_dia: 4, max_usd_al_mes: 10, usd_por_post: 0.015, usd_por_post_con_enlace: 0.2, ...redes.x };
+  redes.x = { activo: false, usuario: '', ediciones: ['en', 'es'], max_hilos_al_dia: 4, max_usd_al_mes: 10, usd_por_post: 0.015, usd_por_post_con_enlace: 0.2, usd_por_imagen: 0.005, ...redes.x };
   redes.envio ??= 'manual';
   need(['manual', 'automatico'].includes(redes.envio), '«distribucion.redes.envio» es "manual" (envías tú con la etiqueta oficina:enviar) o "automatico"');
   const secretName = /^[A-Z][A-Z0-9_]*$/;
@@ -131,7 +131,7 @@ export function validateConfig(c) {
     '«distribucion.redes.x.ediciones» es una lista con en y/o es');
   need(Number.isInteger(redes.x.max_hilos_al_dia) && redes.x.max_hilos_al_dia >= 1 && redes.x.max_hilos_al_dia <= 20,
     '«distribucion.redes.x.max_hilos_al_dia» es un número entero de 1 a 20');
-  for (const campo of ['max_usd_al_mes', 'usd_por_post', 'usd_por_post_con_enlace']) {
+  for (const campo of ['max_usd_al_mes', 'usd_por_post', 'usd_por_post_con_enlace', 'usd_por_imagen']) {
     need(isNumber(redes.x[campo]) && redes.x[campo] >= 0, `«distribucion.redes.x.${campo}» es un número de dólares, 0 o más`);
   }
   // The month's pace for posts with a link: see techoDeRitmo in lib/xcupo.mjs. Off until the config turns it on.
@@ -156,6 +156,19 @@ export function validateConfig(c) {
     for (const campo of Object.keys(porDefecto).filter((k) => !['activo', 'al_dia'].includes(k))) {
       need(Number.isInteger(d[campo]) && d[campo] >= 0 && d[campo] <= 60, `«distribucion.redes.x.diario.${tipo}.${campo}» es un número entero de 0 a 60`);
     }
+  }
+  // A limited-time offer ROIBlaze's posts announce (scripts/oficina/xdiario.mjs); it expires by itself on `hasta`.
+  const oferta = diario.roiblaze.oferta;
+  if (oferta !== undefined) {
+    const o = (diario.roiblaze.oferta = { activa: true, hilo_cada_dias: 7, enlace: true, texto: '', ...oferta });
+    const ruta = '«distribucion.redes.x.diario.roiblaze.oferta';
+    need(typeof o.activa === 'boolean', `${ruta}.activa» es true o false`);
+    need(typeof o.hasta === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.hasta) && !Number.isNaN(Date.parse(o.hasta)), `${ruta}.hasta» es la fecha del último día, como 2027-01-10`);
+    need(isNumber(o.precio_eur) && o.precio_eur > 0, `${ruta}.precio_eur» es el precio de la oferta en euros`);
+    need(isNumber(o.precio_normal_eur) && o.precio_normal_eur > o.precio_eur, `${ruta}.precio_normal_eur» es el precio de siempre, mayor que el de la oferta`);
+    need(Number.isInteger(o.hilo_cada_dias) && o.hilo_cada_dias >= 0 && o.hilo_cada_dias <= 60, `${ruta}.hilo_cada_dias» es cada cuántos días sale el hilo (0 = una sola vez)`);
+    need(typeof o.enlace === 'boolean', `${ruta}.enlace» es true o false (el enlace a roiblaze.com al final del hilo cuesta 0,20 $)`);
+    need(typeof o.texto === 'string' && o.texto.length <= 1200, `${ruta}.texto» son las condiciones, en 1200 caracteres como mucho`);
   }
   need(typeof redes.telegram.secreto === 'string' && secretName.test(redes.telegram.secreto), '«distribucion.redes.telegram.secreto» es el nombre de un secreto de GitHub');
   for (const [ed, canal] of Object.entries(redes.telegram.canales)) {

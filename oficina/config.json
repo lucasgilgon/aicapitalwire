@@ -191,7 +191,22 @@
         "diario": {
           "viral": { "activo": true, "al_dia": 1, "dias": 10 },
           "tema": { "activo": true, "al_dia": 1, "dias_sin_repetir": 14 },
-          "roiblaze": { "activo": true, "al_dia": 2, "enlace_cada": 0, "separacion_horas": 6 }
+          "roiblaze": {
+            "activo": true,
+            "al_dia": 2,
+            "enlace_cada": 0,
+            "separacion_horas": 6,
+            "oferta": {
+              "_lee_esto": "Oferta de tiempo limitado que anuncian los posts de ROIBlaze. Caduca sola al acabar el día «hasta» (hora de Madrid); también se apaga con «activa»: false. Con ella puesta sale un hilo con las tres fotos de proyectos cada «hilo_cada_dias» días (0 = una sola vez) y, si el token de X aún no tiene el permiso «media», un post normal con la oferta. «enlace» pone roiblaze.com en el último post del hilo (X lo cobra a 0,20 $). «texto» son las condiciones que Claude puede decir; lo que no esté aquí ni en oficina/roiblaze.md no se dice.",
+              "activa": true,
+              "hasta": "2027-01-10",
+              "precio_eur": 400,
+              "precio_normal_eur": 500,
+              "hilo_cada_dias": 7,
+              "enlace": true,
+              "texto": "Solo se ofrece el pago único: mientras dure la oferta no se habla de cuotas mensuales ni de mensualidades. Lo demás de la Landing no cambia: una página para captar clientes, entrega en 5–7 días, 50% al reservar y 50% al aprobar la web, y la garantía de siempre."
+            }
+          }
         }
       }
     }

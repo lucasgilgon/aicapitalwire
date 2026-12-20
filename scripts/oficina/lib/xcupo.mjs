@@ -72,8 +72,8 @@ export function cupoX({ state, config, tipo, now = new Date() }) {
     gastado,
     topeUsd: x.max_usd_al_mes ?? 10,
     /** Whether the month's money covers these posts: { ok, coste, motivo }. */
-    admite(posts) {
-      const coste = xCosteHilo(posts, x);
+    admite(posts, imagenes = 0) {
+      const coste = xCosteHilo(posts, x, imagenes);
       const tope = x.max_usd_al_mes ?? 10;
       if (gastado + coste > tope + 1e-9) {
         return { ok: false, coste, motivo: `tope de ${tope} $ al mes (van ${gastado.toFixed(2)} $, esto costaría ${coste.toFixed(2)} $)` };

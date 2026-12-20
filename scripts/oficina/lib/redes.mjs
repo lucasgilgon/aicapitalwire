@@ -152,6 +152,7 @@ export async function telegramPost({ token, chat, text, link, fetchFn = fetch })
 
 export const X_TOKEN_URL = 'https://api.x.com/2/oauth2/token';
 export const X_TWEETS_URL = 'https://api.x.com/2/tweets';
+export const X_MEDIA_URL = 'https://api.x.com/2/media/upload';
 export const X_SECRETS = ['X_CLIENT_ID', 'X_CLIENT_SECRET', 'X_REFRESH_TOKEN', 'X_CLAVE_ESTADO'];
 const X_MAX = 280;
 const X_MAX_POSTS = 6;
@@ -175,12 +176,18 @@ export function hiloX(posts) {
  * a post that carries a link costs far more than one without. The prices are in
  * the config, because X changes them.
  */
-export function xCosteHilo(posts, precios = {}) {
+export function xCosteHilo(posts, precios = {}, imagenes = 0) {
   const sin = precios.usd_por_post ?? 0.015;
   const con = precios.usd_por_post_con_enlace ?? 0.2;
-  const total = posts.reduce((t, p) => t + (/https?:\/\/\S+/.test(p) ? con : sin), 0);
+  const total = posts.reduce((t, p) => t + (/https?:\/\/\S+/.test(p) ? con : sin), 0) + xCosteImagenes(imagenes, precios);
   return Math.round(total * 1e4) / 1e4;
 }
+
+/**
+ * X's price list has no line for uploading an image, so each one is counted at
+ * a small guess (`usd_por_imagen`, 0.005): too high is safe, too low is not.
+ */
+export const xCosteImagenes = (n, precios = {}) => n * (precios.usd_por_imagen ?? 0.005);
 
 const sealKey = (secret) => createHash('sha256').update(`acw-x-token-v1:${secret}`).digest();
 
@@ -263,7 +270,7 @@ export async function xRefresh({ clientId, clientSecret, refreshToken, fetchFn =
  * copy there is. `persistir` writes the board; if that fails, the run's final
  * save tries again.
  */
-export async function xAccessToken({ state, env = process.env, fetchFn = fetch, now = new Date(), persistir = async () => {} }) {
+export async function xAccessToken({ state, env = process.env, fetchFn = fetch, now = new Date(), persistir = async () => {}, info = {} }) {
   state.redes ??= {};
   const semilla = seedId(env.X_REFRESH_TOKEN);
   const guardado = state.redes.x_token;
@@ -271,6 +278,8 @@ export async function xAccessToken({ state, env = process.env, fetchFn = fetch, 
   const tokens = await xRefresh({ clientId: env.X_CLIENT_ID, clientSecret: env.X_CLIENT_SECRET, refreshToken: vivo ?? env.X_REFRESH_TOKEN, fetchFn });
   state.redes.x_token = { semilla, cifrado: sealToken(tokens.refresh_token, env.X_CLAVE_ESTADO), t: now.toISOString() };
   await Promise.resolve(persistir()).catch(() => {});
+  // What this authorization allows, as X says it: lets the caller know whether photos can go up.
+  info.scope = String(tokens.scope ?? '');
   return tokens.access_token;
 }
 
@@ -279,13 +288,16 @@ export async function xAccessToken({ state, env = process.env, fetchFn = fetch, 
  * If a later post fails, the error carries `url` and `hechos` so what is
  * already out is not posted again.
  *
+ * `medios[i]` are the ids (from xSubirImagen) of the photos that go on post i.
+ *
  * @returns {Promise<string>} the first post's public URL
  */
-export async function xPostThread({ accessToken, posts, usuario = 'i', fetchFn = fetch }) {
+export async function xPostThread({ accessToken, posts, medios = [], usuario = 'i', fetchFn = fetch }) {
   const ids = [];
   const url = () => `https://x.com/${usuario || 'i'}/status/${ids[0]}`;
   for (const [i, text] of posts.entries()) {
     const body = i === 0 ? { text } : { text, reply: { in_reply_to_tweet_id: ids[i - 1] } };
+    if (medios[i]?.length) body.media = { media_ids: medios[i] };
     try {
       const data = await xCall(
         fetchFn,
@@ -301,6 +313,29 @@ export async function xPostThread({ accessToken, posts, usuario = 'i', fetchFn =
     }
   }
   return url();
+}
+
+/**
+ * Uploads one image for a post and returns its id. It needs the «media»
+ * permission, which a token authorised before it was added does not have: that
+ * is the one failure with a name, so the editor is told what to do.
+ */
+export async function xSubirImagen({ accessToken, bytes, tipo = 'image/webp', nombre = 'foto', fetchFn = fetch }) {
+  const form = new FormData();
+  form.set('media_category', 'tweet_image');
+  form.set('media', new Blob([bytes], { type: tipo }), nombre);
+  try {
+    const data = await xCall(fetchFn, X_MEDIA_URL, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: form }, 'X no sube la foto');
+    const id = data?.data?.id;
+    if (!id) throw Object.assign(new Error('X no sube la foto: la respuesta no trae el id'), { status: 502 });
+    return String(id);
+  } catch (err) {
+    if (err.status === 401 || err.status === 403) {
+      err.faltaPermiso = true;
+      err.message += '. Falta el permiso «media»: ejecuta x-autorizar.mjs otra vez en tu ordenador y pon el refresh token nuevo en el secreto X_REFRESH_TOKEN';
+    }
+    throw err;
+  }
 }
 
 /** Which networks are on for an edition: account configured and its secret present. */

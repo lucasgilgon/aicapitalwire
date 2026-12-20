@@ -22,7 +22,7 @@ test('authorizeUrl lleva los permisos de publicar, el state y PKCE S256', () => 
   assert.equal(u.searchParams.get('response_type'), 'code');
   assert.equal(u.searchParams.get('client_id'), 'CID');
   assert.equal(u.searchParams.get('redirect_uri'), 'https://aicapitalwire.com/');
-  assert.equal(u.searchParams.get('scope'), 'tweet.read tweet.write users.read offline.access');
+  assert.equal(u.searchParams.get('scope'), 'tweet.read tweet.write users.read media offline.access');
   assert.equal(u.searchParams.get('code_challenge_method'), 'S256');
   assert.equal(u.searchParams.get('state'), 'st');
 });
@@ -45,7 +45,7 @@ test('exchangeCode: cliente confidencial (Basic) y PKCE, sin el secreto en el cu
     code: 'abc',
     verifier: 'ver',
     redirect: 'https://aicapitalwire.com/',
-    fetchFn: fakeFetch(200, { access_token: 'AT', refresh_token: 'RT', expires_in: 7200, scope: 'tweet.read tweet.write users.read offline.access' }, seen),
+    fetchFn: fakeFetch(200, { access_token: 'AT', refresh_token: 'RT', expires_in: 7200, scope: 'tweet.read tweet.write users.read media offline.access' }, seen),
   });
   assert.equal(tokens.access_token, 'AT');
   assert.equal(seen.url, 'https://api.x.com/2/oauth2/token');
@@ -69,10 +69,10 @@ test('exchangeCode: sin refresh token o sin permiso de escribir, avisa de qué f
   const base = { clientId: 'c', clientSecret: 's', code: 'a', verifier: 'v', redirect: 'r' };
   await assert.rejects(
     exchangeCode({ ...base, fetchFn: fakeFetch(200, { access_token: 'AT', scope: 'tweet.read users.read' }) }),
-    /refresh token, tweet\.write, offline\.access/,
+    /refresh token, tweet\.write, media, offline\.access/,
   );
   await assert.rejects(
-    exchangeCode({ ...base, fetchFn: fakeFetch(200, { access_token: 'AT', refresh_token: 'RT', scope: 'tweet.read users.read offline.access' }) }),
+    exchangeCode({ ...base, fetchFn: fakeFetch(200, { access_token: 'AT', refresh_token: 'RT', scope: 'tweet.read users.read media offline.access' }) }),
     /falta: tweet\.write/,
   );
 });
