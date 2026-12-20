@@ -2,7 +2,7 @@
 title: "Trump’s H200 Export Deal: What the 25% Tariff Means for NVDA and AMD Investors"
 description: "Trump approved H200 chip exports to China — but added a 25% tariff on every unit. Here’s what it means for NVDA, AMD investors and the AI chip trade."
 pubDate: "2026-03-27T15:30:00.000Z"
-updatedDate: "2026-03-29T19:26:19.000Z"
+updatedDate: "2026-12-20T07:25:05.736Z"
 category: "artificial-intelligence"
 type: "news"
 tags: ["AI chip trade", "AMD", "chip exports", "export controls 2026", "H200", "NVDA", "Nvidia China", "semiconductor tariffs", "Trump tariffs", "US-China tech war"]
@@ -12,6 +12,10 @@ author: "Lucas Gil Gonzalez"
 draft: false
 legacyId: "121"
 ---
+
+**Update, 20 December 2026.** Update, 20 December 2026: the hyperscaler capex tracker embedded in this article now reads $129.8 billion for the first quarter of 2026, up from $71.9 billion a year earlier. The article's AI capex premise holds; the tariff and China analysis is not tested by this data.
+
+* * *
 
 <div class="takeaways"><h2>Key Takeaways</h2><ul><li><strong>NVDA H200 and AMD MI325X</strong> chips are now cleared for export to China on a case-by-case basis — but every unit sold triggers a mandatory <strong>25% US tariff</strong>, restructuring the trade economics entirely.</li><li>The move opens a revenue channel estimated at <strong>$10–15 billion</strong> annually for Nvidia in China — but the tariff compresses margin and forces price increases that risk losing deals to domestic Chinese rivals like Huawei.</li><li>Investors face a binary outcome: a <strong>China revenue windfall</strong> if price elasticity holds, or a <strong>market share loss</strong> to Huawei’s Ascend chips if the tariff pushes Chinese buyers toward domestic alternatives.</li></ul></div>
 
@@ -85,6 +89,20 @@ Nvidia’s strategic response will likely be a China-specific pricing concession
 **2\. US-China Trade Summit (expected Q2 2026):** The Paris talks in March were a precursor to a potential Trump-Xi summit. Any broader technology trade framework would significantly reprice NVDA China exposure.
 
 **3\. Huawei Ascend 910D Benchmark Release:** If results show the gap with H200 has narrowed to **15–20%** (from 30–40% currently), the price elasticity argument for H200 in China weakens substantially.
+
+## Update, 20 December 2026: What the Capex Data Shows Now
+
+The tracker chart in this article, [Hyperscaler capital expenditure, first quarter](/trackers/hyperscaler-capex/), has a new reading. According to SEC EDGAR XBRL company facts drawn from 10-Q and 10-K filings, first-quarter capex stood at **$129.8 billion** at 31 March 2026. A year earlier, at 31 March 2025, it was **$71.9 billion**, the reading in place when the article was written.
+
+That is an increase of roughly 80% in a year (our calculation from the two readings). It is also the highest first-quarter figure in the series since 2018. The lowest was **$14.3 billion** at 31 March 2019.
+
+**What the article said.** The FAQ asked whether "the AI capex supercycle is intact" and answered that this "currently point[s] to yes". The data supports that. Spending by the hyperscalers on first-quarter infrastructure has risen sharply, not levelled off.
+
+**What this does not settle.** The tracker measures hyperscaler capital spending as reported in US filings. It says nothing about the questions at the centre of the piece: whether Chinese buyers accepted H200 chips with the 25% tariff, whether Huawei's Ascend chips took share, or what happened to Nvidia's China-segment margins. The tracker holds no readings on those, and the article's bull and bear cases on China are neither confirmed nor refuted here.
+
+**Our read:** the capex reading strengthens the background demand argument that sits behind the NVDA thesis. It does not strengthen the specific China tariff argument. Readers should treat the two separately. Strong spending in the US is compatible with either outcome in China.
+
+The original article is unchanged above.
 
 ## Frequently Asked Questions
 
