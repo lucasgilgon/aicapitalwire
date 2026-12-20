@@ -1,7 +1,7 @@
 ---
 title: OpenAI Finds Researchers Answered 45% of Questions on What Its Codex Agents Did
 description: 'OpenAI''s own study found 94 researchers answered 45% of questions about Codex''s research decisions correctly, raising oversight and compute-spend questions for investors.'
-pubDate: '2026-12-20T06:19:08.654Z'
+pubDate: '2026-12-20T14:13:33.000Z'
 category: artificial-intelligence
 type: news
 tags:
