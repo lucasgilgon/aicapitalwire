@@ -1,3 +1,9 @@
+# AI Capital Wire
+
+The code and content behind [aicapitalwire.com](https://aicapitalwire.com).
+
+**© 2026 Lucas Gil Gonzalez. All rights reserved.** This repository is public to be read, not reused: see [LICENSE](LICENSE). Todos los derechos reservados; el repositorio es público para leerlo, no para reutilizarlo.
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
