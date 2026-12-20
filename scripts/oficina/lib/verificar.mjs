@@ -15,7 +15,7 @@ import { SITE_URL } from './contenido.mjs';
 
 const problem = (gravedad, regla, detalle) => ({ gravedad, regla, detalle });
 
-const FORBIDDEN = [
+export const FORBIDDEN = [
   [/\bguaranteed (?:returns?|profits?|gains?)\b/i, 'promete rentabilidad'],
   [/\b(?:can't|cannot|can not) lose\b/i, 'promete que no se pierde'],
   [/\brisk[- ]free\b/i, '«risk-free»'],
@@ -29,7 +29,7 @@ const FORBIDDEN = [
 ];
 
 // The Spanish edition's rules of tone: the same promises, in Spanish.
-const FORBIDDEN_ES = [
+export const FORBIDDEN_ES = [
   [/\brentabilidad(?:es)? garantizada/i, 'promete rentabilidad'],
   [/\b(?:no|nunca) (?:se )?(?:puede|puedes|podrás) perder\b/i, 'promete que no se pierde'],
   [/\bsin (?:ningún )?riesgo\b/i, '«sin riesgo»'],

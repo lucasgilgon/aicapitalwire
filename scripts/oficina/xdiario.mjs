@@ -1,0 +1,435 @@
+#!/usr/bin/env node
+/**
+ * X diario — lo que sale en X además del hilo de cada artículo nuevo.
+ * Un tipo por ejecución (lo elige el workflow según la hora):
+ *
+ *   viral     un post suelto, SIN enlace (0,015 $ en vez de 0,20 $), con el dato
+ *             más llamativo del último artículo sin usar.
+ *   tema      un hilo de datos del momento que NO es de un artículo: sale de un
+ *             tracker (FRED, EIA… leídos de la fuente primaria) que se ha movido,
+ *             y acaba en un enlace a su gráfico en la web. El primer post va sin
+ *             enlace: el gancho tiene que leerse solo.
+ *   roiblaze  un post de ROIBlaze, el estudio de diseño web de Lucas, escrito por
+ *             Claude solo con lo que dice oficina/roiblaze.md.
+ *
+ * Nada de esto sale sin pasar por el mismo filtro: cada cifra tiene que estar en
+ * la fuente que se le dio a Claude, ni una frase prohibida del verificador, sin
+ * enlaces donde no toca. Si el texto no pasa dos intentos, ese día no hay post:
+ * es mejor callar que publicar algo sin comprobar.
+ *
+ * Solo con el envío en «automatico»: con «manual» la oficina no publica nada sola.
+ *
+ *   node scripts/oficina/xdiario.mjs --tipo viral|tema|roiblaze
+ */
+
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { pathToFileURL } from 'node:url';
+import { loadConfig, modeloDe, ROOT } from './lib/config.mjs';
+import { addSpend, openState, record, spentThisMonth } from './lib/estado.mjs';
+import { Budget } from './lib/gasto.mjs';
+import { github } from './lib/github.mjs';
+import { loadAllArticles, loadTrackers, SITE_URL } from './lib/contenido.mjs';
+import { arr, ask, obj, str } from './lib/llm.mjs';
+import { unsupportedFigures } from './lib/cifras.mjs';
+import { clip } from './lib/texto.mjs';
+import { FORBIDDEN, FORBIDDEN_ES } from './lib/verificar.mjs';
+import { hiloX, X_SECRETS, xAccessToken, xCosteHilo, xLength, xPostThread } from './lib/redes.mjs';
+import { cupoX } from './lib/xcupo.mjs';
+import { envioManual } from './distribucion.mjs';
+import { LABEL } from './publicacion.mjs';
+import { renderDashboard, runUrl, stepSummary } from './direccion.mjs';
+
+export const TIPOS = ['viral', 'tema', 'roiblaze'];
+/** Under X's 280, with room. */
+export const MAX_POST = 270;
+/** With a link in the post: X counts it as 23, plus the blank line before it. */
+export const MAX_POST_CON_ENLACE = 250;
+const ROIBLAZE_URL = 'https://www.roiblaze.com/';
+
+// ---------------------------------------------------------------------------
+// What may be said
+// ---------------------------------------------------------------------------
+
+/** No link and no bare domain (X turns "roiblaze.com" into a link, and a link costs 13 times more). */
+export const sinEnlace = (texto) => !/https?:\/\/|\bwww\.|\b[a-z0-9-]+\.(?:com|es|net|org|io|ai|eu|co|dev|app)\b/i.test(texto);
+
+/** What ROIBlaze may never be heard saying, whatever Claude writes. */
+export const PROHIBIDAS_ROIBLAZE = [
+  [/\bgratis\b|\bgratuit[oa]s?\b/i, 'dice «gratis»'],
+  [/\b(?:el|la|lo|los|las) mejor(?:es)?\b|\bl[íi]der(?:es)?\b|\bn[úu]mero (?:1|uno)\b|\bn\.º ?1\b/i, 'superlativo que nadie puede comprobar'],
+  [/\bprimer[oa]s? (?:en|de|puesto en) google\b|\bposicion(?:ar|amos|arte|amiento)\b/i, 'promete posiciones en Google'],
+  [/\bgarantiz(?:o|amos|ar|ado|ada|ados|adas)\b/i, 'promete algo que la web no garantiza'],
+  [/\bm[aá]s (?:clientes|ventas|visitas|llamadas|reservas)\b|\bduplica\w*|\bmultiplica\w*/i, 'promete resultados'],
+  [/\b(?:rese[ñn]as?|estrellas|valoraci(?:ón|ones)|testimonios?|opiniones)\b/i, 'usa reseñas o valoraciones'],
+  [/\b\d{3}[ .-]?\d{3}[ .-]?\d{3}\b/, 'escribe un teléfono'],
+];
+
+/**
+ * Why a post cannot go out, in the words Claude is shown to correct itself.
+ * @param {string} texto
+ * @param {object} o
+ * @param {string[]} o.evidencia   every string the figures may come from
+ * @param {'en'|'es'} [o.locale]
+ * @param {number} [o.max]
+ * @param {boolean} [o.enlace]     the post may carry a link
+ * @param {RegExp} [o.marca]       a word the post must contain
+ * @param {Array<[RegExp, string]>} [o.extra] more forbidden phrases
+ * @returns {string[]}
+ */
+export function problemasDePost(texto, { evidencia, locale = 'en', max = MAX_POST, enlace = false, marca = null, extra = [] }) {
+  const t = String(texto ?? '').trim();
+  if (!t) return ['el post está vacío'];
+  const problemas = [];
+  if (xLength(t) > max) problemas.push(`pasa de ${max} caracteres (${xLength(t)})`);
+  if (!enlace && !sinEnlace(t)) problemas.push('lleva un enlace o un dominio y tiene que ir sin ninguno');
+  if (/(^|[\s(])@\w/.test(t)) problemas.push('menciona una cuenta con @');
+  if ((t.match(/#\w/g) ?? []).length > 2) problemas.push('lleva más de dos etiquetas');
+  if (marca && !marca.test(t)) problemas.push(`no dice «${marca.source.replace(/\\/g, '')}»`);
+  for (const [re, porque] of [...(locale === 'es' ? [...FORBIDDEN_ES, ...FORBIDDEN] : FORBIDDEN), ...extra]) {
+    if (re.test(t)) problemas.push(`frase prohibida: ${porque}`);
+  }
+  for (const f of unsupportedFigures(t, evidencia, { locale })) {
+    if (f.gravedad === 'grave') problemas.push(`la cifra «${f.cifra}» no está en la fuente (…${f.contexto}…)`);
+  }
+  return problemas;
+}
+
+// ---------------------------------------------------------------------------
+// What to write about
+// ---------------------------------------------------------------------------
+
+/** The newest published article of the last `dias` days that no post has used yet. */
+export function elegirArticulo(articulos, { state, now = new Date(), dias = 10, ediciones = ['en'] }) {
+  const usados = new Set(state.redes?.postdia?.usados ?? []);
+  const desde = now.getTime() - dias * 864e5;
+  return (
+    articulos
+      .filter((a) => !a.draft && ediciones.includes(a.edicion))
+      .filter((a) => {
+        const t = Date.parse(a.pubDate);
+        return t <= now.getTime() && t >= desde && !usados.has(`${a.edicion}:${a.slug}`);
+      })
+      .sort((a, b) => Date.parse(b.pubDate) - Date.parse(a.pubDate))[0] ?? null
+  );
+}
+
+const redondea = (n, d = 2) => Number(n.toFixed(d));
+
+/** The numbers a thread may use: the tracker's own and the few derived from them here, so Claude never has to calculate. */
+export function resumenTracker(t) {
+  const serie = t.series ?? [];
+  if (serie.length < 2) return null;
+  const ult = serie.at(-1);
+  const ant = serie.at(-2);
+  const cambio = redondea(ult.value - ant.value);
+  const pct = ant.value ? redondea(((ult.value - ant.value) / Math.abs(ant.value)) * 100, 1) : null;
+  const max = serie.reduce((m, p) => (p.value > m.value ? p : m));
+  const min = serie.reduce((m, p) => (p.value < m.value ? p : m));
+  return { ult, ant, cambio, pct, max, min, primero: serie[0], recientes: serie.slice(-8) };
+}
+
+/** The tracker that moved most between its last two points and has not had a thread lately. */
+export function elegirTracker(trackers, { state, now = new Date(), diasSinRepetir = 14, maxAntiguedadDias = 40 }) {
+  const usados = state.redes?.temas?.usados ?? {};
+  const candidatos = [];
+  for (const t of trackers) {
+    const actualizado = Date.parse(String(t.updated));
+    if (!Number.isFinite(actualizado) || now.getTime() - actualizado > maxAntiguedadDias * 864e5) continue;
+    const ultimoUso = usados[t.slug] ? Date.parse(usados[t.slug]) : 0;
+    if (now.getTime() - ultimoUso < diasSinRepetir * 864e5) continue;
+    const r = resumenTracker(t);
+    if (!r || r.pct == null) continue;
+    candidatos.push({ tracker: t, resumen: r });
+  }
+  candidatos.sort((a, b) => Math.abs(b.resumen.pct) - Math.abs(a.resumen.pct));
+  return candidatos[0] ?? null;
+}
+
+/** The facts of a thread about a tracker, as text: this is what Claude reads and what its figures are checked against. */
+export function hechosTracker(t, r) {
+  const unidad = t.unit ? ` (${t.unit})` : '';
+  return [
+    `Tracker: ${t.title}${unidad}`,
+    `Question it answers: ${t.question ?? ''}`,
+    `Source: ${t.source?.name ?? ''}, retrieved ${t.source?.retrieved ?? t.updated}`,
+    `Method: ${t.method ?? ''}`,
+    `Last value: ${r.ult.value} on ${r.ult.date}`,
+    `Previous value: ${r.ant.value} on ${r.ant.date}`,
+    `Change between the last two values: ${r.cambio > 0 ? '+' : ''}${r.cambio}${r.pct != null ? ` (${r.pct > 0 ? '+' : ''}${r.pct}%)` : ''}`,
+    `Highest value in the series: ${r.max.value} on ${r.max.date}`,
+    `Lowest value in the series: ${r.min.value} on ${r.min.date}`,
+    `First value in the series: ${r.primero.value} on ${r.primero.date}`,
+    `Most recent values: ${r.recientes.map((p) => `${p.date}: ${p.value}`).join('; ')}`,
+    t.body ? `Notes:\n${clip(t.body, 3000)}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+export const enlaceTracker = (slug, campana) => `${SITE_URL}/trackers/${slug}/?utm_source=x&utm_medium=social&utm_campaign=${encodeURIComponent(campana)}`;
+
+/** One angle a day, in turn, so two ROIBlaze posts in a row never make the same point. */
+export const ANGULOS_ROIBLAZE = [
+  'el precio desde el que empieza una web (la Landing) y lo que lleva',
+  'el plazo: cuántos días tarda una web y qué pasa en cada tramo',
+  'la garantía: qué pasa si el diseño no te convence',
+  'pago único o cuota mensual: qué lleva cada uno',
+  'el mes 13: la web pasa a ser tuya y la cuota baja',
+  'trabajar con una sola persona y un máximo de 3 proyectos al mes',
+  'el presupuesto cerrado y por escrito en menos de 24 horas laborables',
+  'la tienda online: qué incluye y cuánto cuesta',
+  'Presencia Online: la web completa de un negocio local',
+  'sin permanencia: irte cuando quieras y llevarte la web',
+  'la primera reunión: dónde, cuánto cuesta y en qué zonas',
+  'una de las webs en producción (Panda Cars, Shizukesa o Reformas Quiñones) y lo que se hizo',
+  'la hora de cambios al mes y el mantenimiento',
+  'Recepción IA 24/7: un agente que atiende cuando no puedes coger el teléfono',
+  'el SEO local sin promesas: qué incluye cada plan y qué no se promete',
+  'cómo se trabaja: los cuatro pasos desde la llamada hasta la publicación',
+];
+
+export const anguloDe = (n) => ANGULOS_ROIBLAZE[n % ANGULOS_ROIBLAZE.length];
+
+/** Every `cada` posts one carries the link (0 = never). */
+export const llevaEnlace = (n, cada) => cada > 0 && n % cada === cada - 1;
+
+// ---------------------------------------------------------------------------
+// Claude
+// ---------------------------------------------------------------------------
+
+const POST_SCHEMA = obj({ post: str('The post, ready to publish') });
+const HILO_SCHEMA = obj({ posts: arr(str(), '4 to 6 posts; the first is the hook') });
+
+const VIRAL_SYSTEM = `
+You write ONE standalone post for X from the AI Capital Wire account, built from a single article. It has to stop the scroll and be worth sharing: open with the most striking fact or figure of the piece (a surprising number, a contrast, a consequence) in one or two short sentences, and deliver it in full. The post must make sense to someone who has never seen the article. Rules: only facts and figures that are in the article, no hype, no clickbait, no teaser that the post does not pay off ("here's why", "you won't believe"), never tell anyone to buy or sell. NO link, no domain name, no @ mentions, no hashtags, at most one emoji. British spelling. Under ${MAX_POST} characters.
+`.trim();
+
+const TEMA_SYSTEM = `
+You write a thread for X from the AI Capital Wire account about ONE data tracker, built to spread and to send people to the chart on the site. Post 1 is the hook and must work alone: the single most striking number or contrast in the data, in one or two short sentences, no link. Posts 2 to 4 carry what the data shows, one idea each, in plain words. The last post tells the reader the full chart is on AI Capital Wire in one short sentence; do NOT write any link or domain, it is added after it. Rules: use only the numbers in the facts you are given and quote them as they are, never calculate a new one; say what moved and by how much, and explain a cause only if the notes say so; no hype, no clickbait, no advice to buy or sell. No @ mentions, no hashtags beyond two, at most one emoji in the whole thread. British spelling. Each post under ${MAX_POST} characters; 4 to 6 posts.
+`.trim();
+
+const roiblazeSystem = (max) =>
+  `
+Escribes UN post para X, en español de España, de ROIBlaze, el estudio de diseño web de Lucas Gil en Alcorcón (Madrid). Sale desde la cuenta de AI Capital Wire, así que el post tiene que dejar claro que habla ROIBlaze: nómbralo al menos una vez. Usa solo lo que dice la hoja <datos>: ninguna cifra, precio, plazo, condición, zona ni proyecto que no esté ahí. Habla en primera persona del singular, como Lucas (trabaja solo), con tono directo y sin adornos, a un dueño de negocio que no sabe de webs. Tiene que parar a quien hace scroll: abre con el dato concreto (un precio, un plazo, una condición que sorprenda), no con un saludo ni con una pregunta retórica. Nada de promesas de resultados ni de posiciones en Google, nada de reseñas ni valoraciones, no digas «gratis», sin teléfono, sin correo, sin etiquetas ni menciones, como mucho un emoji. Cada día se te da un ángulo distinto y los posts recientes: no repitas su arranque ni su frase final. Máximo ${max} caracteres. Si hay una línea de enlace al final, no la escribas: se añade después.
+`.trim();
+
+/** Two tries: the second one is told what was wrong with the first. */
+async function conReintento(intento) {
+  let aviso = '';
+  let ultimo = null;
+  for (let i = 0; i < 2; i += 1) {
+    ultimo = await intento(aviso);
+    if (!ultimo.problemas.length) return ultimo;
+    aviso = `\n\nYour previous attempt was rejected for: ${ultimo.problemas.join('; ')}. Fix every one of them and answer again. / Tu intento anterior se rechazó por: ${ultimo.problemas.join('; ')}.`;
+  }
+  return ultimo;
+}
+
+const preguntar = ({ config, budget, system, user, schema, maxTokens }) =>
+  ask({
+    label: 'X diario',
+    model: modeloDe(config, 'distribucion'),
+    budget,
+    system,
+    user,
+    effort: 'low',
+    schema,
+    maxUsd: budget.share('distribucion'),
+    minOutputTokens: 500,
+    maxTokens,
+  });
+
+async function generarViral({ config, state, now, budget }) {
+  const d = config.distribucion.redes.x.diario.viral;
+  const a = elegirArticulo(await loadAllArticles(), { state, now, dias: d.dias, ediciones: ['en'] });
+  if (!a) return { nada: `no hay un artículo en inglés de los últimos ${d.dias} días sin usar` };
+  const evidencia = [a.title, a.description, a.body];
+  const r = await conReintento(async (aviso) => {
+    const { json, usd } = await preguntar({
+      config,
+      budget,
+      system: VIRAL_SYSTEM,
+      user: `<article>\n# ${a.title}\n\n${a.description}\n\n${clip(a.body, 8000)}\n</article>${aviso}`,
+      schema: POST_SCHEMA,
+      maxTokens: 1500,
+    });
+    const post = String(json.post ?? '').trim();
+    return { posts: [post], usd, problemas: problemasDePost(post, { evidencia, locale: a.edicion }) };
+  });
+  return {
+    ...r,
+    etiqueta: a.title,
+    marcar: (s) => {
+      s.redes.postdia = { usados: [...(s.redes.postdia?.usados ?? []), `${a.edicion}:${a.slug}`].slice(-40) };
+    },
+  };
+}
+
+async function generarTema({ config, state, now, budget }) {
+  const d = config.distribucion.redes.x.diario.tema;
+  const elegido = elegirTracker(await loadTrackers(), { state, now, diasSinRepetir: d.dias_sin_repetir });
+  if (!elegido) return { nada: `ningún tracker actualizado en los últimos 40 días y sin hilo en los últimos ${d.dias_sin_repetir}` };
+  const { tracker: t, resumen } = elegido;
+  const hechos = hechosTracker(t, resumen);
+  const r = await conReintento(async (aviso) => {
+    const { json, usd } = await preguntar({
+      config,
+      budget,
+      system: TEMA_SYSTEM,
+      user: `<facts>\n${hechos}\n</facts>${aviso}`,
+      schema: HILO_SCHEMA,
+      maxTokens: 3000,
+    });
+    const posts = (json.posts ?? []).map((p) => String(p ?? '').trim()).filter(Boolean);
+    const problemas = [];
+    if (posts.length < 3) problemas.push('el hilo necesita al menos 3 posts');
+    if (posts.length > 6) problemas.push('el hilo tiene más de 6 posts');
+    posts.forEach((p, i) => problemas.push(...problemasDePost(p, { evidencia: [hechos], locale: 'en' }).map((x) => `post ${i + 1}: ${x}`)));
+    return { posts, usd, problemas };
+  });
+  const enlace = enlaceTracker(t.slug, config.distribucion.utm_campaign);
+  // The link goes in the last post, added here: the hook post stays free of it.
+  if (!r.problemas.length) r.posts = [...r.posts.slice(0, -1), `${r.posts.at(-1)}\n\n${enlace}`];
+  return {
+    ...r,
+    etiqueta: t.title,
+    marcar: (s) => {
+      const usados = { ...(s.redes.temas?.usados ?? {}), [t.slug]: now.toISOString().slice(0, 10) };
+      const corte = now.getTime() - 60 * 864e5;
+      s.redes.temas = { usados: Object.fromEntries(Object.entries(usados).filter(([, f]) => Date.parse(f) >= corte)) };
+    },
+  };
+}
+
+async function generarRoiblaze({ config, state, budget }) {
+  const d = config.distribucion.redes.x.diario.roiblaze;
+  const n = state.redes?.roiblaze?.n ?? 0;
+  const recientes = state.redes?.roiblaze?.recientes ?? [];
+  const datos = await readFile(join(ROOT, 'oficina/roiblaze.md'), 'utf8');
+  const conEnlace = llevaEnlace(n, d.enlace_cada);
+  const max = conEnlace ? MAX_POST_CON_ENLACE : MAX_POST;
+  const r = await conReintento(async (aviso) => {
+    const { json, usd } = await preguntar({
+      config,
+      budget,
+      system: roiblazeSystem(max),
+      user: `Ángulo de hoy: ${anguloDe(n)}\n\nPosts recientes (no repitas su arranque ni su cierre):\n${recientes.map((p) => `- ${p}`).join('\n') || '- (ninguno)'}\n\n<datos>\n${datos}\n</datos>${aviso}`,
+      schema: POST_SCHEMA,
+      maxTokens: 1500,
+    });
+    const post = String(json.post ?? '').trim();
+    return { posts: [post], usd, problemas: problemasDePost(post, { evidencia: [datos], locale: 'es', max, marca: /roiblaze/i, extra: PROHIBIDAS_ROIBLAZE }) };
+  });
+  const texto = r.posts[0];
+  if (!r.problemas.length && conEnlace) r.posts = [`${texto}\n\n${ROIBLAZE_URL}?utm_source=x&utm_medium=social&utm_campaign=${encodeURIComponent(config.distribucion.utm_campaign)}`];
+  return {
+    ...r,
+    etiqueta: anguloDe(n),
+    marcar: (s) => {
+      s.redes.roiblaze = { n: n + 1, recientes: [...recientes, texto].slice(-8) };
+    },
+  };
+}
+
+export const generarReal = (tipo, ctx) => ({ viral: generarViral, tema: generarTema, roiblaze: generarRoiblaze })[tipo](ctx);
+
+// ---------------------------------------------------------------------------
+// Publishing
+// ---------------------------------------------------------------------------
+
+/**
+ * Posts one of today's X posts if the config, the allowance and the month's
+ * money allow it. `generar` is how the text is made (Claude, in production).
+ *
+ * @returns {Promise<string[]>} what happened, for the run's summary
+ */
+export async function publicarDiario({ tipo, config, state, env = process.env, fetchFn = fetch, now = new Date(), persistir = async () => {}, generar = generarReal, budget = null }) {
+  const x = config.distribucion.redes.x;
+  const d = x.diario?.[tipo];
+  if (config.pausa) return [`${tipo}: la oficina está en pausa`];
+  if (!x.activo || !d?.activo) return [`${tipo}: apagado en la configuración`];
+  if (envioManual(config)) return [`${tipo}: el envío está en «manual»; la oficina no publica nada sola`];
+  const faltan = X_SECRETS.filter((k) => !env[k]);
+  if (faltan.length) return [`${tipo}: faltan los secretos ${faltan.join(', ')}`];
+
+  state.redes ??= {};
+  const cupo = cupoX({ state, config, tipo, now });
+  if (cupo.lleno) return [`${tipo}: hoy ya van ${cupo.hechos} de ${cupo.alDia}`];
+  const separacion = d.separacion_horas ?? 4;
+  if (cupo.muyPronto(separacion)) return [`${tipo}: el último salió hace menos de ${separacion} horas`];
+  const aviso = (msg) => {
+    record(state, { dep: 'distribucion', tipo: 'aviso', msg: `X (${tipo}): ${msg}`.slice(0, 300) });
+    return [`${tipo}: ${msg}`];
+  };
+  // The cheapest post still has to fit before any money goes on writing it.
+  const minimo = cupo.admite(['x']);
+  if (!minimo.ok) return aviso(minimo.motivo);
+
+  const g = await generar(tipo, { config, state, now, budget, env });
+  if (g.nada) return [`${tipo}: ${g.nada}`];
+  if (g.problemas?.length) return aviso(`no publico «${g.etiqueta}»: ${g.problemas.join('; ')}`);
+  const hilo = hiloX(g.posts);
+  if (hilo.problema) return aviso(`no publico «${g.etiqueta}»: ${hilo.problema}`);
+  const admitido = cupo.admite(hilo.posts);
+  if (!admitido.ok) return aviso(`«${g.etiqueta}» sin publicar: ${admitido.motivo}`);
+
+  const accessToken = await xAccessToken({ state, env, fetchFn, now, persistir });
+  cupo.empezar();
+  let url;
+  try {
+    url = await xPostThread({ accessToken, posts: hilo.posts, usuario: x.usuario, fetchFn });
+  } catch (err) {
+    if (!err.url) {
+      cupo.cancelar(); // nothing went out: it is not today's post
+      throw err;
+    }
+    // The first post is out: it counts, and it is never posted again. Only what went out is charged.
+    cupo.cobrar(xCosteHilo(hilo.posts.slice(0, err.hechos), x));
+    g.marcar(state);
+    return aviso(`el hilo de «${g.etiqueta}» quedó a medias (${err.hechos} de ${err.total}) en ${err.url}: ${err.message}`);
+  }
+  cupo.cobrar(admitido.coste);
+  g.marcar(state);
+  record(state, { dep: 'distribucion', tipo: 'ok', msg: `X (${tipo}): «${g.etiqueta}» publicado (${admitido.coste.toFixed(3)} $).`.slice(0, 300), url });
+  return [`${tipo}: publicado «${g.etiqueta}» (${hilo.posts.length} post${hilo.posts.length > 1 ? 's' : ''}, ${admitido.coste.toFixed(3)} $): ${url}`];
+}
+
+async function main() {
+  const { values } = parseArgs({ options: { tipo: { type: 'string', default: '' } } });
+  const tipo = values.tipo || process.env.TIPO || '';
+  if (!TIPOS.includes(tipo)) {
+    console.error(`Uso: node scripts/oficina/xdiario.mjs --tipo ${TIPOS.join('|')}`);
+    process.exitCode = 2;
+    return;
+  }
+  const config = await loadConfig();
+  const gh = github();
+  const store = await openState(gh, { assignee: config.revisor });
+  const { state } = store;
+  // The board is written now, mid-run: X's refresh token is single use, so the new one is saved before it is relied on.
+  const persistir = () => store.save(renderDashboard(state, config, { pendientes: null, ejecucionUrl: runUrl() }));
+  const budget = new Budget({
+    monthlyCap: config.gasto.tope_mensual_usd,
+    runCap: config.gasto.tope_por_articulo_usd,
+    spentMonth: spentThisMonth(state),
+    onSpend: (usd, o) => addSpend(state, usd, new Date(), o),
+  });
+  let exitCode = 0;
+  try {
+    const notas = await publicarDiario({ tipo, config, state, persistir, budget });
+    console.log(notas.join('\n'));
+    await stepSummary(`# X diario · ${tipo}\n\n${notas.join('\n')}`);
+  } catch (err) {
+    record(state, { dep: 'distribucion', tipo: 'error', msg: `X (${tipo}): ${err.message}`.slice(0, 300) });
+    console.error(err);
+    exitCode = 1;
+  } finally {
+    const pendientes = gh ? await gh.porRevisar(LABEL).catch(() => null) : null;
+    await store.save(renderDashboard(state, config, { pendientes, ejecucionUrl: runUrl() }));
+  }
+  process.exitCode = exitCode;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

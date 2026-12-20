@@ -129,6 +129,29 @@ Al llegar un artículo a `main` («Oficina · Distribución»):
 - Abre un issue **«Para redes»** con todo listo: el post de LinkedIn para copiar, y el hilo de X, el post de Bluesky y el mensaje de Telegram que puede enviar la oficina, con enlaces UTM. (Sin X configurado, el hilo de X también es para copiar a mano.)
 - **Sale solo, al fusionar** (`distribucion.redes.envio: "automatico"`, desde el 20-dic-2026): cuando el artículo llega a `main` y la página responde, la oficina publica en cada red que tenga cuenta y secretos (hoy, X) lo que ella misma redactó, una vez por red. El issue «Para redes» queda como registro y para el LinkedIn. **Los textos de redes no pasan por tu revisión uno a uno:** fusionar es tu visto bueno al artículo, no a cada post. Para volver a revisarlos antes, pon `"manual"`: entonces no sale nada hasta que pones la etiqueta **`oficina:enviar`** en el issue, y antes puedes editar los textos dentro de los bloques (se envía lo que diga en ese momento, una vez por red, y la oficina te contesta en el issue con los enlaces; si la etiqueta la pone otra persona, no envía).
 
+## X diario: post viral, hilo de datos y ROIBlaze
+
+Además del hilo de cada artículo, la cuenta de X publica tres cosas más (`scripts/oficina/xdiario.mjs`, workflow «Oficina · X diario», el reloj las lanza a estas horas UTC). Un tipo por ejecución; cada tipo tiene su cupo diario (`distribucion.redes.x.diario.<tipo>.al_dia`) y entre dos posts del mismo tipo pasan al menos `separacion_horas`, así que si llegan a la vez el reloj y el respaldo de GitHub no sale nada duplicado.
+
+| Tipo | Hora UTC | Qué es | Coste |
+| --- | --- | --- | --- |
+| `viral` | 15:23 | Un post suelto, **sin enlace**, con el dato más llamativo del último artículo en inglés de los últimos `dias` días que aún no se haya usado. | 0,015 $ |
+| `tema` | 13:41 | Un hilo de 3 a 6 posts **que no es de un artículo**: sale de un tracker (FRED, EIA… leídos de la fuente primaria) que se ha movido y no ha tenido hilo en `dias_sin_repetir` días. El primer post, el gancho, va sin enlace; el último lleva el enlace al gráfico del tracker en la web. | unos 0,25 $ (el enlace son 0,20 $) |
+| `roiblaze` | 07:17 y 17:41 | Un post de ROIBlaze, tu estudio de diseño web, escrito por Claude **solo con `oficina/roiblaze.md`**. Cada vez toca un ángulo distinto (precio, plazo, garantía, mes 13…) y se le pasan los posts recientes para no repetirlos. Sin enlace por defecto (`enlace_cada: 0`); con `enlace_cada: 2` lleva enlace uno de cada dos y con `1`, todos. | 0,015 $ sin enlace, 0,20 $ con enlace |
+
+**Qué se comprueba antes de publicar** (si no pasa dos intentos, ese día no sale nada y queda un aviso en el tablero: callar es mejor que publicar algo sin comprobar):
+
+- Cada cifra del post tiene que estar en la fuente que se le dio a Claude (el artículo, los datos del tracker con sus variaciones ya calculadas, o la hoja de ROIBlaze). Claude no calcula nada.
+- Las mismas frases prohibidas del verificador (consejos de compra o venta, promesas…), sin `@`, y como mucho dos etiquetas.
+- `viral` y `roiblaze` sin enlace ni dominio suelto (X convierte «roiblaze.com» en enlace y lo cobra como tal).
+- `roiblaze` además: tiene que nombrar ROIBlaze, y nunca «gratis», superlativos, posiciones en Google, «más clientes», reseñas o valoraciones, ni un teléfono.
+
+**`oficina/roiblaze.md` es lo único que Claude sabe de ROIBlaze.** Está sacada de roiblaze.com el 20-dic-2026; si cambias un precio o una condición en la web, cámbialo aquí también. Lo que no esté aquí, no se puede decir.
+
+**Solo publican con el envío en «automatico»**, la pausa apagada, `redes.x.activo` y los cuatro secretos de X. Para apagar un tipo, `"activo": false` en su bloque. Comparten con los hilos de los artículos el tope `max_usd_al_mes`: el gasto de X es uno solo. Un hilo de artículo no cuenta contra el cupo de estos, ni al revés.
+
+**Cuánto es en un mes** (precios de X: 0,015 $ un post, 0,20 $ si lleva enlace): 4 hilos de artículo al día ≈ 29 $; el hilo de datos de cada día ≈ 7,5 $; el post viral ≈ 0,45 $; ROIBlaze, 2 al día sin enlace ≈ 0,9 $ (con un enlace al día, ≈ 7 $ más). Todo a tope son unos **38 $ al mes**. Con `max_usd_al_mes` en 10 $, la oficina se queda sin presupuesto hacia el día 8 de cada mes y no publica nada más hasta el siguiente (los posts baratos, sin enlace, son los últimos en dejar de caber). El texto de cada post lo escribe Claude con Sonnet y esfuerzo bajo: unos 0,01 $ cada uno, dentro del tope de gasto normal.
+
 ## Mantenimiento (domingos)
 
 - **Datos desfasados:** artículos con un tracker incrustado cuyo dato se ha movido mucho desde que se escribieron (`mantenimiento.umbral_cambio`, 20 % por defecto; para tipos e inflación, el doble del umbral en puntos) y con más de 45 días sin revisar. Propone **una** actualización por semana como PR, al estilo del artículo del petróleo: nota fechada arriba, sección «Update, <fecha>» antes de las FAQ, el texto original intacto. Si los datos nuevos contradicen la tesis, te lo avisa para que decidas si va también al registro de correcciones.
@@ -190,6 +213,7 @@ La fuente **Defensa** (contratos del Pentágono) está apagada: war.gov bloquea 
 | Oficina · Redacción | Todos los días 06:17 (los de `redaccion.dias`), con reserva a las 09:47 y 14:13 si esa no llegó a hacerse; o a mano (en seco, tema, forzar). |
 | Oficina · Vigía | Cada hora, al minuto 41, de 05 a 22 (el horario fino lo pone la config), o a mano (en seco). |
 | Oficina · Distribución | Al llegar artículos a `main` (y, con `envio: "manual"`, al poner tú la etiqueta `oficina:enviar` en un issue «Para redes»). |
+| Oficina · X diario | 07:17, 13:41, 15:23 y 17:41 (ROIBlaze, hilo de datos, post viral, ROIBlaze), o a mano eligiendo el tipo. |
 | Oficina · Mantenimiento | Domingos 07:23 (respaldo de GitHub a las 07:41), o a mano. |
 | Oficina · Dirección | Lunes 08:23, o a mano. |
 | Update trackers | De lunes a viernes, 23:30. |
@@ -280,6 +304,7 @@ npm run oficina:radar
 - `reloj/worker.mjs` — el reloj (Worker de Cloudflare `acw-reloj`) y su agenda; `scripts/oficina/lib/reloj.mjs`, lo que mira cada orden programada para no repetir trabajo.
 - `scripts/oficina/{radar,planificacion,investigacion,redaccion,verificacion,seo,publicacion}.mjs` — los departamentos de la tirada.
 - `scripts/oficina/{mantenimiento,distribucion,direccion}.mjs` — los semanales y el de después de publicar.
+- `scripts/oficina/xdiario.mjs` y `lib/xcupo.mjs` — los posts diarios de X (viral, hilo de datos, ROIBlaze) y su cupo por día y por mes; `oficina/roiblaze.md`, la hoja de datos de ROIBlaze.
 - `scripts/oficina/lib/` — config, memoria (`estado`), gasto, cliente de Claude (`llm`), GitHub, fuentes, radar social (`social`), criba, cifras (en inglés y en español), verificación, formato de la casa (con sus reglas en español).
 - `scripts/oficina/lib/lectores.mjs` — Search Console: el resumen de lo que se lee para Planificación y el tablero.
 - `scripts/oficina/mesa.mjs` y `lib/evidencia.mjs` — la Mesa de evidencias, el pasaje en el documento, la huella de la versión aprobada y el control de publicación.

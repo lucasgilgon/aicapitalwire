@@ -134,6 +134,21 @@ export function validateConfig(c) {
   for (const campo of ['max_usd_al_mes', 'usd_por_post', 'usd_por_post_con_enlace']) {
     need(isNumber(redes.x[campo]) && redes.x[campo] >= 0, `«distribucion.redes.x.${campo}» es un número de dólares, 0 o más`);
   }
+  // The posts X gets besides the threads about articles (scripts/oficina/xdiario.mjs). Off until the config turns them on.
+  const DIARIO = {
+    viral: { activo: false, al_dia: 1, dias: 10, separacion_horas: 4 },
+    tema: { activo: false, al_dia: 1, dias_sin_repetir: 14, separacion_horas: 4 },
+    roiblaze: { activo: false, al_dia: 2, enlace_cada: 0, separacion_horas: 4 },
+  };
+  const diario = (redes.x.diario ??= {});
+  for (const [tipo, porDefecto] of Object.entries(DIARIO)) {
+    const d = (diario[tipo] = { ...porDefecto, ...diario[tipo] });
+    need(typeof d.activo === 'boolean', `«distribucion.redes.x.diario.${tipo}.activo» es true o false`);
+    need(Number.isInteger(d.al_dia) && d.al_dia >= 1 && d.al_dia <= 4, `«distribucion.redes.x.diario.${tipo}.al_dia» es un número entero de 1 a 4`);
+    for (const campo of Object.keys(porDefecto).filter((k) => !['activo', 'al_dia'].includes(k))) {
+      need(Number.isInteger(d[campo]) && d[campo] >= 0 && d[campo] <= 60, `«distribucion.redes.x.diario.${tipo}.${campo}» es un número entero de 0 a 60`);
+    }
+  }
   need(typeof redes.telegram.secreto === 'string' && secretName.test(redes.telegram.secreto), '«distribucion.redes.telegram.secreto» es el nombre de un secreto de GitHub');
   for (const [ed, canal] of Object.entries(redes.telegram.canales)) {
     need(['en', 'es'].includes(ed), `«distribucion.redes.telegram.canales»: las claves son en y es, no «${ed}»`);

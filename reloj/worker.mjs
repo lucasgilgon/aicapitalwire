@@ -37,6 +37,11 @@ export const AGENDA = [
     horas: Array.from({ length: 18 }, (_, i) => `${pad(5 + i)}:41`),
     inputs: REAL,
   },
+  // Lo que sale en X además del hilo de cada artículo. Cada orden cuenta lo ya publicado hoy, así que repetirla no duplica nada.
+  { nombre: 'X · ROIBlaze (mañana)', flujo: 'oficina-xdiario.yml', horas: ['07:17'], inputs: { tipo: 'roiblaze' } },
+  { nombre: 'X · hilo de datos', flujo: 'oficina-xdiario.yml', horas: ['13:41'], inputs: { tipo: 'tema' } },
+  { nombre: 'X · post viral', flujo: 'oficina-xdiario.yml', horas: ['15:23'], inputs: { tipo: 'viral' } },
+  { nombre: 'X · ROIBlaze (tarde)', flujo: 'oficina-xdiario.yml', horas: ['17:41'], inputs: { tipo: 'roiblaze' } },
   // Domingo: datos movidos y enlaces rotos.
   { nombre: 'Mantenimiento', flujo: 'oficina-mantenimiento.yml', dias: [0], horas: ['07:23'], inputs: REAL },
   // Lunes: el informe semanal en el tablero.
