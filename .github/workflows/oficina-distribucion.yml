@@ -5,7 +5,7 @@ name: Oficina · Distribución
 # responde y abre un issue «Para redes» con todos los textos listos.
 #
 # A redes no sale nada solo: cuando tú pones la etiqueta «oficina:enviar» en
-# ese issue, este mismo workflow envía a Bluesky y Telegram lo que diga el
+# ese issue, este mismo workflow envía a Bluesky, Telegram y X lo que diga el
 # issue en ese momento (si lo has retocado, lo retocado), una vez por red, y
 # te contesta en el issue. Si la etiqueta la pone otra persona, no envía.
 on:
@@ -50,6 +50,10 @@ jobs:
           BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
           BLUESKY_APP_PASSWORD_ES: ${{ secrets.BLUESKY_APP_PASSWORD_ES }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
+          X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
+          X_REFRESH_TOKEN: ${{ secrets.X_REFRESH_TOKEN }}
+          X_CLAVE_ESTADO: ${{ secrets.X_CLAVE_ESTADO }}
 
   enviar:
     # Solo la etiqueta de envío, puesta por el revisor; el script lo vuelve a comprobar.
@@ -78,3 +82,7 @@ jobs:
           BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
           BLUESKY_APP_PASSWORD_ES: ${{ secrets.BLUESKY_APP_PASSWORD_ES }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
+          X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
+          X_REFRESH_TOKEN: ${{ secrets.X_REFRESH_TOKEN }}
+          X_CLAVE_ESTADO: ${{ secrets.X_CLAVE_ESTADO }}

@@ -24,12 +24,18 @@
  *
  * The refresh token it stores is rotated by X every time it is used (see
  * https://docs.x.com/x-ads-api/mcp), so whatever posts later must save the new
- * one it gets back.
+ * one it gets back. The office does: it keeps the live one encrypted in its
+ * board, and uses the one in the GitHub secret X_REFRESH_TOKEN only as the
+ * seed. Two shortcuts put what the secrets need on the macOS clipboard without
+ * showing it on screen:
+ *
+ *   node x-autorizar.mjs --copiar-token   the refresh token, for X_REFRESH_TOKEN
+ *   node x-autorizar.mjs --copiar-clave   a new random key, for X_CLAVE_ESTADO
  */
 
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { chmod, mkdir, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -247,7 +253,39 @@ async function ask(question, { secret = false } = {}) {
   return answer.trim();
 }
 
+/** Puts text on the macOS clipboard without printing it. */
+function aPortapapeles(text) {
+  return new Promise((resolve, reject) => {
+    if (process.platform !== 'darwin') return reject(new Error('Este atajo solo funciona en macOS (usa pbcopy)'));
+    const child = spawn('pbcopy');
+    child.on('error', reject);
+    child.on('close', (code) => (code === 0 ? resolve() : reject(new Error('pbcopy ha fallado'))));
+    child.stdin.end(text);
+  });
+}
+
+/** The stored refresh token to the clipboard, for the GitHub secret X_REFRESH_TOKEN. */
+export async function copiarToken(file = TOKEN_FILE, copy = aPortapapeles) {
+  let record;
+  try {
+    record = JSON.parse(await readFile(file, 'utf8'));
+  } catch {
+    throw new Error(`No encuentro ${file}: ejecuta primero «node x-autorizar.mjs» sin opciones`);
+  }
+  if (!record.refresh_token) throw new Error('El archivo no trae refresh token: repite la autorización');
+  await copy(record.refresh_token);
+  console.log('Refresh token copiado al portapapeles (no se muestra). Pégalo en GitHub como secreto X_REFRESH_TOKEN.');
+}
+
+/** A new random key to the clipboard, for the GitHub secret X_CLAVE_ESTADO. */
+export async function copiarClave(copy = aPortapapeles) {
+  await copy(randomBytes(32).toString('hex'));
+  console.log('Clave nueva copiada al portapapeles (no se muestra). Pégala en GitHub como secreto X_CLAVE_ESTADO y no la cambies después: con otra clave se pierde el permiso guardado.');
+}
+
 async function main() {
+  if (process.argv.includes('--copiar-token')) return copiarToken();
+  if (process.argv.includes('--copiar-clave')) return copiarClave();
   console.log('\nAutorizar la cuenta de X que va a publicar\n');
   const clientId = process.env.X_CLIENT_ID || (await ask('Client ID (consola de X → tu app → Keys & Tokens): '));
   const clientSecret = process.env.X_CLIENT_SECRET || (await ask('Client Secret (no se verá lo que escribas): ', { secret: true }));

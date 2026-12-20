@@ -138,7 +138,7 @@ export function guardia(state, { pendientes = [], spent = 0, cap = 0, now = new 
     });
   }
   for (const r of (state.redes?.esperando ?? []).slice(-5)) {
-    out.push({ tipo: 'redes', que: `Enviar a redes «${r.titulo}» (#${r.numero})`, porque: 'Bluesky y Telegram no salen hasta que pones la etiqueta oficina:enviar en el issue; antes puedes retocar los textos.', enlace: r.url ?? '' });
+    out.push({ tipo: 'redes', que: `Enviar a redes «${r.titulo}» (#${r.numero})`, porque: 'Bluesky, Telegram y X no salen hasta que pones la etiqueta oficina:enviar en el issue; antes puedes retocar los textos.', enlace: r.url ?? '' });
   }
   const hace14 = new Date(now.getTime() - 14 * 864e5).toISOString();
   for (const r of (state.revisiones ?? []).filter((x) => x.t >= hace14).slice(-3)) {

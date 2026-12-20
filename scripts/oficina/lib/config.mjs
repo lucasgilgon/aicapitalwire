@@ -114,6 +114,7 @@ export function validateConfig(c) {
   const redes = (c.distribucion.redes ??= {});
   redes.bluesky = { activo: false, cuentas: {}, ...redes.bluesky };
   redes.telegram = { activo: false, secreto: 'TELEGRAM_BOT_TOKEN', canales: {}, ...redes.telegram };
+  redes.x = { activo: false, usuario: '', ediciones: ['en', 'es'], max_hilos_al_dia: 4, ...redes.x };
   redes.envio ??= 'manual';
   need(['manual', 'automatico'].includes(redes.envio), '«distribucion.redes.envio» es "manual" (envías tú con la etiqueta oficina:enviar) o "automatico"');
   const secretName = /^[A-Z][A-Z0-9_]*$/;
@@ -124,6 +125,12 @@ export function validateConfig(c) {
     need(typeof cuenta.secreto === 'string' && secretName.test(cuenta.secreto),
       `«distribucion.redes.bluesky.cuentas.${ed}.secreto» es el nombre del secreto de GitHub con la contraseña de aplicación`);
   }
+  need(typeof redes.x.usuario === 'string' && (redes.x.usuario === '' || /^[A-Za-z0-9_]{1,15}$/.test(redes.x.usuario)),
+    '«distribucion.redes.x.usuario» es la cuenta de X sin @ (p. ej. AICapitalWire)');
+  need(Array.isArray(redes.x.ediciones) && redes.x.ediciones.every((e) => ['en', 'es'].includes(e)),
+    '«distribucion.redes.x.ediciones» es una lista con en y/o es');
+  need(Number.isInteger(redes.x.max_hilos_al_dia) && redes.x.max_hilos_al_dia >= 1 && redes.x.max_hilos_al_dia <= 20,
+    '«distribucion.redes.x.max_hilos_al_dia» es un número entero de 1 a 20');
   need(typeof redes.telegram.secreto === 'string' && secretName.test(redes.telegram.secreto), '«distribucion.redes.telegram.secreto» es el nombre de un secreto de GitHub');
   for (const [ed, canal] of Object.entries(redes.telegram.canales)) {
     need(['en', 'es'].includes(ed), `«distribucion.redes.telegram.canales»: las claves son en y es, no «${ed}»`);
