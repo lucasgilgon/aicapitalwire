@@ -1,0 +1,61 @@
+name: Oficina · X diario
+
+# Lo que sale en X además del hilo de cada artículo (scripts/oficina/xdiario.mjs):
+#   viral      un post suelto, sin enlace, con el dato más llamativo del último artículo
+#   tema       un hilo de datos de un tracker que se ha movido, con enlace a su gráfico
+#   roiblaze   un post de ROIBlaze, escrito solo con oficina/roiblaze.md
+#
+# Cada ejecución hace un tipo. Si ese tipo ya ha salido hoy las veces que dice
+# distribucion.redes.x.diario.<tipo>.al_dia, no hace nada; y no publica nunca con
+# el envío en «manual», en pausa o por encima de max_usd_al_mes.
+#
+# Horas en UTC (en Madrid, una más en invierno y dos en verano). Las da el reloj de
+# Cloudflare (reloj/worker.mjs); estas son el respaldo, y como el script no publica
+# dos veces lo mismo, que lleguen las dos no duplica nada.
+on:
+  schedule:
+    - cron: '17 7 * * *'   # roiblaze, por la mañana
+    - cron: '41 13 * * *'  # tema
+    - cron: '23 15 * * *'  # viral
+    - cron: '41 17 * * *'  # roiblaze, por la tarde
+  workflow_dispatch:
+    inputs:
+      tipo:
+        description: Qué publicar ahora
+        type: choice
+        options: [viral, tema, roiblaze]
+        default: viral
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: oficina
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: X diario
+        run: node scripts/oficina/xdiario.mjs --tipo "$TIPO"
+        env:
+          TIPO: ${{ github.event.inputs.tipo || (github.event.schedule == '41 13 * * *' && 'tema') || (github.event.schedule == '23 15 * * *' && 'viral') || 'roiblaze' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
+          X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
+          X_REFRESH_TOKEN: ${{ secrets.X_REFRESH_TOKEN }}
+          X_CLAVE_ESTADO: ${{ secrets.X_CLAVE_ESTADO }}

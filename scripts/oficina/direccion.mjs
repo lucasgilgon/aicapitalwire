@@ -73,10 +73,14 @@ export function redesLine(state, config) {
   const conX = Boolean(config.distribucion.redes.x?.activo);
   const parts = estado.map((e) => `${e.edicion === 'es' ? 'español' : 'inglés'}: Bluesky ${e.bluesky}, Telegram ${e.telegram}${conX && e.x ? `, X ${e.x}` : ''}`);
   const resto = conX ? 'LinkedIn lo publicas tú' : 'X y LinkedIn los publicas tú';
+  const xc = config.distribucion.redes.x;
+  const gastoX = conX
+    ? ` **X, publicar:** ${(state.redes?.x_gasto?.[new Date().toISOString().slice(0, 7)] ?? 0).toFixed(2)} $ de ${xc.max_usd_al_mes ?? 10} $ este mes, hasta ${xc.max_hilos_al_dia ?? 4} hilos al día (la cifra buena está en la consola de X).`
+    : '';
   const manual = (config.distribucion.redes.envio ?? 'manual') !== 'automatico';
   return manual
-    ? [`**Redes (se envían cuando pones la etiqueta oficina:enviar en su issue «Para redes»):** ${parts.join(' · ')}. ${resto} desde el mismo issue.`, '']
-    : [`**Redes que publica sola:** ${parts.join(' · ')}. ${conX ? 'LinkedIn va' : 'X y LinkedIn van'} en el issue «Para redes».`, ''];
+    ? [`**Redes (se envían cuando pones la etiqueta oficina:enviar en su issue «Para redes»):** ${parts.join(' · ')}. ${resto} desde el mismo issue.${gastoX}`, '']
+    : [`**Redes que publica sola:** ${parts.join(' · ')}. ${conX ? 'LinkedIn va' : 'X y LinkedIn van'} en el issue «Para redes».${gastoX}`, ''];
 }
 
 /** The breaking-news watch: when it last looked and what scored highest. */

@@ -34,8 +34,14 @@ test('every order names a workflow that accepts a dispatch with exactly those in
     const yml = await readFile(new URL(`../../.github/workflows/${a.flujo}`, import.meta.url), 'utf8');
     assert.match(yml, /^\s{2}workflow_dispatch:/m, a.flujo);
     for (const [k, v] of Object.entries(a.inputs)) {
-      assert.match(yml, new RegExp(`^ {6}${k}:\\n(?: {8}.*\\n)*? {8}type: boolean`, 'm'), `${a.flujo} declara ${k}`);
-      assert.ok(v === 'true' || v === 'false', `${a.flujo} ${k} va como texto`);
+      if (v === 'true' || v === 'false') {
+        assert.match(yml, new RegExp(`^ {6}${k}:\\n(?: {8}.*\\n)*? {8}type: boolean`, 'm'), `${a.flujo} declara ${k}`);
+      } else {
+        // A choice: the value has to be one of the options the workflow offers.
+        const opciones = new RegExp(`^ {6}${k}:\\n(?: {8}.*\\n)*? {8}type: choice\\n(?: {8}.*\\n)*? {8}options: \\[([^\\]]*)\\]`, 'm').exec(yml)?.[1];
+        assert.ok(opciones, `${a.flujo} declara ${k} como lista de opciones`);
+        assert.ok(opciones.split(',').map((o) => o.trim()).includes(v), `${a.flujo}: «${v}» no es una opción de ${k}`);
+      }
     }
     if (a.inputs.programada) {
       assert.match(yml, /OFICINA_PROGRAMADA: \$\{\{ \(github\.event_name == 'schedule' \|\| inputs\.programada\)/, a.flujo);
@@ -130,7 +136,7 @@ test('comprobar explains a rejected key and confirms a working one', async () =>
     { status: 422, body: '{"message":"No ref found for: acw-reloj-comprobacion-no-existe"}' },
   ]);
   const ok = await comprobar({ GH_TOKEN: 'x' }, { fetchImpl: f.fetchImpl, now: 1e12 + 11 * 60e3 });
-  assert.match(ok, /La clave funciona: veo las 5 órdenes/);
+  assert.match(ok, /La clave funciona: veo las 6 órdenes/);
   assert.match(ok, /Puede lanzar órdenes/);
   assert.match(ok, /Caduca: 2027-12-19/);
   // The permission probe asks for a branch that does not exist, so it can never start a run.

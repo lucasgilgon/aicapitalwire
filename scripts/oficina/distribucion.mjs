@@ -34,7 +34,7 @@ import { configureBotIdentity, git, github } from './lib/github.mjs';
 import { articlePath, articleUrl, contentDir, destinoDe, SITE_URL } from './lib/contenido.mjs';
 import { arr, ask, obj, str } from './lib/llm.mjs';
 import { clip, htmlToText } from './lib/texto.mjs';
-import { blueskyPost, clipGraphemes, estadoRedes, graphemes, hiloX, redesDe, telegramPost, telegramText, xAccessToken, xLength, xPostThread } from './lib/redes.mjs';
+import { blueskyPost, clipGraphemes, estadoRedes, graphemes, hiloX, redesDe, telegramPost, telegramText, xAccessToken, xCosteHilo, xLength, xPostThread } from './lib/redes.mjs';
 
 export { xLength };
 import { LABEL } from './publicacion.mjs';
@@ -111,11 +111,11 @@ const SOCIAL_SCHEMA = obj({
 });
 
 const SOCIAL_SYSTEM = `
-You write the social posts for an AI Capital Wire article: a short thread for X, one LinkedIn post and one Bluesky post. Same rules as the article: only facts and figures that are in the article, no hype, no emojis beyond one at most, no hashtags beyond two, never tell anyone to buy or sell. British spelling. X posts must be under 260 characters each. The first X post and the LinkedIn post must include the exact link given, unchanged. The Bluesky post has no link: lead with the most striking fact of the piece, in a sentence or two.
+You write the social posts for an AI Capital Wire article: a short thread for X, one LinkedIn post and one Bluesky post. Same rules as the article: only facts and figures that are in the article, no hype, no emojis beyond one at most, no hashtags beyond two, never tell anyone to buy or sell. British spelling. X posts must be under 260 characters each. The first X post and the LinkedIn post must include the exact link given, unchanged. The first X post is the hook of the thread and decides whether anyone reads on: open with the single most striking fact or figure of the piece, in one or two short sentences (a surprising number, a contrast, a consequence), then the link. Strong is not exaggerated: no clickbait, no question the article does not answer, nothing the article does not support. The thread is not a summary and not a tour of the article's sections: it tells the story so that people want to read on and click through (the surprise first, then the tension or the consequence, then the detail that changes how it looks), and every post has to earn the next one. The next posts carry the key points, one each. The Bluesky post has no link: lead with the most striking fact of the piece, in a sentence or two.
 `.trim();
 
 const SOCIAL_SYSTEM_ES = `
-Escribes los posts de redes de un artículo de AI Capital Wire en español: un hilo corto para X, un post para LinkedIn y uno para Bluesky. Las mismas reglas que el artículo: solo hechos y cifras que estén en el artículo, sin bombo, como mucho un emoji, como mucho dos etiquetas, nunca le digas a nadie que compre, venda o vote. En política, sin tomar partido: lo que pasó y quién lo dice. Español de España. Cada post de X por debajo de 260 caracteres. El primer post de X y el de LinkedIn llevan el enlace exacto que se te da, sin cambiarlo. El de Bluesky va sin enlace (debajo sale la tarjeta del artículo): abre con el dato más llamativo de la pieza, en una o dos frases.
+Escribes los posts de redes de un artículo de AI Capital Wire en español: un hilo corto para X, un post para LinkedIn y uno para Bluesky. Las mismas reglas que el artículo: solo hechos y cifras que estén en el artículo, sin bombo, como mucho un emoji, como mucho dos etiquetas, nunca le digas a nadie que compre, venda o vote. En política, sin tomar partido: lo que pasó y quién lo dice. Español de España. Cada post de X por debajo de 260 caracteres. El primer post de X y el de LinkedIn llevan el enlace exacto que se te da, sin cambiarlo. El primer post de X es el gancho del hilo y decide si alguien sigue leyendo: abre con el dato o la cifra más llamativa de la pieza, en una o dos frases cortas (un número que sorprende, un contraste, una consecuencia), y después el enlace. Llamativo no es exagerado: nada de cebo, ninguna pregunta que el artículo no conteste, nada que el artículo no sostenga. El hilo no es un resumen ni un recorrido por las secciones del artículo: cuenta la historia para que quien lo lea quiera seguir y entrar a la web (primero lo que sorprende, luego la tensión o la consecuencia, luego el detalle que cambia cómo se ve), y cada post tiene que ganarse el siguiente. Los siguientes posts llevan los puntos clave, uno cada uno. El de Bluesky va sin enlace (debajo sale la tarjeta del artículo): abre con el dato más llamativo de la pieza, en una o dos frases.
 `.trim();
 
 export async function socialCopy({ config, budget, slug, data, body, edicion = 'en' }) {
@@ -363,13 +363,29 @@ export async function publicarEnRedes({ config, state, items, env = process.env,
             notes.push(`x: tope de ${tope} hilos al día alcanzado`);
             continue;
           }
+          // The month's money: X charges per post, and a post with a link is 13 times dearer. The office keeps its own count.
+          const precios = config.distribucion.redes.x ?? {};
+          const mes = now.toISOString().slice(0, 7);
+          const gastado = state.redes.x_gasto?.[mes] ?? 0;
+          const coste = xCosteHilo(hilo.posts, precios);
+          const topeUsd = precios.max_usd_al_mes ?? 10;
+          if (gastado + coste > topeUsd + 1e-9) {
+            record(state, { dep: 'distribucion', tipo: 'aviso', msg: `X: tope de ${topeUsd} $ al mes (van ${gastado.toFixed(2)} $, este hilo costaría ${coste.toFixed(2)} $); «${data.title}» sin publicar.`.slice(0, 300) });
+            notes.push(`x: tope de ${topeUsd} $ al mes alcanzado (van ${gastado.toFixed(2)} $)`);
+            continue;
+          }
+          const cobrar = (usd) => {
+            state.redes.x_gasto = { [mes]: Math.round((gastado + usd) * 1e4) / 1e4 }; // only this month's count is kept
+          };
           accessToken ??= await xAccessToken({ state, env, fetchFn, now, persistir });
           state.redes.x_hilos[hoy] += 1; // counted before posting: a thread that dies halfway still cost posts
           try {
             url = await xPostThread({ accessToken, posts: hilo.posts, usuario: red.usuario, fetchFn });
+            cobrar(coste);
           } catch (err) {
             if (!err.url) throw err;
-            // The first post is out: it counts as published, so it is never posted twice.
+            // The first post is out: it counts as published, so it is never posted twice. Only the posts that went out are charged.
+            cobrar(xCosteHilo(hilo.posts.slice(0, err.hechos), precios));
             state.redes.publicados = [...state.redes.publicados, key].slice(-300);
             record(state, { dep: 'distribucion', tipo: 'aviso', msg: `X: el hilo de «${data.title}» quedó a medias (${err.hechos} de ${err.total}): ${err.message}`.slice(0, 300), url: err.url });
             notes.push(`x: hilo a medias (${err.hechos} de ${err.total}) en ${err.url}; termínalo a mano`);

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { estadoRedes, hiloX, openToken, redesDe, sealToken, seedId, xAccessToken, xPostThread, xRefresh } from '../../scripts/oficina/lib/redes.mjs';
+import { estadoRedes, hiloX, openToken, redesDe, sealToken, seedId, xAccessToken, xCosteHilo, xPostThread, xRefresh } from '../../scripts/oficina/lib/redes.mjs';
 import { leerIssueRedes, publicarEnRedes, socialIssueBody } from '../../scripts/oficina/distribucion.mjs';
 import { redesLine } from '../../scripts/oficina/direccion.mjs';
 import { validateConfig } from '../../scripts/oficina/lib/config.mjs';
@@ -245,4 +245,63 @@ test('los atajos de x-autorizar copian al portapapeles sin imprimir el secreto',
   assert.match(copied[1], /^[0-9a-f]{64}$/);
   assert.ok(!logs.join('\n').includes('RT-secreto') && !logs.join('\n').includes(copied[1]), 'nothing secret on screen');
   await assert.rejects(copiarToken(join(dir, 'no-existe.json'), async () => {}), /No encuentro/);
+});
+
+test('xCosteHilo: un post con enlace cuesta 13 veces más que uno sin enlace, y los precios son de la config', () => {
+  assert.equal(xCosteHilo(['Mira https://aicapitalwire.com/a/', 'dos', 'tres']), 0.23);
+  assert.equal(xCosteHilo(['uno', 'dos', 'tres']), 0.045);
+  assert.equal(xCosteHilo(['https://a.com', 'b'], { usd_por_post: 0.02, usd_por_post_con_enlace: 0.5 }), 0.52);
+});
+
+test('el freno de gasto mensual de X: cuenta lo publicado, para al llegar y empieza de cero el mes siguiente', async () => {
+  const config = redes({ max_usd_al_mes: 0.4, max_hilos_al_dia: 10 });
+  const x = fakeX();
+  const state = { eventos: [] };
+  const diciembre = new Date('2026-12-20T10:00:00Z');
+  const hilo = (n) => item(`a${n}`, [`Mira https://aicapitalwire.com/a${n}/`, 'dos', 'tres']);
+  const notes = await publicarEnRedes({ config, state, items: [hilo(1), hilo(2)], env: ENV, fetchFn: x, now: diciembre });
+  assert.deepEqual(state.redes.publicados, ['x:en:a1'], 'the second thread would take the month over 0.40');
+  assert.equal(state.redes.x_gasto['2026-12'], 0.23);
+  assert.ok(notes.some((n) => /tope de 0\.4 \$ al mes alcanzado \(van 0\.23 \$\)/.test(n)));
+  assert.equal(x.tweets().length, 3, 'the blocked thread posted nothing');
+
+  const enero = new Date('2027-01-02T10:00:00Z');
+  await publicarEnRedes({ config, state, items: [hilo(3)], env: ENV, fetchFn: fakeX({ alive: x.alive() }), now: enero });
+  assert.deepEqual(state.redes.x_gasto, { '2027-01': 0.23 }, 'a new month starts at zero and old months are dropped');
+});
+
+test('el freno de gasto: un hilo a medias solo cobra los posts que salieron, y con 0 $ no se publica nada', async () => {
+  const mitad = fakeX({ tweet: (n) => (n === 2 ? json({ title: 'Forbidden', detail: 'duplicate' }, 403) : null) });
+  const state = { eventos: [] };
+  await publicarEnRedes({ config: redes(), state, items: [item('m', ['Mira https://aicapitalwire.com/m/', 'dos'])], env: ENV, fetchFn: mitad });
+  const mes = new Date().toISOString().slice(0, 7);
+  assert.equal(state.redes.x_gasto[mes], 0.2, 'only the post with the link went out');
+
+  const nada = fakeX();
+  const st2 = { eventos: [] };
+  await publicarEnRedes({ config: redes({ max_usd_al_mes: 0 }), state: st2, items: [item('z', ['uno'])], env: ENV, fetchFn: nada });
+  assert.equal(nada.calls.length, 0, '0 $ a month: no refresh and no post');
+  assert.ok(st2.eventos.some((e) => /tope de 0 \$ al mes/.test(e.msg)));
+});
+
+test('la config acepta los precios y el tope de gasto de X, y rechaza lo que no sea un importe', async () => {
+  const base = JSON.parse(await readFile(new URL('../../oficina/config.json', import.meta.url), 'utf8'));
+  const x = validateConfig(structuredClone(base)).distribucion.redes.x;
+  assert.deepEqual([x.max_hilos_al_dia, x.max_usd_al_mes, x.usd_por_post, x.usd_por_post_con_enlace], [4, 20, 0.015, 0.2]);
+  const c = structuredClone(base);
+  c.distribucion.redes.x.usd_por_post_con_enlace = -1;
+  assert.throws(() => validateConfig(c), /usd_por_post_con_enlace/);
+  const d = structuredClone(base);
+  d.distribucion.redes.x.max_usd_al_mes = '10';
+  assert.throws(() => validateConfig(d), /max_usd_al_mes/);
+  const e = structuredClone(base);
+  delete e.distribucion.redes.x;
+  assert.equal(validateConfig(e).distribucion.redes.x.max_usd_al_mes, 10, 'an older config gets the defaults');
+});
+
+test('el tablero dice lo que va gastado en X este mes', () => {
+  const mes = new Date().toISOString().slice(0, 7);
+  const config = redes({ max_usd_al_mes: 10, max_hilos_al_dia: 4 });
+  assert.match(redesLine({ redes: { x_gasto: { [mes]: 1.5 } } }, config)[0], /X, publicar:\*\* 1\.50 \$ de 10 \$ este mes, hasta 4 hilos al día/);
+  assert.match(redesLine({}, config)[0], /0\.00 \$ de 10 \$/);
 });
