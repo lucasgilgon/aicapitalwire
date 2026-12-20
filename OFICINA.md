@@ -1,6 +1,6 @@
 # La oficina editorial
 
-Un equipo de departamentos automáticos que vigila fuentes primarias, propone historias, las investiga, las escribe, las verifica y te las deja como **pull request**. **Publicar = fusionar ese PR.** Cerrarlo = descartarlo. La oficina no publica nada sola (con una excepción que nace apagada: las notas de datos, abajo).
+Un equipo de departamentos automáticos que vigila fuentes primarias, propone historias, las investiga, las escribe, las verifica y te las deja como **pull request**. **Publicar = fusionar ese PR.** Cerrarlo = descartarlo. La oficina no publica artículos sola (con una excepción que nace apagada: las notas de datos, abajo). Lo que sí hace sola, al fusionar tú un artículo, es publicarlo en redes (`distribucion.redes.envio`, abajo).
 
 Todo lo de pago nace a cero: con `gasto.tope_mensual_usd: 0` la oficina mira las fuentes pero no gasta ni un céntimo.
 
@@ -127,7 +127,7 @@ Al llegar un artículo a `main` («Oficina · Distribución»):
 - Fija `pubDate` al momento de la fusión (si el PR esperó dos días, se publica hoy y lo dice).
 - Cuando la página responde, avisa a **IndexNow** (Bing y compañía; Google lee el sitemap). La clave está en `public/3cec4450d5cebe086468d5013c260393.txt`.
 - Abre un issue **«Para redes»** con todo listo: el post de LinkedIn para copiar, y el hilo de X, el post de Bluesky y el mensaje de Telegram que puede enviar la oficina, con enlaces UTM. (Sin X configurado, el hilo de X también es para copiar a mano.)
-- **El envío es tuyo** (`distribucion.redes.envio: "manual"`): a Bluesky, Telegram y X no sale nada hasta que pones la etiqueta **`oficina:enviar`** en ese issue. Antes puedes editar los textos dentro de los bloques del issue: se envía lo que diga en ese momento, una vez por red, y la oficina te contesta en el issue con los enlaces. Si la etiqueta la pone otra persona, no envía. Con `"automatico"` vuelve a publicar sola cuando la página responde.
+- **Sale solo, al fusionar** (`distribucion.redes.envio: "automatico"`, desde el 20-dic-2026): cuando el artículo llega a `main` y la página responde, la oficina publica en cada red que tenga cuenta y secretos (hoy, X) lo que ella misma redactó, una vez por red. El issue «Para redes» queda como registro y para el LinkedIn. **Los textos de redes no pasan por tu revisión uno a uno:** fusionar es tu visto bueno al artículo, no a cada post. Para volver a revisarlos antes, pon `"manual"`: entonces no sale nada hasta que pones la etiqueta **`oficina:enviar`** en el issue, y antes puedes editar los textos dentro de los bloques (se envía lo que diga en ese momento, una vez por red, y la oficina te contesta en el issue con los enlaces; si la etiqueta la pone otra persona, no envía).
 
 ## Mantenimiento (domingos)
 
@@ -189,7 +189,7 @@ La fuente **Defensa** (contratos del Pentágono) está apagada: war.gov bloquea 
 | --- | --- |
 | Oficina · Redacción | Todos los días 06:17 (los de `redaccion.dias`), con reserva a las 09:47 y 14:13 si esa no llegó a hacerse; o a mano (en seco, tema, forzar). |
 | Oficina · Vigía | Cada hora, al minuto 41, de 05 a 22 (el horario fino lo pone la config), o a mano (en seco). |
-| Oficina · Distribución | Al llegar artículos a `main`; y al poner tú la etiqueta `oficina:enviar` en un issue «Para redes». |
+| Oficina · Distribución | Al llegar artículos a `main` (y, con `envio: "manual"`, al poner tú la etiqueta `oficina:enviar` en un issue «Para redes»). |
 | Oficina · Mantenimiento | Domingos 07:23 (respaldo de GitHub a las 07:41), o a mano. |
 | Oficina · Dirección | Lunes 08:23, o a mano. |
 | Update trackers | De lunes a viernes, 23:30. |
@@ -245,14 +245,14 @@ El código se puede leer, pero solo tú y el bot podéis cambiar nada. Lo que lo
 - Todos los workflows declaran sus permisos, y los que no suben nada no dejan el token guardado en la copia (`persist-credentials: false`).
 - Ningún texto que pueda escribir un desconocido (títulos, cuerpos de issues o PR, nombres de rama) entra en un comando.
 - La oficina solo hace caso a lo que lleva sus etiquetas (que solo tú y el bot podéis poner) y a sus propios comentarios: un comentario de otro con la marca del punto de recuperación no cuenta.
-- El envío a redes exige la etiqueta `oficina:enviar` puesta por ti.
+- El envío a redes solo sale de lo que tú fusionas o etiquetas, nunca de un issue o comentario ajeno: con `envio: "automatico"` sale al llegar el artículo a `main`; con `"manual"` exige además la etiqueta `oficina:enviar` puesta por ti.
 - La página del reloj es pública, así que pregunta a GitHub como mucho una vez cada diez minutos: muchas visitas no gastan la clave.
 - Los fallos de seguridad se avisan en privado (`.github/SECURITY.md`), y el texto y las imágenes tienen todos los derechos reservados (`LICENSE`).
 
 ## Lo que no hace, a propósito
 
 - No publica artículos (salvo notas de datos con el interruptor y la racha).
-- No publica en redes sin ti: te deja los textos y envía Bluesky, Telegram y X solo cuando pones la etiqueta (o, si cambias `envio` a `"automatico"`, al fusionar el artículo: fusionar ya es tu visto bueno al artículo, pero los textos de redes no los habrás revisado uno a uno).
+- No publica en redes sin que hayas fusionado el artículo. Con `envio: "automatico"` (lo actual) sale al fusionar, con los textos que la oficina redactó; con `"manual"` solo cuando pones la etiqueta `oficina:enviar`, después de que puedas retocarlos.
 - No inventa autores: los artículos los firma quien los aprueba; las notas automáticas, el Data Desk.
 - No genera imágenes: portadas tipográficas, con el crédito «Graphic: AI Capital Wire».
 - No se salta bloqueos de bots ni usa fuentes que no sean primarias para originar una historia. RTVE y la web de Europa Press bloquean a los bots: no se las salta (Europa Press y EFE entran por sus cuentas oficiales de Bluesky).
