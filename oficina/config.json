@@ -184,7 +184,7 @@
         "usuario": "AICapitalWire",
         "ediciones": ["en", "es"],
         "max_hilos_al_dia": 4,
-        "max_usd_al_mes": 10,
+        "max_usd_al_mes": 20,
         "usd_por_post": 0.015,
         "usd_por_post_con_enlace": 0.2,
         "diario": {

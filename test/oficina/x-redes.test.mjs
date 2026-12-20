@@ -287,7 +287,7 @@ test('el freno de gasto: un hilo a medias solo cobra los posts que salieron, y c
 test('la config acepta los precios y el tope de gasto de X, y rechaza lo que no sea un importe', async () => {
   const base = JSON.parse(await readFile(new URL('../../oficina/config.json', import.meta.url), 'utf8'));
   const x = validateConfig(structuredClone(base)).distribucion.redes.x;
-  assert.deepEqual([x.max_hilos_al_dia, x.max_usd_al_mes, x.usd_por_post, x.usd_por_post_con_enlace], [4, 10, 0.015, 0.2]);
+  assert.deepEqual([x.max_hilos_al_dia, x.max_usd_al_mes, x.usd_por_post, x.usd_por_post_con_enlace], [4, 20, 0.015, 0.2]);
   const c = structuredClone(base);
   c.distribucion.redes.x.usd_por_post_con_enlace = -1;
   assert.throws(() => validateConfig(c), /usd_por_post_con_enlace/);
