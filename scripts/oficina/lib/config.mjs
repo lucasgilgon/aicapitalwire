@@ -134,6 +134,14 @@ export function validateConfig(c) {
   for (const campo of ['max_usd_al_mes', 'usd_por_post', 'usd_por_post_con_enlace']) {
     need(isNumber(redes.x[campo]) && redes.x[campo] >= 0, `«distribucion.redes.x.${campo}» es un número de dólares, 0 o más`);
   }
+  // The month's pace for posts with a link: see techoDeRitmo in lib/xcupo.mjs. Off until the config turns it on.
+  redes.x.ritmo = { activo: false, colchon_usd: 0.5, reserva_usd: 1.5, ...redes.x.ritmo };
+  need(typeof redes.x.ritmo.activo === 'boolean', '«distribucion.redes.x.ritmo.activo» es true o false');
+  for (const campo of ['colchon_usd', 'reserva_usd']) {
+    need(isNumber(redes.x.ritmo[campo]) && redes.x.ritmo[campo] >= 0, `«distribucion.redes.x.ritmo.${campo}» es un número de dólares, 0 o más`);
+  }
+  need(redes.x.ritmo.reserva_usd < redes.x.max_usd_al_mes || redes.x.max_usd_al_mes === 0,
+    '«distribucion.redes.x.ritmo.reserva_usd» tiene que ser menos que max_usd_al_mes');
   // The posts X gets besides the threads about articles (scripts/oficina/xdiario.mjs). Off until the config turns them on.
   const DIARIO = {
     viral: { activo: false, al_dia: 1, dias: 10, separacion_horas: 4 },

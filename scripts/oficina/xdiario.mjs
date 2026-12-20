@@ -364,7 +364,7 @@ export async function publicarDiario({ tipo, config, state, env = process.env, f
     return [`${tipo}: ${msg}`];
   };
   // The cheapest post still has to fit before any money goes on writing it.
-  const minimo = cupo.admite(['x']);
+  const minimo = cupo.admite(tipo === 'tema' ? ['x\n\nhttps://aicapitalwire.com/x'] : ['x']);
   if (!minimo.ok) return aviso(minimo.motivo);
 
   const g = await generar(tipo, { config, state, now, budget, env });
