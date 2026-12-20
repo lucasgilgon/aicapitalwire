@@ -28,7 +28,7 @@ import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { loadConfig, modeloDe, ROOT } from './lib/config.mjs';
 import { addSpend, openState, record, spentThisMonth } from './lib/estado.mjs';
-import { Budget } from './lib/gasto.mjs';
+import { Budget, BudgetError } from './lib/gasto.mjs';
 import { github } from './lib/github.mjs';
 import { loadAllArticles, loadTrackers, SITE_URL } from './lib/contenido.mjs';
 import { arr, ask, obj, str } from './lib/llm.mjs';
@@ -367,7 +367,14 @@ export async function publicarDiario({ tipo, config, state, env = process.env, f
   const minimo = cupo.admite(tipo === 'tema' ? ['x\n\nhttps://aicapitalwire.com/x'] : ['x']);
   if (!minimo.ok) return aviso(minimo.motivo);
 
-  const g = await generar(tipo, { config, state, now, budget, env });
+  let g;
+  try {
+    g = await generar(tipo, { config, state, now, budget, env });
+  } catch (err) {
+    // The articles may have used up Claude's month: that is a day without this post, not a failed run.
+    if (err instanceof BudgetError) return aviso(`sin presupuesto de Claude para escribirlo: ${err.message}`);
+    throw err;
+  }
   if (g.nada) return [`${tipo}: ${g.nada}`];
   if (g.problemas?.length) return aviso(`no publico «${g.etiqueta}»: ${g.problemas.join('; ')}`);
   const hilo = hiloX(g.posts);

@@ -19,6 +19,7 @@ import { validateConfig } from '../../scripts/oficina/lib/config.mjs';
 import { publicarEnRedes } from '../../scripts/oficina/distribucion.mjs';
 import { ritmoExcedido, techoDeRitmo } from '../../scripts/oficina/lib/xcupo.mjs';
 import { emptyState } from '../../scripts/oficina/lib/estado.mjs';
+import { BudgetError } from '../../scripts/oficina/lib/gasto.mjs';
 
 const ENV = { X_CLIENT_ID: 'CID', X_CLIENT_SECRET: 'CSECRET', X_REFRESH_TOKEN: 'SEED', X_CLAVE_ESTADO: 'la-clave-del-estado' };
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
@@ -355,6 +356,20 @@ test('publicar: un texto que no pasa el filtro no sale, no gasta cupo y no toca 
   assert.match(largo[0], /pasa de 280/);
   const nada = await publica('viral', { state, fetchFn: x, generar: async () => ({ nada: 'no hay un artículo reciente sin usar' }) });
   assert.match(nada[0], /no hay un artículo/);
+});
+
+test('publicar: si Claude se ha quedado sin presupuesto del mes, ese día no hay post y el run no falla', async () => {
+  const state = emptyState();
+  const x = fakeX();
+  const generar = async () => {
+    throw new BudgetError('X diario: pasaría del tope mensual (19.99 $ gastados de 20 $).');
+  };
+  const notas = await publica('viral', { state, fetchFn: x, generar });
+  assert.match(notas[0], /sin presupuesto de Claude para escribirlo: .*tope mensual/);
+  assert.equal(x.tweets().length + x.refreshes().length, 0, 'X was not asked: nothing to say');
+  assert.ok(state.eventos.some((e) => e.tipo === 'aviso' && /sin presupuesto de Claude/.test(e.msg)));
+  assert.equal(state.redes.x_diario['2026-12-20'].viral, undefined, 'the post is still owed');
+  await assert.rejects(publica('viral', { generar: async () => { throw new Error('otro fallo'); } }), /otro fallo/, 'other errors still fail loudly');
 });
 
 test('publicar: si X rechaza el primer post no se cuenta el del día; si el hilo queda a medias, sí y no se repite', async () => {
