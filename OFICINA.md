@@ -150,7 +150,7 @@ Además del hilo de cada artículo, la cuenta de X publica tres cosas más (`scr
 
 **Solo publican con el envío en «automatico»**, la pausa apagada, `redes.x.activo` y los cuatro secretos de X. Para apagar un tipo, `"activo": false` en su bloque. Comparten con los hilos de los artículos el tope `max_usd_al_mes`: el gasto de X es uno solo. Un hilo de artículo no cuenta contra el cupo de estos, ni al revés.
 
-**Cuánto es en un mes** (precios de X: 0,015 $ un post, 0,20 $ si lleva enlace): 4 hilos de artículo al día ≈ 29 $; el hilo de datos de cada día ≈ 7,5 $; el post viral ≈ 0,45 $; ROIBlaze, 2 al día sin enlace ≈ 0,9 $ (con un enlace al día, ≈ 7 $ más). Todo a tope son unos **38 $ al mes**. Con `max_usd_al_mes` en 10 $, la oficina se queda sin presupuesto hacia el día 8 de cada mes y no publica nada más hasta el siguiente (los posts baratos, sin enlace, son los últimos en dejar de caber). El texto de cada post lo escribe Claude con Sonnet y esfuerzo bajo: unos 0,01 $ cada uno, dentro del tope de gasto normal.
+**Cuánto es en un mes** (precios de X: 0,015 $ un post, 0,20 $ si lleva enlace): 4 hilos de artículo al día ≈ 29 $; el hilo de datos de cada día ≈ 7,5 $; el post viral ≈ 0,45 $; ROIBlaze, 2 al día sin enlace ≈ 0,9 $ (con un enlace al día, ≈ 5,5 $ más). Todo a tope son unos **38 $ al mes**. Con `max_usd_al_mes` en 10 $, la oficina se queda sin presupuesto hacia el día 8 de cada mes y no publica nada más hasta el siguiente (los posts baratos, sin enlace, son los últimos en dejar de caber). El texto de cada post lo escribe Claude con Sonnet y esfuerzo bajo: unos 0,01 $ cada uno, dentro del tope de gasto normal.
 
 ## Mantenimiento (domingos)
 
