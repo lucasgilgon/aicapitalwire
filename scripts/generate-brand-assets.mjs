@@ -24,13 +24,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
 
-const INK = '#14181f';
-const PAPER = '#fbf9f5';
-const LIME = '#a6ff00';
-
-/** The isotype, in its own 48x44 viewBox. Mirrors `Isotype` in Logo.tsx. */
-const OUTER = 'M18.6 2h10.8L48 42H36.4L24 14.2 11.6 42H0L18.6 2Z';
-const COUNTER = 'M24 22.6 32.6 42H15.4L24 22.6Z';
+import { COUNTER, INK, LIME, OUTER, PAPER } from './brand-mark.mjs';
 
 /**
  * @param {object} o
