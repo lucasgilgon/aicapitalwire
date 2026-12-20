@@ -5,6 +5,12 @@ import {
   ANGULOS_ROIBLAZE,
   anguloDe,
   conReintento,
+  fechaEs,
+  FOTOS_ROIBLAZE,
+  hiloDebido,
+  ofertaVigente,
+  problemasDeHiloRoiblaze,
+  textoOferta,
   elegirArticulo,
   elegirTracker,
   enlaceTracker,
@@ -32,9 +38,10 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), { status
 const AHORA = new Date('2026-12-20T15:00:00Z');
 
 /** A fake X: the token endpoint hands out a new single-use refresh token, the tweet endpoint numbers its posts. */
-function fakeX({ tweet = null } = {}) {
+function fakeX({ tweet = null, scope = 'tweet.read tweet.write', media = null } = {}) {
   const calls = [];
   let tweets = 0;
+  let subidas = 0;
   let refreshes = 0;
   let alive = 'SEED';
   const fn = async (url, init = {}) => {
@@ -43,12 +50,17 @@ function fakeX({ tweet = null } = {}) {
       if (init.body.get('refresh_token') !== alive) return json({ error: 'invalid_request' }, 400);
       refreshes += 1;
       alive = `RT${refreshes}`;
-      return json({ access_token: `AT${refreshes}`, refresh_token: alive, expires_in: 7200, scope: 'tweet.read tweet.write' });
+      return json({ access_token: `AT${refreshes}`, refresh_token: alive, expires_in: 7200, scope });
+    }
+    if (String(url).endsWith('/2/media/upload')) {
+      subidas += 1;
+      return media?.(subidas, init) ?? json({ data: { id: `m${subidas}` } });
     }
     tweets += 1;
     return tweet?.(tweets, init) ?? json({ data: { id: `10${tweets}`, text: 'x' } }, 201);
   };
   fn.tweets = () => calls.filter((c) => c.url.endsWith('/2/tweets'));
+  fn.subidas = () => calls.filter((c) => c.url.endsWith('/2/media/upload'));
   fn.refreshes = () => calls.filter((c) => c.url.includes('oauth2/token'));
   return fn;
 }
@@ -445,10 +457,140 @@ test('publicar: si X rechaza el primer post no se cuenta el del día; si el hilo
   assert.equal(otro.redes.marcado, 1, 'the topic is used: it is not posted again');
 });
 
+// ---------------------------------------------------------------------------
+// The offer thread, with photos
+// ---------------------------------------------------------------------------
+
+const OFERTA = { activa: true, hasta: '2027-01-10', precio_eur: 400, precio_normal_eur: 500, hilo_cada_dias: 7, enlace: true, texto: 'Solo se ofrece el pago único.' };
+const conOferta = (o = {}) => config({ diario: { roiblaze: { activo: true, al_dia: 2, enlace_cada: 0, oferta: { ...OFERTA, ...o } } } });
+const HOJA = `Landing 500 €, entrega en 5–7 días, garantía. Panda Cars, Shizukesa y Reformas Quiñones.\n\n${textoOferta(OFERTA)}`;
+const HILO = [
+  'ROIBlaze: la Landing, una página para captar clientes, cuesta 400 € de pago único hasta el 10 de enero.',
+  'Es una web de una página pensada para que te llamen o te escriban por WhatsApp.',
+  'Se entrega en 5–7 días.',
+  'Webs reales que he entregado: Panda Cars, Shizukesa y Reformas Quiñones.',
+  'Si no te convence el diseño, te devuelvo lo pagado. Pide presupuesto:',
+];
+const HILO_CON_FOTOS = { posts: [...HILO.slice(0, 4), `${HILO[4]}\n\nhttps://www.roiblaze.com/?utm_source=x`], medios: [[], [], [], Object.keys(FOTOS_ROIBLAZE), []] };
+
+test('la oferta: vigente hasta el final del último día en Madrid, y caduca sola', () => {
+  assert.equal(fechaEs('2027-01-10'), '10 de enero');
+  assert.ok(ofertaVigente(conOferta(), new Date('2026-12-20T15:00:00Z')));
+  assert.ok(ofertaVigente(conOferta(), new Date('2027-01-10T22:30:00Z')), 'las 23:30 en Madrid del 10 todavía es la oferta');
+  assert.equal(ofertaVigente(conOferta(), new Date('2027-01-10T23:30:00Z')), null, 'las 00:30 en Madrid del 11, ya no');
+  assert.equal(ofertaVigente(conOferta({ activa: false }), AHORA), null);
+  assert.equal(ofertaVigente(config(), AHORA), null, 'sin bloque, sin oferta');
+  assert.match(textoOferta(OFERTA), /Hasta el 10 de enero de 2027, incluido, la Landing cuesta 400 € en pago único, en vez de 500 €\. Solo se ofrece el pago único/);
+});
+
+test('el hilo de la oferta toca la primera vez y luego cada hilo_cada_dias días (0 = una sola vez)', () => {
+  assert.ok(hiloDebido(emptyState(), OFERTA, AHORA));
+  const salio = (dia) => Object.assign(emptyState(), { redes: { roiblaze: { oferta_hilo: dia } } });
+  assert.ok(!hiloDebido(salio('2026-12-20'), OFERTA, AHORA));
+  assert.ok(!hiloDebido(salio('2026-12-20'), OFERTA, new Date('2026-12-26T15:00:00Z')), 'a los 6 días aún no');
+  assert.ok(hiloDebido(salio('2026-12-20'), OFERTA, new Date('2026-12-27T15:00:00Z')), 'a los 7 sí');
+  assert.ok(!hiloDebido(salio('2026-12-01'), { ...OFERTA, hilo_cada_dias: 0 }, AHORA), 'con 0 no vuelve a salir');
+  assert.ok(anguloDe(0, true) && ![0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].some((n) => /cuota|permanencia|mes 13/i.test(anguloDe(n, true))), 'sin cuotas mientras dura la oferta');
+});
+
+test('problemasDeHiloRoiblaze: deja pasar un hilo bueno y para lo que no cuadra con la oferta', () => {
+  const ok = (posts, proyectos = 4) => problemasDeHiloRoiblaze(posts, { datos: HOJA, oferta: OFERTA, proyectos });
+  assert.deepEqual(ok(HILO), []);
+  assert.match(ok(HILO.slice(0, 3), 2).join(), /al menos 4 posts/);
+  assert.match(ok([HILO[0].replace('400', '350'), ...HILO.slice(1)]).join(), /no dice el precio de la oferta \(400/);
+  assert.match(ok(HILO.map((p) => p.replace('hasta el 10 de enero', 'por tiempo limitado'))).join(), /hasta cuándo dura la oferta/);
+  assert.match(ok([...HILO.slice(0, 2), 'Con la cuota de 79 € al mes.', ...HILO.slice(3)]).join(), /post 3: frase prohibida: habla de cuotas/);
+  assert.match(ok([...HILO.slice(0, 2), 'Mensualidades pequeñas.', ...HILO.slice(3)]).join(), /cuotas mensuales/);
+  assert.match(ok(HILO, 9).join(), /post_de_los_proyectos/);
+  assert.match(ok(HILO, 3).join(), /el post de los proyectos \(3\) no nombra a panda-cars/);
+  assert.match(ok(HILO.map((p) => p.replace('ROIBlaze: ', ''))).join(), /ningún post nombra ROIBlaze/);
+  assert.match(ok([HILO[0], HILO[1], HILO[2], HILO[3], 'x'.repeat(260)]).join(), /post 5: pasa de 250 caracteres/, 'el último deja sitio al enlace');
+  assert.match(ok([HILO[0].replace('400 €', '400 € y 94 clientes'), ...HILO.slice(1)]).join(), /94.*no está en la fuente/);
+});
+
+test('hilo de la oferta: sube las tres fotos, las pone en el post de los proyectos y cobra posts, enlace y fotos', async () => {
+  const fx = fakeX({ scope: 'tweet.read tweet.write media' });
+  const state = emptyState();
+  let ctx;
+  const notas = await publica('roiblaze', {
+    config: conOferta(),
+    state,
+    fetchFn: fx,
+    generar: async (t, c) => {
+      ctx = c;
+      return generador(HILO_CON_FOTOS.posts, { medios: HILO_CON_FOTOS.medios, etiqueta: 'hilo de la oferta' })(t, c);
+    },
+  });
+  assert.equal(ctx.hiloOferta, true, 'el token tiene el permiso: toca el hilo');
+  assert.equal(fx.refreshes().length, 1, 'un solo canje de token, aunque se pida antes de escribir');
+  assert.equal(fx.subidas().length, 3);
+  assert.equal(fx.subidas()[0].init.body.get('media_category'), 'tweet_image');
+  assert.equal(fx.subidas()[0].init.headers.Authorization, 'Bearer AT1');
+  const cuerpos = fx.tweets().map((c) => JSON.parse(c.init.body));
+  assert.equal(cuerpos.length, 5);
+  assert.deepEqual(cuerpos[3].media, { media_ids: ['m1', 'm2', 'm3'] }, 'las tres fotos van en el post de los proyectos');
+  assert.ok(cuerpos.filter((_, i) => i !== 3).every((b) => !b.media));
+  assert.match(notas[0], /publicado «hilo de la oferta» \(5 posts con 3 fotos, 0\.275 \$\)/);
+  assert.equal(state.redes.x_gasto['2026-12'], 0.275, '4 posts sin enlace + 1 con enlace + 3 fotos');
+});
+
+test('hilo de la oferta: sin el permiso «media» en el token sale un post normal y se avisa una sola vez al día', async () => {
+  const state = emptyState();
+  let ctx;
+  const fx = fakeX({ scope: 'tweet.read tweet.write' });
+  const generar = async (t, c) => {
+    ctx = c;
+    return generador(['ROIBlaze: la Landing, 400 € hasta el 10 de enero.'])(t, c);
+  };
+  const notas = await publica('roiblaze', { config: conOferta(), state, fetchFn: fx, generar });
+  assert.equal(ctx.hiloOferta, false);
+  assert.equal(fx.subidas().length, 0);
+  assert.equal(fx.tweets().length, 1, 'el post normal sí sale');
+  assert.match(notas[0], /publicado/);
+  const avisos = () => state.eventos.filter((e) => e.tipo === 'aviso' && /media/.test(e.msg));
+  assert.equal(avisos().length, 1);
+  assert.match(avisos()[0].msg, /x-autorizar\.mjs.*X_REFRESH_TOKEN/);
+  // The second slot of the day: still no permission, but the warning is not repeated.
+  await publica('roiblaze', { config: conOferta(), state, fetchFn: fx, now: new Date('2026-12-20T21:00:00Z'), generar });
+  assert.equal(avisos().length, 1, 'un aviso por día, no uno por post');
+});
+
+test('hilo de la oferta: si una foto no sube no sale nada, no se cuenta el post de hoy y solo se cobra lo subido', async () => {
+  const state = emptyState();
+  const fx = fakeX({ scope: 'tweet.read tweet.write media', media: (n) => (n === 3 ? json({ title: 'Forbidden', detail: 'denied' }, 403) : null) });
+  const notas = await publica('roiblaze', {
+    config: conOferta(),
+    state,
+    fetchFn: fx,
+    generar: generador(HILO_CON_FOTOS.posts, { medios: HILO_CON_FOTOS.medios, etiqueta: 'hilo de la oferta' }),
+  });
+  assert.match(notas[0], /no publico «hilo de la oferta»: no puedo subir las fotos .*Falta el permiso «media»/);
+  assert.equal(fx.tweets().length, 0, 'ni un post');
+  assert.equal(state.redes.x_diario['2026-12-20'].roiblaze, 0, 'el post de hoy sigue pendiente');
+  assert.equal(state.redes.x_gasto['2026-12'], 0.01, 'dos fotos subidas, que X ya cuenta');
+  assert.equal(state.redes.marcado, undefined, 'y el hilo no se da por hecho');
+});
+
+test('el hilo de la oferta solo se prepara para ROIBlaze y no pide el token antes de tiempo en los demás tipos', async () => {
+  const fx = fakeX({ scope: 'tweet.read tweet.write media' });
+  let ctx;
+  await publica('viral', { config: conOferta(), fetchFn: fx, generar: async (t, c) => { ctx = c; return generador(['Un post'])(t, c); } });
+  assert.equal(ctx.hiloOferta, false);
+  assert.equal(fx.refreshes().length, 1);
+  // Past its last day the offer is gone: a normal ROIBlaze post, no photos, no early token.
+  let ctx2;
+  const fx2 = fakeX({ scope: 'tweet.read tweet.write media' });
+  await publica('roiblaze', { config: conOferta(), fetchFn: fx2, now: new Date('2027-01-12T10:00:00Z'), generar: async (t, c) => { ctx2 = c; return generador(['Un post'])(t, c); } });
+  assert.equal(ctx2.hiloOferta, false);
+  assert.equal(fx2.subidas().length, 0);
+});
+
 test('la config trae apagado lo diario por defecto, acepta el bloque y rechaza lo que no cuadra', async () => {
   const base = JSON.parse(await readFile(new URL('../../oficina/config.json', import.meta.url), 'utf8'));
   const d = validateConfig(structuredClone(base)).distribucion.redes.x.diario;
-  assert.deepEqual(d.roiblaze, { activo: true, al_dia: 2, enlace_cada: 0, separacion_horas: 6 });
+  const { oferta, ...roiblaze } = d.roiblaze;
+  assert.deepEqual(roiblaze, { activo: true, al_dia: 2, enlace_cada: 0, separacion_horas: 6 });
+  assert.deepEqual([oferta.precio_eur, oferta.precio_normal_eur, oferta.hasta, oferta.activa], [400, 500, '2027-01-10', true]);
   assert.deepEqual([d.viral.dias, d.tema.dias_sin_repetir], [10, 14]);
   const sinBloque = structuredClone(base);
   delete sinBloque.distribucion.redes.x.diario;
@@ -463,4 +605,8 @@ test('la config trae apagado lo diario por defecto, acepta el bloque y rechaza l
   mal((x) => { x.viral.activo = 'si'; }, /viral\.activo/);
   mal((x) => { x.tema.dias_sin_repetir = -1; }, /dias_sin_repetir/);
   mal((x) => { x.roiblaze.enlace_cada = 1.5; }, /enlace_cada/);
+  mal((x) => { x.roiblaze.oferta.hasta = '10/01/2027'; }, /oferta\.hasta/);
+  mal((x) => { x.roiblaze.oferta.precio_eur = 600; }, /precio_normal_eur/);
+  mal((x) => { x.roiblaze.oferta.activa = 'si'; }, /oferta\.activa/);
+  mal((x) => { x.roiblaze.oferta.hilo_cada_dias = -1; }, /hilo_cada_dias/);
 });
