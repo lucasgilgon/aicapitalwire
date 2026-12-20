@@ -199,30 +199,33 @@ export const llevaEnlace = (n, cada) => cada > 0 && n % cada === cada - 1;
 // Claude
 // ---------------------------------------------------------------------------
 
+/** Where the model is told to aim: models miscount characters, so leave room under the real limit. */
+export const MARGEN = (max) => max - 40;
+
 const POST_SCHEMA = obj({ post: str('The post, ready to publish') });
 const HILO_SCHEMA = obj({ posts: arr(str(), '4 to 6 posts; the first is the hook') });
 
 const VIRAL_SYSTEM = `
-You write ONE standalone post for X from the AI Capital Wire account, built from a single article. It has to stop the scroll and be worth sharing: open with the most striking fact or figure of the piece (a surprising number, a contrast, a consequence) in one or two short sentences, and deliver it in full. The post must make sense to someone who has never seen the article. Rules: only facts and figures that are in the article, no hype, no clickbait, no teaser that the post does not pay off ("here's why", "you won't believe"), never tell anyone to buy or sell. NO link, no domain name, no @ mentions, no hashtags, at most one emoji. British spelling. Under ${MAX_POST} characters.
+You write ONE standalone post for X from the AI Capital Wire account, built from a single article. It has to stop the scroll and be worth sharing: open with the most striking fact or figure of the piece (a surprising number, a contrast, a consequence) in one or two short sentences, and deliver it in full. The post must make sense to someone who has never seen the article. Rules: only facts and figures that are in the article, no hype, no clickbait, no teaser that the post does not pay off ("here's why", "you won't believe"), never tell anyone to buy or sell. NO link, no domain name, no @ mentions, no hashtags, at most one emoji. British spelling. Aim for about ${MARGEN(MAX_POST)} characters and never go over ${MAX_POST}: a post over the limit is thrown away, and you count characters badly, so leave room.
 `.trim();
 
 const TEMA_SYSTEM = `
-You write a thread for X from the AI Capital Wire account about ONE data tracker, built to spread and to send people to the chart on the site. Post 1 is the hook and must work alone: the single most striking number or contrast in the data, in one or two short sentences, no link. Posts 2 to 4 carry what the data shows, one idea each, in plain words. The last post tells the reader the full chart is on AI Capital Wire in one short sentence; do NOT write any link or domain, it is added after it. Rules: use only the numbers in the facts you are given and quote them as they are, never calculate a new one; say what moved and by how much, and explain a cause only if the notes say so; no hype, no clickbait, no advice to buy or sell. No @ mentions, no hashtags beyond two, at most one emoji in the whole thread. British spelling. Each post under ${MAX_POST} characters; 4 to 6 posts.
+You write a thread for X from the AI Capital Wire account about ONE data tracker, built to spread and to send people to the chart on the site. Post 1 is the hook and must work alone: the single most striking number or contrast in the data, in one or two short sentences, no link. Posts 2 to 4 carry what the data shows, one idea each, in plain words. The last post tells the reader the full chart is on AI Capital Wire in one short sentence; do NOT write any link or domain, it is added after it. Rules: use only the numbers in the facts you are given and quote them as they are, never calculate a new one; say what moved and by how much, and explain a cause only if the notes say so; no hype, no clickbait, no advice to buy or sell. No @ mentions, no hashtags beyond two, at most one emoji in the whole thread. British spelling. Aim for about ${MARGEN(MAX_POST)} characters per post and never go over ${MAX_POST} (a post over the limit is thrown away, and you count characters badly, so leave room); 4 to 6 posts.
 `.trim();
 
 const roiblazeSystem = (max) =>
   `
-Escribes UN post para X, en español de España, de ROIBlaze, el estudio de diseño web de Lucas Gil en Alcorcón (Madrid). Sale desde la cuenta de AI Capital Wire, así que el post tiene que dejar claro que habla ROIBlaze: nómbralo al menos una vez. Usa solo lo que dice la hoja <datos>: ninguna cifra, precio, plazo, condición, zona ni proyecto que no esté ahí. Habla en primera persona del singular, como Lucas (trabaja solo), con tono directo y sin adornos, a un dueño de negocio que no sabe de webs. Tiene que parar a quien hace scroll: abre con el dato concreto (un precio, un plazo, una condición que sorprenda), no con un saludo ni con una pregunta retórica. Nada de promesas de resultados ni de posiciones en Google, nada de reseñas ni valoraciones, no digas «gratis», sin teléfono, sin correo, sin etiquetas ni menciones, como mucho un emoji. Cada día se te da un ángulo distinto y los posts recientes: no repitas su arranque ni su frase final. Máximo ${max} caracteres. Si hay una línea de enlace al final, no la escribas: se añade después.
+Escribes UN post para X, en español de España, de ROIBlaze, el estudio de diseño web de Lucas Gil en Alcorcón (Madrid). Sale desde la cuenta de AI Capital Wire, así que el post tiene que dejar claro que habla ROIBlaze: nómbralo al menos una vez. Usa solo lo que dice la hoja <datos>: ninguna cifra, precio, plazo, condición, zona ni proyecto que no esté ahí. Habla en primera persona del singular, como Lucas (trabaja solo), con tono directo y sin adornos, a un dueño de negocio que no sabe de webs. Tiene que parar a quien hace scroll: abre con el dato concreto (un precio, un plazo, una condición que sorprenda), no con un saludo ni con una pregunta retórica. Nada de promesas de resultados ni de posiciones en Google, nada de reseñas ni valoraciones, no digas «gratis», sin teléfono, sin correo, sin etiquetas ni menciones, como mucho un emoji. Cada día se te da un ángulo distinto y los posts recientes: no repitas su arranque ni su frase final. Apunta a unos ${MARGEN(max)} caracteres y no pases nunca de ${max}: un post que se pasa se descarta y se te da mal contar caracteres, así que deja margen. Si hay una línea de enlace al final, no la escribas: se añade después.
 `.trim();
 
-/** Two tries: the second one is told what was wrong with the first. */
-async function conReintento(intento) {
+/** Up to three tries: each one is told what was wrong with the last (a few cents at most). */
+export async function conReintento(intento) {
   let aviso = '';
   let ultimo = null;
-  for (let i = 0; i < 2; i += 1) {
+  for (let i = 0; i < 3; i += 1) {
     ultimo = await intento(aviso);
     if (!ultimo.problemas.length) return ultimo;
-    aviso = `\n\nYour previous attempt was rejected for: ${ultimo.problemas.join('; ')}. Fix every one of them and answer again. / Tu intento anterior se rechazó por: ${ultimo.problemas.join('; ')}.`;
+    aviso = `\n\nYour previous attempt was rejected for: ${ultimo.problemas.join('; ')}. Fix every one of them (if it was too long, cut words until it is clearly under the limit) and answer again. / Tu intento anterior se rechazó por: ${ultimo.problemas.join('; ')}.`;
   }
   return ultimo;
 }

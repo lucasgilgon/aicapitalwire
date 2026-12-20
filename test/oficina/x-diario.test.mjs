@@ -4,11 +4,13 @@ import { readFile } from 'node:fs/promises';
 import {
   ANGULOS_ROIBLAZE,
   anguloDe,
+  conReintento,
   elegirArticulo,
   elegirTracker,
   enlaceTracker,
   hechosTracker,
   llevaEnlace,
+  MARGEN,
   problemasDePost,
   PROHIBIDAS_ROIBLAZE,
   publicarDiario,
@@ -110,6 +112,26 @@ test('problemasDePost: deja pasar un post limpio y para enlace, @, cifra inventa
   assert.match(problemasDePost('', { evidencia }).join(), /vacío/);
   assert.deepEqual(problemasDePost(`Brent: ${'https://aicapitalwire.com/trackers/brent-crude/'.padEnd(60, 'a')} $126.69`, { evidencia, enlace: true }), [], 'a link is allowed when asked, and counts 23');
   assert.match(problemasDePost('Nada de marca $126.69', { evidencia, marca: /roiblaze/i }).join(), /roiblaze/);
+});
+
+test('un post que se pasa de largo se corrige: hasta tres intentos, y el aviso del segundo lleva lo que falló', async () => {
+  const avisos = [];
+  const salidas = [['demasiado largo (285)'], ['sigue largo (275)'], []];
+  const r = await conReintento(async (aviso) => {
+    avisos.push(aviso);
+    return { posts: ['x'], usd: 0, problemas: salidas[avisos.length - 1] };
+  });
+  assert.equal(avisos.length, 3, 'tres intentos como máximo');
+  assert.deepEqual(r.problemas, [], 'el tercero, ya corto, se acepta');
+  assert.equal(avisos[0], '', 'el primero va sin aviso');
+  assert.match(avisos[1], /demasiado largo \(285\)/);
+  assert.match(avisos[2], /sigue largo \(275\)/);
+
+  let llamadas = 0;
+  const mal = await conReintento(async () => ({ posts: ['x'], usd: 0, problemas: [`sigue largo (${(llamadas += 1)})`] }));
+  assert.equal(llamadas, 3, 'si los tres fallan, para y devuelve el último problema');
+  assert.equal(mal.problemas.length, 1);
+  assert.equal(MARGEN(270), 230, 'a Claude se le dice que apunte por debajo del tope real');
 });
 
 test('ROIBlaze: solo cifras de la hoja de datos, y nunca gratis, reseñas, teléfonos ni promesas', async () => {
