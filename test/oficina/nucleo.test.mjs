@@ -114,7 +114,12 @@ test('a scheduled backup hour runs only if the day has no finished real run', as
 test('the waiting list joins open PRs and ready articles left as issues', async () => {
   const { github, TITULO_SIN_PR } = await import('../../scripts/oficina/lib/github.mjs');
   const respuestas = {
-    pulls: [{ number: 6, title: 'PR', labels: [{ name: 'oficina' }], head: {} }, { number: 7, title: 'Otro', labels: [{ name: 'otra' }], head: {} }],
+    pulls: [
+      { number: 6, title: 'PR', labels: [{ name: 'oficina' }], head: {} },
+      { number: 7, title: 'Otro', labels: [{ name: 'otra' }], head: {} },
+      // Anyone's PR with the same title as a waiting article: it must not close the office's issue.
+      { number: 11, title: 'Pensiones', labels: [], head: {} },
+    ],
     issues: [
       { number: 5, title: `${TITULO_SIN_PR}Pensiones`, labels: [{ name: 'oficina' }] },
       { number: 8, title: 'Enviar a redes: X', labels: [{ name: 'oficina' }] },

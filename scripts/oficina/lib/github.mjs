@@ -82,7 +82,10 @@ export function github(env = process.env) {
         request('GET', `${r}/pulls?state=open&per_page=100`),
         request('GET', `${r}/issues?state=open&labels=${encodeURIComponent(label)}&per_page=100`),
       ]);
-      const porTitulo = new Map(pulls.map((p) => [String(p.title).replace(/^⛔ \[bloqueado\] /, ''), p]));
+      // Only the office's own PRs (they carry its label, which only Lucas and the bot can set):
+      // the repo is public, so anyone can open a PR with a matching title.
+      const nuestros = pulls.filter((p) => p.labels.some((l) => l.name === label));
+      const porTitulo = new Map(nuestros.map((p) => [String(p.title).replace(/^⛔ \[bloqueado\] /, ''), p]));
       const sinPr = [];
       for (const i of issues) {
         if (i.pull_request || !String(i.title).startsWith(TITULO_SIN_PR)) continue;
@@ -96,7 +99,7 @@ export function github(env = process.env) {
         await request('POST', `${r}/issues/${i.number}/comments`, { body: `Abierto como PR #${pr.number}: la revisión sigue allí.` }).catch(() => {});
         await request('PATCH', `${r}/issues/${i.number}`, { state: 'closed', state_reason: 'completed' }).catch(() => {});
       }
-      return [...pulls.filter((p) => p.labels.some((l) => l.name === label)), ...sinPr];
+      return [...nuestros, ...sinPr];
     },
 
     async recentClosedPulls(label, pages = 2) {
