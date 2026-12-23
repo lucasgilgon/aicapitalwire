@@ -10,7 +10,7 @@ posts seguirán diciendo lo de antes.
 
 ## Quién es
 
-- ROIBlaze es el estudio de diseño y desarrollo web de Lucas Gil, en Alcorcón (Madrid). Lo lleva una sola persona.
+- ROIBlaze es un estudio de diseño y desarrollo web de Madrid. Lo lleva una sola persona.
 - Diseña, programa y publica webs para negocios de Madrid y del sur de Madrid: reformas, talleres, concesionarios, comercios y profesionales. También tiene páginas para peluquerías, abogados e inmobiliarias.
 - Trabaja con un máximo de 3 proyectos al mes, para cumplir los plazos.
 - Se habla con él desde la primera llamada hasta que la web está publicada: sin comerciales ni intermediarios.
@@ -61,6 +61,7 @@ posts seguirán diciendo lo de antes.
 - No se prometen posiciones en Google, visitas, ventas ni clientes: la web dice «No prometo posiciones: nadie puede garantizarlas».
 - No se publican métricas de negocio de los clientes ni testimonios, reseñas, estrellas ni valoraciones.
 - No se dice «gratis», «el mejor», «líder» ni «número 1», ni se compara con otras agencias.
-- No se escribe el teléfono, el correo ni ningún enlace en el post.
+- No se dice el nombre de la persona que lleva ROIBlaze ni de qué ciudad es.
+- No se escribe el teléfono, el correo ni ningún enlace en el post (el de la web se añade solo).
 - No se dice que la cuota «baja» en el mes 13 de la Landing: allí pasa de 79 € a 80 €. De «la cuota baja» solo se habla de Presencia Online, Negocio Digital y Tienda Online.
 - No se inventa ningún precio, plazo, descuento ni condición que no esté arriba.

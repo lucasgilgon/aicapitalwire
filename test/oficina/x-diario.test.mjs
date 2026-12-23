@@ -196,6 +196,9 @@ test('ROIBlaze: solo cifras de la hoja de datos, y nunca gratis, reseñas, telé
     'Webs desde 500 € en roiblaze.com': /enlace/,
     'Landing desde 500 €': /roiblaze/i,
     'ROIBlaze, la mejor agencia': /superlativo/,
+    'Soy Lucas, de ROIBlaze': /nombre de la persona/,
+    'ROIBlaze, en Alcorcón': /ciudad/,
+    'ROIBlaze en ALCORCON': /ciudad/,
   };
   for (const [texto, esperado] of Object.entries(malos)) assert.match(problemasDePost(texto, o).join(), esperado, texto);
 });
@@ -203,8 +206,18 @@ test('ROIBlaze: solo cifras de la hoja de datos, y nunca gratis, reseñas, telé
 test('la hoja de ROIBlaze no lleva teléfono, correo ni enlaces, y dice lo que no se dice', async () => {
   const datos = await readFile(new URL('../../oficina/roiblaze.md', import.meta.url), 'utf8');
   assert.ok(!/@|https?:\/\/|\b\d{3}[ .-]?\d{3}[ .-]?\d{3}\b/.test(datos), 'ni teléfono ni correo ni enlace');
+  assert.ok(!/lucas|alcorc/i.test(datos), 'ni el nombre ni la ciudad: lo que no está en la hoja no se puede contar');
   assert.match(datos, /No se prometen posiciones/);
   assert.match(datos, /Lo que NO se dice nunca/);
+});
+
+test('un post de ROIBlaze con enlace que el ritmo frenaría no llega ni a escribirse', async () => {
+  const conRitmo = config({ x: { max_usd_al_mes: 20, ritmo: RITMO }, diario: { roiblaze: { activo: true, al_dia: 2, enlace_cada: 1 } } });
+  const state = conEstado({ redes: { x_gasto: { '2026-12': 12.4 } } });
+  let escrito = 0;
+  const notas = await publica('roiblaze', { config: conRitmo, state, generar: async () => (escrito += 1) });
+  assert.match(notas.join(), /al ritmo del mes/);
+  assert.equal(escrito, 0);
 });
 
 test('el ángulo de ROIBlaze rota, y el enlace sale cada tantos posts o nunca', () => {
@@ -589,7 +602,7 @@ test('la config trae apagado lo diario por defecto, acepta el bloque y rechaza l
   const base = JSON.parse(await readFile(new URL('../../oficina/config.json', import.meta.url), 'utf8'));
   const d = validateConfig(structuredClone(base)).distribucion.redes.x.diario;
   const { oferta, ...roiblaze } = d.roiblaze;
-  assert.deepEqual(roiblaze, { activo: true, al_dia: 2, enlace_cada: 0, separacion_horas: 6 });
+  assert.deepEqual(roiblaze, { activo: true, al_dia: 2, enlace_cada: 1, separacion_horas: 6 });
   assert.deepEqual([oferta.precio_eur, oferta.precio_normal_eur, oferta.hasta, oferta.activa], [400, 500, '2027-01-10', true]);
   assert.deepEqual([d.viral.dias, d.tema.dias_sin_repetir], [10, 14]);
   const sinBloque = structuredClone(base);
