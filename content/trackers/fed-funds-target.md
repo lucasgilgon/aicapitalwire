@@ -3,12 +3,12 @@ title: "Federal funds target rate"
 question: "What is the Federal Reserve actually charging, as opposed to what it is signalling?"
 unit: "% upper limit"
 category: "finance-markets"
-updated: "2026-12-23"
+updated: "2026-12-24"
 method: "The upper limit of the FOMC target range for the federal funds rate, as set by the Federal Reserve Board, taken at the end of each month for the past six years. The upper limit is used because the Fed sets a range, not a point."
 source:
   name: "Federal Reserve Board via FRED (DFEDTARU)"
   url: "https://fred.stlouisfed.org/series/DFEDTARU"
-  retrieved: "2026-12-23"
+  retrieved: "2026-12-24"
 series:
   - ["2021-01-31", 0.25]
   - ["2021-02-28", 0.25]
@@ -81,7 +81,7 @@ series:
   - ["2026-09-30", 4]
   - ["2026-10-31", 4]
   - ["2026-11-30", 4]
-  - ["2026-12-23", 4.25]
+  - ["2026-12-24", 4.25]
 ---
 
 Almost every other price on this site is downstream of this one. The discount rate applied to a

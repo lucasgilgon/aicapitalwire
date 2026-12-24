@@ -8,7 +8,7 @@ method: "Global price of natural gas delivered to Europe, in US dollars per mill
 source:
   name: "International Monetary Fund via FRED (PNGASEUUSDM)"
   url: "https://fred.stlouisfed.org/series/PNGASEUUSDM"
-  retrieved: "2026-12-23"
+  retrieved: "2026-12-24"
 series:
   - ["2021-12-01", 37.36]
   - ["2022-01-01", 27.89]
