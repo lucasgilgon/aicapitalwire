@@ -1,0 +1,865 @@
+{
+  "version": 2,
+  "slug": "decreto-ley-2026-escudo-antiopa-moratoria",
+  "creado": "2026-12-24T06:19:03.292Z",
+  "modelo": "claude-opus-5-5",
+  "modelos": {
+    "planificacion": "claude-sonnet-5-5",
+    "investigacion": "claude-opus-5-5",
+    "ficha": "claude-opus-5-5",
+    "analisis": "claude-sonnet-5-5",
+    "redaccion": "claude-opus-5-5",
+    "correccion": "claude-sonnet-5-5",
+    "verificacion": "claude-sonnet-5-5"
+  },
+  "ejecucion": "https://github.com/lucasgilgon/aicapitalwire/actions/runs/51525238239",
+  "coste_usd": 1.29,
+  "plan": {
+    "decision": "write",
+    "motivo_es": "El Real Decreto-ley 47/2026 de medidas urgentes económicas y empresariales (BOE, 22 dic) es el documento primario más consecuente del día y encaja con la edición española; el inglés no ofrece nada mejor (MATCH y Entity List ya cubiertos, el tracker de la Fed necesita contexto). El español va muy por debajo del 25 % del mes.",
+    "clave": "boe:BOE-A-2026-26785",
+    "edicion": "es",
+    "tipo": "news",
+    "categoria": "economia",
+    "titulo_provisional": "El Real Decreto-ley 47/2026 aprueba nuevas medidas urgentes económicas y empresariales: qué cambia",
+    "afirmacion_central": "Real Decreto-ley 47/2026, de 21 de diciembre, de medidas urgentes en materia económica y empresarial.",
+    "puntuacion": {
+      "encaje": 4,
+      "novedad": 4,
+      "valor": 4,
+      "evidencia": 5,
+      "seguimiento": 4,
+      "total": 21
+    },
+    "seguimiento": "nueva",
+    "que_cambia": "",
+    "proximo_dato": "Votación de convalidación del decreto-ley en el Congreso (plazo de 30 días hábiles desde su publicación)",
+    "proximo_dato_fecha": "",
+    "angulo": "Desglosar el contenido del decreto-ley 47/2026 publicado en el BOE: qué medidas fiscales, empresariales y laborales incluye, a quién afectan, cuándo entran en vigor, y qué posiciones tienen el Gobierno y los principales partidos ante su convalidación. Se relaciona con el decreto 49/2026 de prórroga de medidas por la crisis de Oriente Medio.",
+    "por_que_ahora": "Publicado en el BOE el 22 de diciembre, entra en vigor con el cierre del año y debe convalidarse en el Congreso.",
+    "tickers": [],
+    "tracker": "",
+    "grafico": "ipc-espana",
+    "fuentes_primarias": [
+      "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+      "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26787"
+    ],
+    "preguntas": [
+      "¿Qué medidas concretas contiene el Real Decreto-ley 47/2026 y cuándo entran en vigor?",
+      "¿Qué posición han expresado el Gobierno y los principales partidos (PP, Vox, Junts, socios de investidura) sobre su convalidación?",
+      "¿Qué coste estima el Gobierno y a qué colectivos afecta?",
+      "¿Qué relación tiene con el Real Decreto-ley 49/2026 sobre la crisis de Oriente Medio y con el 46/2026 de pensiones?"
+    ],
+    "enlaces_internos": [
+      "subida-pensiones-2027"
+    ],
+    "insignia": false,
+    "pisa_a": "",
+    "descartadas": [
+      "bsky:at://did:plc:a67zdrt4nl2tv2qojpngogbq/app.bsky.feed.post/3n5ed4gfpwe27",
+      "bsky:at://did:plc:3ud6ei67jmqfmnt5zdd6755e/app.bsky.feed.post/3n5dtacosa22r",
+      "bsky:at://did:plc:a67zdrt4nl2tv2qojpngogbq/app.bsky.feed.post/3n5e5cn5m2j2v",
+      "boe:BOE-A-2026-26921",
+      "boe:BOE-A-2026-26918",
+      "boe:BOE-A-2026-26919",
+      "boe:BOE-A-2026-26920",
+      "ustr:https://ustr.gov/about/policy-offices/press-office/press-releases/2026/december/united-states-seeks-mexicos-review-alleged-denial-workers-rights-jugomex",
+      "ustr:https://ustr.gov/about/policy-offices/press-office/press-releases/2026/december/united-states-seeks-mexicos-review-alleged-denial-workers-rights-javid-de-mexico",
+      "ia:https://openai.com/index/animating-worlds",
+      "ia:https://openai.com/index/surprising-agent-behavior-in-eim1",
+      "ia:https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/",
+      "ia:https://openai.com/index/openai-safety-cases-update",
+      "fr:2026-25903",
+      "fr:2026-25859",
+      "sec:0001046179-26-000884",
+      "ce:https://ec.europa.eu/commission/presscorner/detail/ip_26_2911",
+      "bde:https://www.bde.es/wbe/es/noticias-eventos/actualidad-banco-espana/bop-pii-3t2026.html"
+    ],
+    "encargo": "",
+    "candidato": {
+      "edicion": "es",
+      "clave": "boe:BOE-A-2026-26785",
+      "fuente": "BOE — JEFATURA DEL ESTADO",
+      "titulo": "Real Decreto-ley 47/2026, de 21 de diciembre, de medidas urgentes en materia económica y empresarial.",
+      "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+      "fecha": "2026-12-22",
+      "resumen": "Medidas urgentes. Real Decreto-ley 47/2026, de 21 de diciembre, de medidas urgentes en materia económica y empresarial.",
+      "tickers": [],
+      "categoria": "politica",
+      "tipo": "news",
+      "rango": "Real Decreto-ley",
+      "origen": "boe",
+      "puntos": 7,
+      "motivo": "BOE: Real Decreto-ley",
+      "contado_por": [],
+      "grupo": []
+    }
+  },
+  "ficha": {
+    "hechos": [
+      {
+        "id": "f1",
+        "afirmacion": "El Real Decreto-ley 47/2026, de 21 de diciembre, se publicó en el BOE núm. 316 del 22 de diciembre de 2026, páginas 174019 a 174024.",
+        "cifra": "6 págs.",
+        "fecha_dato": "2026-12-22",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+        "fuente_nombre": "BOE, Real Decreto-ley 47/2026",
+        "primaria": true,
+        "cita": "Publicado en: «BOE» núm. 316, de 22 de diciembre de 2026, páginas 174019 a 174024 (6 págs.)"
+      },
+      {
+        "id": "f2",
+        "afirmacion": "El RDL 47/2026 prorroga hasta el 31 de diciembre de 2027 el régimen transitorio que suspende la liberalización de determinadas inversiones extranjeras directas de residentes de la UE y la AELC (escudo antiopa).",
+        "cifra": "31 de diciembre de 2027",
+        "fecha_dato": "2027-12-31",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+        "fuente_nombre": "BOE, Real Decreto-ley 47/2026",
+        "primaria": true,
+        "cita": "se dispone, en primer lugar, la aplicación hasta el 31 de diciembre de 2027 del régimen transitorio de suspensión de liberalización de determinadas inversiones extranjeras directas"
+      },
+      {
+        "id": "f3",
+        "afirmacion": "El control afecta a inversiones en empresas cotizadas en España, o en no cotizadas si la inversión supera los 500 millones de euros, en los sectores del art. 7 bis.2 de la Ley 19/2003.",
+        "cifra": "500 millones de euros",
+        "fecha_dato": "",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+        "fuente_nombre": "BOE, Real Decreto-ley 47/2026",
+        "primaria": true,
+        "cita": "inversiones extranjeras directas sobre empresas cotizadas en España, o en empresas no cotizadas si el valor de la inversión supera los 500 millones de euros"
+      },
+      {
+        "id": "f4",
+        "afirmacion": "De las 745 operaciones de control de inversión tramitadas desde enero de 2021, 31 entraron por el régimen transitorio, aproximadamente un 4,16 %.",
+        "cifra": "745 operaciones; 31; 4,16%",
+        "fecha_dato": "2026-12",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+        "fuente_nombre": "BOE, Real Decreto-ley 47/2026",
+        "primaria": true,
+        "cita": "de las 745 operaciones de control de inversión tramitadas desde enero de 2021, 31 han tenido entrada al amparo de la disposición transitoria única del Real Decreto-ley 34/2020"
+      },
+      {
+        "id": "f5",
+        "afirmacion": "El RDL 47/2026 prorroga la suspensión de la causa de disolución por pérdidas de los ejercicios 2020 y 2021 hasta el cierre del ejercicio que se inicie en 2027.",
+        "cifra": "",
+        "fecha_dato": "2027",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+        "fuente_nombre": "BOE, Real Decreto-ley 47/2026",
+        "primaria": true,
+        "cita": "es necesario prorrogar la medida, con carácter transitorio, hasta el cierre del ejercicio que se inicie en el año 2027."
+      },
+      {
+        "id": "f6",
+        "afirmacion": "La urgencia de la moratoria se justifica por el vencimiento inminente de la ampliación aprobada en el art. 30 del RDL 7/2026, Plan Integral de Respuesta a la Crisis en Oriente Medio.",
+        "cifra": "",
+        "fecha_dato": "2026-03-20",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+        "fuente_nombre": "BOE, Real Decreto-ley 47/2026",
+        "primaria": true,
+        "cita": "resulta del vencimiento inminente de los efectos de la ampliación acordada en virtud del artículo 30 del Real Decreto-ley 7/2026, de 20 de marzo"
+      },
+      {
+        "id": "f7",
+        "afirmacion": "Según el Gobierno, las medidas se limitan a prorrogar regímenes ya establecidos, sin nuevas restricciones.",
+        "cifra": "",
+        "fecha_dato": "",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+        "fuente_nombre": "BOE, Real Decreto-ley 47/2026",
+        "primaria": true,
+        "cita": "se limitan a prorrogar la vigencia de regímenes jurídicos ya establecidos, sin introducir nuevas restricciones"
+      },
+      {
+        "id": "f8",
+        "afirmacion": "El preámbulo afirma que el decreto no genera nuevas cargas administrativas para la ciudadanía.",
+        "cifra": "",
+        "fecha_dato": "",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+        "fuente_nombre": "BOE, Real Decreto-ley 47/2026",
+        "primaria": true,
+        "cita": "este real decreto-ley no genera nuevas cargas administrativas para la ciudadanía."
+      },
+      {
+        "id": "f9",
+        "afirmacion": "El régimen transitorio de control de inversiones se ha extendido sucesivamente desde su creación.",
+        "cifra": "",
+        "fecha_dato": "",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+        "fuente_nombre": "BOE, Real Decreto-ley 47/2026",
+        "primaria": true,
+        "cita": "Este régimen transitorio se ha ido extendiendo sucesivamente."
+      },
+      {
+        "id": "f10",
+        "afirmacion": "Una información previa a la aprobación hablaba de una prórroga de seis meses de la moratoria contable hasta julio, lo que choca con el texto del BOE.",
+        "cifra": "seis meses",
+        "fecha_dato": "",
+        "fuente_url": "https://www.cronista.com/espana/economia-finanzas/nuevo-paquete-de-medidas-urgentes-el-gobierno-aprobara-el-lunes-las-prorrogas-de-los-blindajes-antiquiebra-y-antiopa-para-que-las-convalide-el-congreso/",
+        "fuente_nombre": "Cronista España",
+        "primaria": false,
+        "cita": "El texto incluye la extensión del blindaje mercantil mediante una prórroga de seis meses que alargará la moratoria contable hasta julio."
+      },
+      {
+        "id": "f11",
+        "afirmacion": "El RDL 49/2026 mantiene durante enero de 2027 las ayudas al transporte ferroviario de mercancías y al marítimo regular de cabotaje.",
+        "cifra": "",
+        "fecha_dato": "2027-01",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26787",
+        "fuente_nombre": "BOE, Real Decreto-ley 49/2026",
+        "primaria": true,
+        "cita": "se considera necesario mantener durante el mes de enero de 2027 las ayudas al transporte ferroviario de mercancías y al transporte marítimo regular de cabotaje"
+      },
+      {
+        "id": "f12",
+        "afirmacion": "Los combustibles marinos siguen en diciembre de 2026 alrededor de un 70 % por encima de comienzos de año.",
+        "cifra": "70 por ciento",
+        "fecha_dato": "2026-12",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26787",
+        "fuente_nombre": "BOE, Real Decreto-ley 49/2026",
+        "primaria": true,
+        "cita": "los precios de los combustibles marinos se mantienen en diciembre de 2026 en torno a un 70 por ciento por encima de los registrados a comienzos de año"
+      },
+      {
+        "id": "f13",
+        "afirmacion": "La Comisión Europea prorrogó el 25 de noviembre de 2026 hasta el 30 de junio de 2027 el Marco temporal de ayudas estatales por la crisis en Oriente Próximo.",
+        "cifra": "",
+        "fecha_dato": "2026-11-25",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26787",
+        "fuente_nombre": "BOE, Real Decreto-ley 49/2026",
+        "primaria": true,
+        "cita": "la Comisión Europea acordó el 25 de noviembre de 2026 prorrogar hasta el 30 de junio de 2027 el Marco temporal de ayudas estatales en respuesta a la crisis en Oriente Próximo."
+      },
+      {
+        "id": "f14",
+        "afirmacion": "El RDL 49/2026 entra en vigor el día siguiente al de su publicación en el BOE.",
+        "cifra": "",
+        "fecha_dato": "2026-12-23",
+        "fuente_url": "https://www.boe.es/boe/dias/2026/12/22/pdfs/BOE-A-2026-26787.pdf",
+        "fuente_nombre": "BOE, Real Decreto-ley 49/2026 (PDF)",
+        "primaria": true,
+        "cita": "Este real decreto-ley entrará en vigor el día siguiente al de su publicación en el «Boletín Oficial del Estado»."
+      },
+      {
+        "id": "f15",
+        "afirmacion": "Los equipos negociadores del Gobierno y del PP se reunieron sobre la prórroga del escudo anticrisis, aunque la decisión final correspondía al Ejecutivo.",
+        "cifra": "",
+        "fecha_dato": "2026-12-18",
+        "fuente_url": "https://www.laregion.es/economia/consejo-ministros-preve-prorrogar-escudo_1_20261219-4538126.html",
+        "fuente_nombre": "La Región",
+        "primaria": false,
+        "cita": "De hecho, ayer hubo reunión de los equipos negociadores del Gobierno y el PP, aunque la decisión final es del Ejecutivo"
+      },
+      {
+        "id": "f16",
+        "afirmacion": "El Congreso acordó por 346 votos a favor tramitar como proyecto de ley el RDL 7/2026 de Oriente Medio, tras convalidarlo.",
+        "cifra": "346 votos",
+        "fecha_dato": "2026-03-26",
+        "fuente_url": "https://www.congreso.es/es/notas-de-prensa?p_p_id=notasprensa&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_notasprensa_mvcPath=detalle&_notasprensa_notaId=51199",
+        "fuente_nombre": "Congreso de los Diputados",
+        "primaria": true,
+        "cita": "Y, se ha acordado por 346 votos a favor su tramitación como proyecto de ley por el procedimiento de urgencia."
+      },
+      {
+        "id": "f17",
+        "afirmacion": "Como precedente, el Pleno del Congreso derogó en sesión extraordinaria el decreto ómnibus RDL 9/2024.",
+        "cifra": "",
+        "fecha_dato": "2025-01",
+        "fuente_url": "https://www.congreso.es/es/notas-de-prensa?_notasprensa_mvcPath=detalle&_notasprensa_notaId=47951",
+        "fuente_nombre": "Congreso de los Diputados",
+        "primaria": true,
+        "cita": "El Pleno del Congreso, reunido este miércoles en sesión extraordinaria, ha derogado el Real Decreto-ley 9/2024, de"
+      },
+      {
+        "id": "f18",
+        "afirmacion": "El RDL 46/2026, de la misma tanda pero sin relación de contenido con el 47, revaloriza las pensiones un 3,5 % en 2027.",
+        "cifra": "3,5 por ciento",
+        "fecha_dato": "2027",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373",
+        "fuente_nombre": "BOE, Real Decreto-ley 46/2026",
+        "primaria": true,
+        "cita": "expresado con un decimal, resultando un 3,5 por ciento."
+      },
+      {
+        "id": "g1",
+        "afirmacion": "Latest reading of Inflación en España (IPC, variación anual).",
+        "cifra": "4 %",
+        "fecha_dato": "2026-11-01",
+        "fuente_url": "https://www.ine.es/jaxiT3/Tabla.htm?t=76134",
+        "fuente_nombre": "INE: «Inflación en España (IPC, variación anual)»",
+        "primaria": true,
+        "cita": "2026-11-01: 4 %"
+      },
+      {
+        "id": "g2",
+        "afirmacion": "Previous reading of Inflación en España (IPC, variación anual).",
+        "cifra": "4.9 %",
+        "fecha_dato": "2026-10-01",
+        "fuente_url": "https://www.ine.es/jaxiT3/Tabla.htm?t=76134",
+        "fuente_nombre": "INE: «Inflación en España (IPC, variación anual)»",
+        "primaria": true,
+        "cita": "2026-10-01: 4.9 %"
+      },
+      {
+        "id": "g3",
+        "afirmacion": "Reading of Inflación en España (IPC, variación anual) about a year before the latest.",
+        "cifra": "3 %",
+        "fecha_dato": "2025-11-01",
+        "fuente_url": "https://www.ine.es/jaxiT3/Tabla.htm?t=76134",
+        "fuente_nombre": "INE: «Inflación en España (IPC, variación anual)»",
+        "primaria": true,
+        "cita": "2025-11-01: 3 %"
+      },
+      {
+        "id": "g4",
+        "afirmacion": "Lowest reading in our Inflación en España (IPC, variación anual) series since 2023-12-01.",
+        "cifra": "1.5 %",
+        "fecha_dato": "2024-09-01",
+        "fuente_url": "https://www.ine.es/jaxiT3/Tabla.htm?t=76134",
+        "fuente_nombre": "INE: «Inflación en España (IPC, variación anual)»",
+        "primaria": true,
+        "cita": "2024-09-01: 1.5 %"
+      },
+      {
+        "id": "g5",
+        "afirmacion": "Highest reading in our Inflación en España (IPC, variación anual) series since 2023-12-01.",
+        "cifra": "4.9 %",
+        "fecha_dato": "2026-09-01",
+        "fuente_url": "https://www.ine.es/jaxiT3/Tabla.htm?t=76134",
+        "fuente_nombre": "INE: «Inflación en España (IPC, variación anual)»",
+        "primaria": true,
+        "cita": "2026-09-01: 4.9 %"
+      }
+    ],
+    "calculos": [
+      {
+        "id": "c1",
+        "descripcion": "Porcentaje de operaciones de control de inversión que entraron por el régimen transitorio",
+        "formula": "31 / 745 × 100",
+        "resultado": "4,16%",
+        "basado_en": [
+          "f4"
+        ]
+      },
+      {
+        "id": "c2",
+        "descripcion": "Operaciones de control de inversión tramitadas por otras vías distintas del régimen transitorio",
+        "formula": "745 - 31",
+        "resultado": "714 operaciones",
+        "basado_en": [
+          "f4"
+        ]
+      },
+      {
+        "id": "gc1",
+        "descripcion": "Change in Inflación en España (IPC, variación anual) between the last two readings",
+        "formula": "4 - 4.9",
+        "resultado": "-0.9 %",
+        "basado_en": [
+          "g1",
+          "g2"
+        ]
+      },
+      {
+        "id": "gc3",
+        "descripcion": "Change in Inflación en España (IPC, variación anual) over the year to the latest reading (2025-11-01 to 2026-11-01)",
+        "formula": "4 - 3",
+        "resultado": "1 %",
+        "basado_en": [
+          "g1",
+          "g3"
+        ]
+      },
+      {
+        "id": "gc4",
+        "descripcion": "How far the latest reading is below the series high of 2026-09-01",
+        "formula": "4.9 - 4",
+        "resultado": "0.9 %",
+        "basado_en": [
+          "g1",
+          "g5"
+        ]
+      },
+      {
+        "id": "gc5",
+        "descripcion": "How far the latest reading is above the series low of 2024-09-01",
+        "formula": "4 - 1.5",
+        "resultado": "2.5 %",
+        "basado_en": [
+          "g1",
+          "g4"
+        ]
+      }
+    ],
+    "en_contra": [
+      {
+        "argumento": "El RDL 47/2026 no contiene medidas fiscales ni laborales: solo dos prórrogas empresariales. Las ayudas por la crisis de Oriente Medio están en el RDL 49/2026.",
+        "basado_en": [
+          "f2",
+          "f5",
+          "f7",
+          "f11"
+        ]
+      },
+      {
+        "argumento": "Las dos medidas son prórrogas que se repiten desde 2020, lo que cuestiona la «extraordinaria y urgente necesidad» que justifica usar un decreto-ley.",
+        "basado_en": [
+          "f7",
+          "f9",
+          "f6"
+        ]
+      },
+      {
+        "argumento": "Solo un 4,16 % de los expedientes de control de inversión entraron por el régimen para inversores de la UE y la AELC. Eso permite dudar de que sea imprescindible mantener esta excepción a la libre circulación de capitales.",
+        "basado_en": [
+          "f4",
+          "f2"
+        ]
+      },
+      {
+        "argumento": "La moratoria por pérdidas se prorroga de nuevo, lo que puede mantener vivas empresas inviables. Además, hubo informaciones previas contradictorias sobre su plazo.",
+        "basado_en": [
+          "f5",
+          "f10"
+        ]
+      },
+      {
+        "argumento": "La convalidación no está garantizada: existe el precedente de la derogación del RDL 9/2024, aunque el RDL 7/2026 sí obtuvo un amplio consenso.",
+        "basado_en": [
+          "f17",
+          "f16",
+          "f15"
+        ]
+      }
+    ],
+    "lagunas": [
+      "Texto de los artículos y disposiciones finales del RDL 47/2026, incluida su fecha de entrada en vigor.",
+      "Posiciones del Gobierno y de los partidos (PP, Vox, Junts, Sumar, PNV, ERC, Bildu) sobre la convalidación del RDL 47/2026.",
+      "Coste presupuestario del RDL 47/2026.",
+      "Confirmación en fuentes primarias del Gobierno en funciones, la composición de las nuevas Cortes y la fecha de la votación de convalidación.",
+      "Reacciones de la Comisión Europea, la CNMV, inversores, patronales y sindicatos.",
+      "Valoraciones expertas independientes sobre la moratoria contable."
+    ],
+    "fecha_precios": "",
+    "descartados": 0
+  },
+  "verificacion": {
+    "graves": [],
+    "problemas": [],
+    "verificador": {
+      "afirmaciones": [],
+      "equilibrio": {
+        "tiene_caso_en_contra": true,
+        "nota": "El borrador da peso real a las dudas: el uso del decreto-ley con urgencia solo de plazo, el 4,16 % de expedientes, el riesgo de mantener vivas empresas inviables, la confusión sobre el plazo y el precedente de derogación del RDL 9/2024. También recoge la versión del Gobierno y señala que no constan las posturas de los grupos. Lo que es interpretación va bajo «Nuestra lectura» y «A nuestro juicio»."
+      },
+      "consejo_personal": {
+        "hay": false,
+        "nota": "No dice al lector qué hacer con su dinero ni a quién votar. Analiza efectos por colectivo sin dar instrucciones."
+      },
+      "veredicto": "pass",
+      "correcciones": [],
+      "claves": [
+        {
+          "parte": "titular",
+          "texto": "El Gobierno prorroga por decreto-ley hasta 2027 el escudo antiopa y la moratoria por pérdidas",
+          "tipo": "hecho",
+          "hechos": [
+            "f1",
+            "f2",
+            "f5"
+          ],
+          "calculo": "",
+          "unidades": "fechas",
+          "fecha": "2026-12-22 (publicación); 2027-12-31 (escudo antiopa); cierre del ejercicio que se inicie en 2027 (moratoria)",
+          "alcance": "Cubre las dos prórrogas del RDL 47/2026. No incluye las ayudas de Oriente Medio, que están en el RDL 49/2026. La convalidación en el Congreso sigue pendiente.",
+          "certeza": "alta"
+        },
+        {
+          "parte": "entradilla",
+          "texto": "El Real Decreto-ley 47/2026 prorroga el control de inversiones de la UE y la AELC y la moratoria por pérdidas; según el Gobierno, solo alarga regímenes vigentes.",
+          "tipo": "hecho",
+          "hechos": [
+            "f2",
+            "f5",
+            "f7"
+          ],
+          "calculo": "",
+          "unidades": "",
+          "fecha": "2026-12-22",
+          "alcance": "La idea de que solo se alargan regímenes vigentes se atribuye al Gobierno, no se presenta como verificación propia. El texto citado procede del BOE (f7).",
+          "certeza": "alta"
+        },
+        {
+          "parte": "conclusion",
+          "texto": "A nuestro juicio, el RDL 47/2026 es un trámite para evitar que dos regímenes caduquen con el año, más que un paquete de medidas. Eso no lo hace inocuo.",
+          "tipo": "interpretacion",
+          "hechos": [
+            "f6",
+            "f7",
+            "f9"
+          ],
+          "calculo": "",
+          "unidades": "",
+          "fecha": "2026-12",
+          "alcance": "Lectura editorial marcada como tal. Se apoya en que la urgencia que alega el texto es el vencimiento inminente de un plazo y en que el régimen de inversiones se ha ido extendiendo sucesivamente. No hay valoraciones expertas ni reacciones.",
+          "certeza": "media"
+        },
+        {
+          "parte": "conclusion",
+          "texto": "En el caso del escudo antiopa, el dato del 4,16 % lleva a preguntarse si es imprescindible mantener una excepción a la libre circulación de capitales dentro de la UE, aunque ese porcentaje no mide el impacto económico.",
+          "tipo": "interpretacion",
+          "hechos": [
+            "f4",
+            "f2"
+          ],
+          "calculo": "31 / 745 × 100 = 4,16 %",
+          "unidades": "% de expedientes (31 de 745 operaciones)",
+          "fecha": "2026-12 (operaciones desde enero de 2021)",
+          "alcance": "Mide el número de expedientes, no el valor de las operaciones ni su efecto económico. Por sí solo no demuestra que la medida sea prescindible, y el borrador lo advierte.",
+          "certeza": "media"
+        }
+      ]
+    },
+    "informe": [
+      {
+        "parte": "titular",
+        "texto": "El Gobierno prorroga por decreto-ley hasta 2027 el escudo antiopa y la moratoria por pérdidas",
+        "tipo": "hecho",
+        "hechos": [
+          "f1",
+          "f2",
+          "f5"
+        ],
+        "calculo": "",
+        "unidades": "fechas",
+        "fecha": "2026-12-22 (publicación); 2027-12-31 (escudo antiopa); cierre del ejercicio que se inicie en 2027 (moratoria)",
+        "alcance": "Cubre las dos prórrogas del RDL 47/2026. No incluye las ayudas de Oriente Medio, que están en el RDL 49/2026. La convalidación en el Congreso sigue pendiente.",
+        "certeza": "alta",
+        "evidencias": [
+          {
+            "hecho": "f1",
+            "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+            "estado": "confirmada",
+            "pasaje": "Publicado en: «BOE» núm. 316, de 22 de diciembre de 2026, páginas 174019 a 174024 (6 págs.)",
+            "referencia": "sección «siguiente», párrafo 9"
+          },
+          {
+            "hecho": "f2",
+            "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+            "estado": "confirmada",
+            "pasaje": "se dispone, en primer lugar, la aplicación hasta el 31 de diciembre de 2027 del régimen transitorio de suspensión de liberalización de determinadas inversiones extranjeras directas",
+            "referencia": "sección «I», párrafo 18"
+          },
+          {
+            "hecho": "f5",
+            "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+            "estado": "confirmada",
+            "pasaje": "es necesario prorrogar la medida, con carácter transitorio, hasta el cierre del ejercicio que se inicie en el año 2027.",
+            "referencia": "sección «I», párrafo 26"
+          }
+        ],
+        "mesa": "Titular acreditado en BOE — JEFATURA DEL ESTADO, BOE (párrafo 1)."
+      },
+      {
+        "parte": "entradilla",
+        "texto": "El Real Decreto-ley 47/2026 prorroga el control de inversiones de la UE y la AELC y la moratoria por pérdidas; según el Gobierno, solo alarga regímenes vigentes.",
+        "tipo": "hecho",
+        "hechos": [
+          "f2",
+          "f5",
+          "f7"
+        ],
+        "calculo": "",
+        "unidades": "",
+        "fecha": "2026-12-22",
+        "alcance": "La idea de que solo se alargan regímenes vigentes se atribuye al Gobierno, no se presenta como verificación propia. El texto citado procede del BOE (f7).",
+        "certeza": "alta",
+        "evidencias": [
+          {
+            "hecho": "f2",
+            "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+            "estado": "confirmada",
+            "pasaje": "se dispone, en primer lugar, la aplicación hasta el 31 de diciembre de 2027 del régimen transitorio de suspensión de liberalización de determinadas inversiones extranjeras directas",
+            "referencia": "sección «I», párrafo 18"
+          },
+          {
+            "hecho": "f5",
+            "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+            "estado": "confirmada",
+            "pasaje": "es necesario prorrogar la medida, con carácter transitorio, hasta el cierre del ejercicio que se inicie en el año 2027.",
+            "referencia": "sección «I», párrafo 26"
+          },
+          {
+            "hecho": "f7",
+            "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+            "estado": "confirmada",
+            "pasaje": "se limitan a prorrogar la vigencia de regímenes jurídicos ya establecidos, sin introducir nuevas restricciones",
+            "referencia": "sección «II», párrafo 41"
+          }
+        ],
+        "mesa": ""
+      },
+      {
+        "parte": "conclusion",
+        "texto": "A nuestro juicio, el RDL 47/2026 es un trámite para evitar que dos regímenes caduquen con el año, más que un paquete de medidas. Eso no lo hace inocuo.",
+        "tipo": "interpretacion",
+        "hechos": [
+          "f6",
+          "f7",
+          "f9"
+        ],
+        "calculo": "",
+        "unidades": "",
+        "fecha": "2026-12",
+        "alcance": "Lectura editorial marcada como tal. Se apoya en que la urgencia que alega el texto es el vencimiento inminente de un plazo y en que el régimen de inversiones se ha ido extendiendo sucesivamente. No hay valoraciones expertas ni reacciones.",
+        "certeza": "media",
+        "evidencias": [
+          {
+            "hecho": "f6",
+            "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+            "estado": "confirmada",
+            "pasaje": "resulta del vencimiento inminente de los efectos de la ampliación acordada en virtud del artículo 30 del Real Decreto-ley 7/2026, de 20 de marzo",
+            "referencia": "sección «II», párrafo 39"
+          },
+          {
+            "hecho": "f7",
+            "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+            "estado": "confirmada",
+            "pasaje": "se limitan a prorrogar la vigencia de regímenes jurídicos ya establecidos, sin introducir nuevas restricciones",
+            "referencia": "sección «II», párrafo 41"
+          },
+          {
+            "hecho": "f9",
+            "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+            "estado": "confirmada",
+            "pasaje": "Este régimen transitorio se ha ido extendiendo sucesivamente.",
+            "referencia": "sección «I», párrafo 20"
+          }
+        ],
+        "mesa": ""
+      },
+      {
+        "parte": "conclusion",
+        "texto": "En el caso del escudo antiopa, el dato del 4,16 % lleva a preguntarse si es imprescindible mantener una excepción a la libre circulación de capitales dentro de la UE, aunque ese porcentaje no mide el impacto económico.",
+        "tipo": "interpretacion",
+        "hechos": [
+          "f4",
+          "f2"
+        ],
+        "calculo": "31 / 745 × 100 = 4,16 %",
+        "unidades": "% de expedientes (31 de 745 operaciones)",
+        "fecha": "2026-12 (operaciones desde enero de 2021)",
+        "alcance": "Mide el número de expedientes, no el valor de las operaciones ni su efecto económico. Por sí solo no demuestra que la medida sea prescindible, y el borrador lo advierte.",
+        "certeza": "media",
+        "evidencias": [
+          {
+            "hecho": "f4",
+            "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+            "estado": "confirmada",
+            "pasaje": "de las 745 operaciones de control de inversión tramitadas desde enero de 2021, 31 han tenido entrada al amparo de la disposición transitoria única del Real Decreto-ley 34/2020",
+            "referencia": "sección «I», párrafo 24"
+          },
+          {
+            "hecho": "f2",
+            "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+            "estado": "confirmada",
+            "pasaje": "se dispone, en primer lugar, la aplicación hasta el 31 de diciembre de 2027 del régimen transitorio de suspensión de liberalización de determinadas inversiones extranjeras directas",
+            "referencia": "sección «I», párrafo 18"
+          }
+        ],
+        "mesa": ""
+      }
+    ],
+    "rondas_de_correccion": 2
+  },
+  "grafico": null,
+  "mesa": {
+    "estado": "confirmada",
+    "motivo": "Titular acreditado en BOE — JEFATURA DEL ESTADO, BOE (párrafo 1).",
+    "falta": "",
+    "agencia": false,
+    "evidencias": [
+      {
+        "id": "m1",
+        "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+        "emisor": "BOE — JEFATURA DEL ESTADO",
+        "fecha": "2026-12-22",
+        "afirmacion": "Real Decreto-ley 47/2026, de 21 de diciembre, de medidas urgentes en materia económica y empresarial.",
+        "primaria": true,
+        "abierta": "2026-12-24T06:19:03.292Z",
+        "estado": "confirmada",
+        "referencia": "párrafo 1",
+        "pasaje": "BOE-A-2026-26785 Real Decreto-ley 47/2026, de 21 de diciembre, de medidas urgentes en materia económica y empresarial."
+      },
+      {
+        "id": "m2",
+        "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26787",
+        "emisor": "BOE",
+        "fecha": "",
+        "afirmacion": "Real Decreto-ley 47/2026, de 21 de diciembre, de medidas urgentes en materia económica y empresarial.",
+        "primaria": true,
+        "abierta": "2026-12-24T06:19:03.292Z",
+        "estado": "confirmada",
+        "referencia": "párrafo 1",
+        "pasaje": "BOE-A-2026-26787 Real Decreto-ley 49/2026, de 21 de diciembre, por el que se adoptan y se prorrogan determinadas medidas en el marco del Plan Integral de Respuesta a la Crisis en Oriente Medio."
+      }
+    ]
+  },
+  "aprobacion": {
+    "huella": "564c8617ae00c20f",
+    "graves": 0,
+    "aprobada": true,
+    "t": "2026-12-24T06:19:03.292Z"
+  },
+  "puerta": {
+    "listo": true,
+    "motivo": "Verificación aprobó esta versión exacta y la web compila."
+  },
+  "analisis": {
+    "impacto": [],
+    "importes": [
+      {
+        "hecho": "f3",
+        "texto": "500 millones de euros",
+        "tipo": "compromiso",
+        "periodo": "hasta 2027-12-31",
+        "alcance": "Umbral de valor de la inversión extranjera directa en empresas no cotizadas a partir del cual se aplica el control (art. 7 bis.2 de la Ley 19/2003). No es un gasto ni una financiación.",
+        "entidad": "",
+        "valor": 500000000,
+        "moneda": "EUR",
+        "fuente_url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785",
+        "fecha_dato": "",
+        "comparable": true
+      }
+    ],
+    "relaciones": [],
+    "contraste": {
+      "evidencia_contraria": [
+        {
+          "argumento": "El RDL 47/2026 no contiene medidas fiscales ni laborales: solo dos prórrogas empresariales (escudo antiopa y moratoria por pérdidas). Las ayudas por la crisis de Oriente Medio están en el RDL 49/2026.",
+          "hechos": [
+            "f2",
+            "f5",
+            "f7",
+            "f11"
+          ]
+        },
+        {
+          "argumento": "Las dos medidas son prórrogas sucesivas de regímenes ya existentes, lo que cuestiona la urgencia que justifica un decreto-ley.",
+          "hechos": [
+            "f7",
+            "f9",
+            "f6"
+          ]
+        },
+        {
+          "argumento": "Solo 31 de 745 operaciones (4,16 %) entraron por el régimen transitorio, lo que relativiza su peso práctico.",
+          "hechos": [
+            "f4"
+          ]
+        },
+        {
+          "argumento": "Una información previa hablaba de una prórroga de seis meses hasta julio, que choca con el texto del BOE (hasta el cierre del ejercicio que se inicie en 2027).",
+          "hechos": [
+            "f10",
+            "f5"
+          ]
+        },
+        {
+          "argumento": "La convalidación no está garantizada (precedente de la derogación del RDL 9/2024), aunque el RDL 7/2026 recibió 346 votos a favor para tramitarse como proyecto de ley.",
+          "hechos": [
+            "f17",
+            "f16",
+            "f15"
+          ]
+        }
+      ],
+      "explicacion_alternativa": "No es un paquete de nuevas medidas sino un trámite de continuidad: se prorrogan dos regímenes vigentes antes de su vencimiento, sin nuevas restricciones según el propio texto. El enfoque de medidas fiscales y laborales no lo respalda la hoja de hechos. Además, el 4,16 % se refiere a operaciones tramitadas, no al impacto económico del régimen.",
+      "dato_decisivo": "El texto de los artículos y disposiciones finales (entrada en vigor) y el resultado de la votación de convalidación en el Congreso, con las posiciones de PP, Vox, Junts y demás grupos.",
+      "titular": "El Gobierno prorroga por decreto-ley hasta 2027 el escudo antiopa y la moratoria por pérdidas",
+      "conclusion": "El RDL 47/2026 se limita a dos prórrogas empresariales: el régimen transitorio de control de inversiones de la UE y la AELC hasta el 31 de diciembre de 2027 y la suspensión de la causa de disolución por pérdidas hasta el cierre del ejercicio que se inicie en 2027. No hay medidas fiscales ni laborales en el texto. Las ayudas ligadas a Oriente Medio están en el RDL 49/2026. Quedan sin documentar la fecha de entrada en vigor, las posiciones de los partidos, el coste y la fecha de convalidación; la relación con el RDL 49/2026 es de contexto, no de contenido. No hay compañía del registro afectada según los hechos.",
+      "certeza": "media"
+    },
+    "visual": null,
+    "cambios_documento": [],
+    "hipotesis": [
+      "La reiteración de prórrogas desde 2020 sugiere que el régimen se está volviendo permanente de facto; ningún hecho lo afirma, es lectura nuestra.",
+      "GE Vernova (único valor del registro) no aparece vinculado a esta norma por ningún hecho: no se propone impacto."
+    ],
+    "infra": [],
+    "avisos": []
+  },
+  "historia": {
+    "id": "boe:BOE-A-2026-26785",
+    "fases": {
+      "radar": {
+        "estado": "ok",
+        "t": "2026-12-24T06:19:03.292Z",
+        "nota": "25 candidatos nuevos."
+      },
+      "planificacion": {
+        "estado": "ok",
+        "t": "2026-12-24T06:19:03.292Z",
+        "nota": "21/25 · nueva. El Real Decreto-ley 47/2026 de medidas urgentes económicas y empresariales (BOE, 22 dic) es el documento primario más consecuente del día y encaja con la edición española; el inglés no ",
+        "usd": 0.05
+      },
+      "seguimiento": {
+        "estado": "ok",
+        "t": "2026-12-24T06:19:03.292Z",
+        "nota": "articulo /es/subida-pensiones-2027/ · expediente subida-pensiones-2027"
+      },
+      "mesa": {
+        "estado": "ok",
+        "t": "2026-12-24T06:19:03.292Z",
+        "nota": "Titular acreditado en BOE — JEFATURA DEL ESTADO, BOE (párrafo 1)."
+      },
+      "investigacion": {
+        "estado": "ok",
+        "t": "2026-12-24T06:19:03.292Z",
+        "nota": "23 hechos, 6 cálculos.",
+        "usd": 0.554
+      },
+      "impacto": {
+        "estado": "ok",
+        "t": "2026-12-24T06:19:03.292Z",
+        "nota": "0 empresas (0 documentadas, 0 hipótesis o pendientes).",
+        "usd": 0.037
+      },
+      "capex": {
+        "estado": "ok",
+        "t": "2026-12-24T06:19:03.292Z",
+        "nota": "1 importes"
+      },
+      "cadena": {
+        "estado": "ok",
+        "t": "2026-12-24T06:19:03.292Z",
+        "nota": "0 relaciones (0 contratos firmados)."
+      },
+      "contraste": {
+        "estado": "ok",
+        "t": "2026-12-24T06:19:03.292Z",
+        "nota": "Certeza media. El texto de los artículos y disposiciones finales (entrada en vigor) y el resultado de la votación de convalidación en el Congreso, con las posiciones de PP, Vox, Junts y demás grupos."
+      },
+      "visual": {
+        "estado": "omitido",
+        "t": "2026-12-24T06:19:03.292Z",
+        "nota": "Sin visual."
+      },
+      "redaccion": {
+        "estado": "ok",
+        "t": "2026-12-24T06:19:03.292Z",
+        "nota": "«El Gobierno prorroga por decreto-ley hasta 2027 el escudo antiopa y la moratoria por pérdidas», 2 ronda de corrección.",
+        "usd": 0.401
+      },
+      "verificacion": {
+        "estado": "ok",
+        "t": "2026-12-24T06:19:03.292Z",
+        "nota": "Aprobada la versión 564c8617ae00c20f; 0 avisos.",
+        "usd": 0.248
+      },
+      "seo": {
+        "estado": "ok",
+        "t": "2026-12-24T06:19:03.292Z",
+        "nota": "/es/decreto-ley-2026-escudo-antiopa-moratoria/ compila."
+      }
+    }
+  },
+  "notas_de_investigacion": "## Notas de investigación: Real Decreto-ley 47/2026 (medidas urgentes en materia económica y empresarial)\n\n**Lo que debe saber el redactor antes de nada:**\n1. **El enfoque del encargo no coincide con el texto del decreto.** En la parte del RDL 47/2026 que he podido leer (la exposición de motivos) solo hay **dos medidas empresariales**, y las dos son prórrogas. Una alarga el control de inversiones extranjeras de la UE y la AELC (el llamado «escudo antiopa»). La otra mantiene la suspensión de la causa de disolución por pérdidas. **No he encontrado medidas fiscales ni laborales.** Las rebajas fiscales y las ayudas están en el **RDL 49/2026**. No conviene titular «qué medidas fiscales y laborales incluye el 47».\n2. **No he podido leer los artículos ni las disposiciones finales del RDL 47/2026.** El documento que me pasaron llega cortado y el BOE ha rechazado las dos descargas (`url_not_allowed`). Por eso **no está confirmada** la fecha de entrada en vigor del 47 ni la redacción literal de sus artículos.\n3. **El contexto político es otro.** Las fuentes de prensa hablan de un **Gobierno en funciones** y de unas **Cortes recién salidas de elecciones**. Esto cambia cómo se convalida el decreto (ver punto 14). Hay que confirmarlo antes de publicar.\n\n### Hechos\n\n**RDL 47/2026: datos básicos**\n\n1. **Publicación.** Es el Real Decreto-ley 47/2026, de 21 de diciembre. Salió en el «BOE» núm. 316 del 22/12/2026, páginas 174019 a 174024.\n   URL: https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26785\n   Cita: «Publicado en: «BOE» núm. 316, de 22 de diciembre de 2026, páginas 174019 a 174024 (6 págs.)»\n\n**Medida 1: control de inversiones extranjeras (escudo antiopa)**\n\n2. **Qué hace.** Prorroga hasta el 31/12/2027 el régimen transitorio que suspende la liberalización de ciertas inversiones extranjeras directas hechas por residentes de la UE y la AELC.\n   URL: la misma que en el punto 1.\n   Cita: «Así, se dispone, en primer lugar, la aplicación hasta el 31 de diciembre de 2027 del régimen transitorio de suspensión de liberalización de determinadas inversiones extranjeras directas realizadas por residentes de otros países de la Unión Europea (UE) y de la Asociación Europea de Libre Comercio (AELC).»\n\n3. **A quién afecta.** A inversiones en empresas cotizadas, o en no cotizadas cuando la operación supera los 500 millones de euros. Además, deben ser sectores del art. 7 bis.2 de la Ley 19/2003 y la operación debe poder afectar a la seguridad, el orden o la salud públicos.\n   URL: la misma que en el punto 1.\n   Cita: «que se trate de inversiones extranjeras directas sobre empresas cotizadas en España, o en empresas no cotizadas si el valor de la inversión supera los 500 millones de euros, y se realice en los sectores citados en el apartado 2 del artículo 7bis de la Ley 19/2003, de 4 de julio, y pueda potencialmente afectar a la seguridad, al orden o a la salud públicos.»\n\n4. **Cuántas operaciones toca (dato del Gobierno).** De 745 expedientes de control de inversiones tramitados desde enero de 2021, 31 entraron por este régimen transitorio, un 4,16 % aproximadamente.\n   URL: la misma que en el punto 1.\n   Cita: «Hasta la fecha, de las 745 operaciones de control de inversión tramitadas desde enero de 2021, 31 han tenido entrada al amparo de la disposición transitoria única del Real Decreto-ley 34/2020, de 17 de noviembre; es decir, un 4,16%, aproximadamente.»\n\n5. **Origen del régimen.** Nació con el COVID: el RDL 8/2020 creó el art. 7 bis y el RDL 34/2020 lo extendió a inversores de la UE y la AELC. Desde entonces se ha prorrogado varias veces.\n   URL: la misma que en el punto 1.\n   Cita: «Este régimen transitorio se ha ido extendiendo sucesivamente.»\n\n**Medida 2: suspensión de la disolución por pérdidas (moratoria contable)**\n\n6. **Qué hace.** Prorroga la suspensión de la causa de disolución por pérdidas del art. 363.1.e) de la Ley de Sociedades de Capital «hasta el cierre del ejercicio que se inicie en el año 2027».\n   URL: la misma que en el punto 1.\n   Cita: «es necesario prorrogar la medida, con carácter transitorio, hasta el cierre del ejercicio que se inicie en el año 2027.»\n\n7. **Por qué corre prisa (vínculo con Oriente Medio).** La medida venía de la ampliación aprobada en el art. 30 del RDL 7/2026, el Plan Integral de Respuesta a la Crisis en Oriente Medio, que estaba a punto de vencer. Afecta a las pérdidas de 2020 y 2021.\n   URL: la misma que en el punto 1.\n   Cita: «La extraordinaria y urgente necesidad de prorrogar la suspensión de la causa de disolución por pérdidas contemplada en el artículo 2 resulta del vencimiento inminente de los efectos de la ampliación acordada en virtud del artículo 30 del Real Decreto-ley 7/2026, de 20 de marzo, por el que se aprueba el Plan Integral de Respuesta a la Crisis en Oriente Medio.»\n   Segunda cita: «debe aprobarse, con carácter urgente, la prórroga de la causa de disolución por pérdidas de los ejercicios 2020 y 2021 hasta la fecha de cierre de ejercicio del 2027»\n\n8. **⚠ Discrepancia sobre el plazo.** Una información previa a la aprobación, firmada por Cronista España y atribuida a El País, hablaba de una prórroga de seis meses, hasta julio. Eso **choca con el BOE**, que dice «cierre del ejercicio… 2027». Prevalece el BOE. Si se quiere mencionar la discrepancia, hay que ir al artículo original de El País, que no he consultado.\n   URL: https://www.cronista.com/espana/economia-finanzas/nuevo-paquete-de-medidas-urgentes-el-gobierno-aprobara-el-lunes-las-prorrogas-de-los-blindajes-antiquiebra-y-antiopa-para-que-las-convalide-el-congreso/\n   Cita: «El texto incluye la extensión del blindaje mercantil mediante una prórroga de seis meses que alargará la moratoria contable hasta julio.»\n\n**Coste y alcance del RDL 47/2026**\n\n9. **Cargas administrativas.** El preámbulo dice que el decreto no genera nuevas cargas para los ciudadanos. **No da ninguna cifra de coste presupuestario**; remite a una Memoria del Análisis de Impacto Normativo que no he consultado.\n   URL: la misma que en el punto 1.\n   Cita: «Por último, en relación con el principio de eficiencia, este real decreto-ley no genera nuevas cargas administrativas para la ciudadanía.»\n\n10. **Alcance según el Gobierno.** Se limita a prorrogar regímenes que ya existen.\n    URL: la misma que en el punto 1.\n    Cita: «se limitan a prorrogar la vigencia de regímenes jurídicos ya establecidos, sin introducir nuevas restricciones ni alterar el régimen general o el contenido esencial de los derechos, deberes y libertades constitucionalmente reconocidos.»\n\n**RDL 49/2026: crisis de Oriente Medio**\n\n11. **Qué prorroga.** Mantiene durante enero de 2027 las ayudas al transporte ferroviario de mercancías y al marítimo regular de cabotaje. El coste del combustible marino en diciembre de 2026 sigue un 70 % por encima del de comienzos de año.\n    URL: https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26787\n    Cita: «los precios de los combustibles marinos se mantienen en diciembre de 2026 en torno a un 70 por ciento por encima de los registrados a comienzos de año»\n    Segunda cita: «se considera necesario mantener durante el mes de enero de 2027 las ayudas al transporte ferroviario de mercancías y al transporte marítimo regular de cabotaje»\n\n12. **Marco europeo.** La Comisión Europea prorrogó el 25/11/2026 hasta el 30/06/2027 su marco temporal de ayudas de Estado por la crisis de Oriente Próximo. Mantiene el límite del 70 % de los costes extraordinarios de combustible.\n    URL: la misma que en el punto 11.\n    Cita: «la Comisión Europea acordó el 25 de noviembre de 2026 prorrogar hasta el 30 de junio de 2027 el Marco temporal de ayudas estatales en respuesta a la crisis en Oriente Próximo.»\n\n13. **Entrada en vigor del 49 (no del 47).** Entra en vigor el día siguiente a su publicación, es decir, el 23/12/2026. El dato viene del extracto del PDF del BOE en el buscador.\n    URL: https://www.boe.es/boe/dias/2026/12/22/pdfs/BOE-A-2026-26787.pdf\n    Cita: «Este real decreto-ley entrará en vigor el día siguiente al de su publicación en el «Boletín Oficial del Estado».»\n    *No pude comprobar si el 47 dice lo mismo.*\n\n**Calendario político y convalidación**\n\n14. **⚠ Gobierno en funciones y nuevas Cortes.** Fuente: La Región (Ourense), diario regional, 19/12/2026. Según esta información, la prórroga del escudo anticrisis, con «12.000 millones» acumulados, tendría que convalidarse ya con las nuevas Cortes. También dice que los equipos negociadores del Gobierno y del PP se reunieron. *Fuente de segunda fila: hay que confirmarlo en EFE o Europa Press, o en la web del Congreso.*\n    URL: https://www.laregion.es/economia/consejo-ministros-preve-prorrogar-escudo_1_20261219-4538126.html\n    Cita: «De hecho, ayer hubo reunión de los equipos negociadores del Gobierno y el PP, aunque la decisión final es del Ejecutivo»\n\n15. **Precedente de decreto tumbado.** En enero de 2025 el Congreso derogó un decreto ómnibus económico, el RDL 9/2024. Sirve para ilustrar el riesgo de que un decreto no se convalide.\n    URL: https://www.congreso.es/es/notas-de-prensa?_notasprensa_mvcPath=detalle&_notasprensa_notaId=47951\n    Cita: «El Pleno del Congreso, reunido este miércoles en sesión extraordinaria, ha derogado el Real Decreto-ley 9/2024, de»\n\n16. **Precedente de consenso.** El 26/03/2026 el Congreso convalidó el RDL 7/2026 de Oriente Medio y acordó, por 346 votos a favor, tramitarlo como proyecto de ley.\n    URL: https://www.congreso.es/es/notas-de-prensa?p_p_id=notasprensa&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_notasprensa_mvcPath=detalle&_notasprensa_notaId=51199\n    Cita: «Y, se ha acordado por 346 votos a favor su tramitación como proyecto de ley por el procedimiento de urgencia.»\n\n**RDL 46/2026: pensiones**\n\n17. **Qué hace.** Revaloriza las pensiones un 3,5 % en 2027, según el IPC medio de los doce meses anteriores a diciembre. Se publicó en el BOE del 16/12/2026. Va en la misma tanda de decretos, pero **no tiene relación de contenido con el 47**. Para contexto: el gráfico del INE muestra el IPC entre el 3,2 % y el 4,9 % de junio a noviembre de 2026.\n    URL: https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-26373\n    Cita: «la revalorización de las pensiones y de otras prestaciones públicas para el año 2027 en el porcentaje equivalente al valor medio de las tasas de variación interanual expresadas en tanto por ciento del Índice de Precios al Consumo de los doce meses previos a diciembre del año anterior, expresado con un decimal, resultando un 3,5 por ciento.»\n\n### La otra cara: argumentos en contra y riesgos\n\n- **El uso del decreto-ley.** El Gobierno dedica buena parte del preámbulo a defender que hay «extraordinaria y urgente necesidad», pero las dos medidas son prórrogas previsibles, que se repiten cada año desde 2020. Un crítico puede preguntar por qué no se tramitan por ley ordinaria. El propio texto se adelanta a la objeción al negar un «uso abusivo o arbitrario».\n- **El control de inversiones europeas.** Someter a autorización previa inversiones de otros países de la UE es una excepción a la libre circulación de capitales. El propio Gobierno reconoce que solo 31 de 745 expedientes (el 4,16 %) entraron por esta vía, lo que permite poner en duda que sea imprescindible. **No he encontrado ninguna reacción de Bruselas, de la CNMV ni de inversores.**\n- **La moratoria por pérdidas.** Lleva prorrogándose desde 2020. El riesgo es mantener vivas empresas inviables y difuminar una señal contable para acreedores y auditores. El preámbulo argumenta lo contrario: que la regla «no es indicativa, por sí sola» de la viabilidad. **No he encontrado ninguna voz experta independiente que lo cuestione.**\n- **El riesgo político.** El decreto llega con un Gobierno en funciones y unas Cortes nuevas. Hay un precedente de derogación (el RDL 9/2024).\n\n### Lo que no he podido encontrar\n\n- **Los artículos, las disposiciones finales y la fecha de entrada en vigor del RDL 47/2026** (texto cortado y descargas bloqueadas). Hay que mirarlo directamente en el BOE.\n- **Las posiciones del Gobierno, PP, Vox, Junts, Sumar, PNV, ERC y Bildu sobre la convalidación del 47.** No he encontrado declaraciones atribuidas en medios de referencia. Solo consta la reunión Gobierno–PP del punto 14, y se refiere al escudo anticrisis, no al 47.\n- **El coste del RDL 47/2026.** No he encontrado ninguna estimación. La cifra de 12.000 millones corresponde al paquete de Oriente Medio y procede de un medio regional.\n- **Medidas fiscales o laborales en el 47:** no aparecen en el texto disponible.\n- **La reacción del mercado y las patronales y sindicatos (CEOE, CEPYME, CCOO, UGT):** no he encontrado nada.\n- **La composición de las nuevas Cortes y la fecha de la votación:** sin confirmar en fuentes primarias. Las cifras de Castellón Diario (34 frente a 33 representantes, constitución el 23 de diciembre) son de un medio que no está en la lista y no deben usarse sin verificarlas.\n- **Descartadas por no cumplir los criterios de fuentes:** blog.gestores.net, noticiasobreras.es, noticiassin.com, boehoy.es, laboral-social.com y estudiaderecho.es."
+}
