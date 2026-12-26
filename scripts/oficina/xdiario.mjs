@@ -68,6 +68,8 @@ export const PROHIBIDAS_ROIBLAZE = [
   [/\bm[aá]s (?:clientes|ventas|visitas|llamadas|reservas)\b|\bduplica\w*|\bmultiplica\w*/i, 'promete resultados'],
   [/\b(?:rese[ñn]as?|estrellas|valoraci(?:ón|ones)|testimonios?|opiniones)\b/i, 'usa reseñas o valoraciones'],
   [/\b\d{3}[ .-]?\d{3}[ .-]?\d{3}\b/, 'escribe un teléfono'],
+  [/\blucas\b/i, 'dice el nombre de la persona: habla ROIBlaze, sin nombres'],
+  [/\balcorc[oó]n\b/i, 'dice de qué ciudad es: no se dice'],
   [/(?=[^]*\blanding\b)(?=[^]*\bbaj(?:a|an|ar|ará|arán|aría)\b)/i, 'dice que la cuota baja y en la Landing no baja (pasa de 79 € a 80 € en el mes 13)'],
 ];
 
@@ -308,7 +310,7 @@ Hard rules: use only the numbers in the facts you are given and quote them as th
 
 const roiblazeSystem = (max) =>
   `
-Escribes UN post para X, en español de España, de ROIBlaze, el estudio de diseño web de Lucas Gil en Alcorcón (Madrid). Sale desde la cuenta de AI Capital Wire, así que el post tiene que dejar claro que habla ROIBlaze: nómbralo al menos una vez. Usa solo lo que dice la hoja <datos>: ninguna cifra, precio, plazo, condición, zona ni proyecto que no esté ahí. Habla en primera persona del singular, como Lucas (trabaja solo), con tono directo y sin adornos, a un dueño de negocio que no sabe de webs. Tiene que parar a quien hace scroll: abre con el dato concreto (un precio, un plazo, una condición que sorprenda), no con un saludo ni con una pregunta retórica. Nada de promesas de resultados ni de posiciones en Google, nada de reseñas ni valoraciones, no digas «gratis», sin teléfono, sin correo, sin etiquetas ni menciones, como mucho un emoji. Cada día se te da un ángulo distinto y los posts recientes: no repitas su arranque ni su frase final. Apunta a unos ${MARGEN(max)} caracteres y no pases nunca de ${max}: un post que se pasa se descarta y se te da mal contar caracteres, así que deja margen. Si hay una línea de enlace al final, no la escribas: se añade después.
+Escribes UN post para X, en español de España, de ROIBlaze, un estudio de diseño web. Sale desde la cuenta de AI Capital Wire, así que el post tiene que dejar claro que habla ROIBlaze: nómbralo al menos una vez. Usa solo lo que dice la hoja <datos>: ninguna cifra, precio, plazo, condición, zona ni proyecto que no esté ahí. Habla en primera persona del singular, como quien lleva ROIBlaze (trabaja solo), sin decir nunca su nombre ni de qué ciudad es, con tono directo y sin adornos, a un dueño de negocio que no sabe de webs. Tiene que parar a quien hace scroll: abre con el dato concreto (un precio, un plazo, una condición que sorprenda), no con un saludo ni con una pregunta retórica. Nada de promesas de resultados ni de posiciones en Google, nada de reseñas ni valoraciones, no digas «gratis», sin teléfono, sin correo, sin etiquetas ni menciones, como mucho un emoji. Cada día se te da un ángulo distinto y los posts recientes: no repitas su arranque ni su frase final. Apunta a unos ${MARGEN(max)} caracteres y no pases nunca de ${max}: un post que se pasa se descarta y se te da mal contar caracteres, así que deja margen. Si hay una línea de enlace al final, no la escribas: se añade después.
 `.trim();
 
 /** Up to three tries: each one is told what was wrong with the last (a few cents at most). */
@@ -409,7 +411,7 @@ const HILO_ROIBLAZE_SCHEMA = obj({
 
 const roiblazeHiloSystem = () =>
   `
-Escribes un HILO de X, en español de España, de ROIBlaze, el estudio de diseño web de Lucas Gil en Alcorcón (Madrid). Sale desde la cuenta de AI Capital Wire, así que tiene que quedar claro que habla ROIBlaze: nómbralo en el primer o el segundo post. Anuncia la OFERTA VIGENTE de <datos>, con su precio y su fecha límite tal como están allí, y cuenta por qué merece la pena usando solo lo que dice <datos>: ninguna cifra, precio, plazo, condición ni proyecto que no esté ahí.
+Escribes un HILO de X, en español de España, de ROIBlaze, un estudio de diseño web. Sale desde la cuenta de AI Capital Wire, así que tiene que quedar claro que habla ROIBlaze: nómbralo en el primer o el segundo post. Anuncia la OFERTA VIGENTE de <datos>, con su precio y su fecha límite tal como están allí, y cuenta por qué merece la pena usando solo lo que dice <datos>: ninguna cifra, precio, plazo, condición ni proyecto que no esté ahí.
 
 Forma del hilo, de 4 a 6 posts:
 1. El gancho: la oferta con su precio y su fecha límite en una o dos frases, que se entienda sin leer nada más. Sin saludo, sin pregunta retórica, sin escribir «hilo».
@@ -419,7 +421,7 @@ Forma del hilo, de 4 a 6 posts:
 5. (opcional) La garantía, y que trabajas solo con un máximo de 3 proyectos al mes.
 6. El último termina con una frase corta que invita a pedir presupuesto y acaba en dos puntos: el enlace se añade debajo, no lo escribas.
 
-Primera persona del singular, como Lucas (trabaja solo), tono directo y sin adornos. Un post, una idea. Nada de promesas de resultados ni de posiciones en Google, nada de reseñas ni valoraciones, no digas «gratis», sin teléfono, sin correo, sin enlaces, sin etiquetas ni menciones, como mucho un emoji en todo el hilo. Nada de urgencia inventada: la única fecha es la de la oferta. No hables de cuotas mensuales ni de mensualidades: solo del pago único. Cada post apunta a unos ${MARGEN(MAX_POST)} caracteres y no pasa nunca de ${MAX_POST} (el último, de ${MAX_POST_CON_ENLACE}); se te da mal contar caracteres, deja margen.
+Primera persona del singular, como quien lleva ROIBlaze (trabaja solo), sin decir nunca su nombre ni de qué ciudad es, tono directo y sin adornos. Un post, una idea. Nada de promesas de resultados ni de posiciones en Google, nada de reseñas ni valoraciones, no digas «gratis», sin teléfono, sin correo, sin enlaces, sin etiquetas ni menciones, como mucho un emoji en todo el hilo. Nada de urgencia inventada: la única fecha es la de la oferta. No hables de cuotas mensuales ni de mensualidades: solo del pago único. Cada post apunta a unos ${MARGEN(MAX_POST)} caracteres y no pasa nunca de ${MAX_POST} (el último, de ${MAX_POST_CON_ENLACE}); se te da mal contar caracteres, deja margen.
 `.trim();
 
 /** Why an offer thread cannot go out. `proyectos` is the post Claude says carries the three webs. */
@@ -545,7 +547,8 @@ export async function publicarDiario({ tipo, config, state, env = process.env, f
     return [`${tipo}: ${msg}`];
   };
   // The cheapest post still has to fit before any money goes on writing it.
-  const minimo = cupo.admite(tipo === 'tema' ? ['x\n\nhttps://aicapitalwire.com/x'] : ['x']);
+  const conEnlace = tipo === 'tema' || (tipo === 'roiblaze' && llevaEnlace(state.redes.roiblaze?.n ?? 0, d.enlace_cada));
+  const minimo = cupo.admite(conEnlace ? ['x\n\nhttps://aicapitalwire.com/x'] : ['x']);
   if (!minimo.ok) return aviso(minimo.motivo);
 
   // The offer thread carries photos, and a token authorised before X's «media» permission cannot upload them:
