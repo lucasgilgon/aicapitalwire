@@ -1,7 +1,7 @@
 ---
 title: El Gobierno prorroga por decreto-ley hasta 2027 el escudo antiopa y la moratoria por pérdidas
 description: 'El Real Decreto-ley 47/2026 prorroga el control de inversiones de la UE y la AELC y la moratoria por pérdidas; según el Gobierno, solo alarga regímenes vigentes.'
-pubDate: '2026-12-24T06:19:03.292Z'
+pubDate: '2026-12-26T18:02:49.000Z'
 category: economia
 type: news
 tags:
