@@ -93,8 +93,15 @@ export const wasSeen = (state, key) => Boolean(state.vistos[key]);
 /**
  * Adds a charge to the month. `usd` is the total; `estimado` is the part of it
  * that the provider did not report and was estimated (read by roiblaze-leads).
+ * `sinSaldo` marks a call rejected for lack of credit: no charge, but
+ * `state.sin_saldo` remembers since when, until Claude answers again.
  */
-export function addSpend(state, usd, date = new Date(), { estimado = false } = {}) {
+export function addSpend(state, usd, date = new Date(), { estimado = false, sinSaldo = false } = {}) {
+  if (sinSaldo) {
+    state.sin_saldo ??= { desde: date.toISOString() };
+    return;
+  }
+  if (!estimado) delete state.sin_saldo;
   const k = monthKey(date);
   const month = (state.gasto[k] ??= { usd: 0, llamadas: 0 });
   month.usd = Math.round((month.usd + usd) * 10000) / 10000;

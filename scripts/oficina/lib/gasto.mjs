@@ -6,8 +6,9 @@
  * December 2026, applied to the token usage the API returns with each answer:
  * the figure is computed from the provider's own count, though the bill is
  * the usage page of the Claude Console. A call that fails before returning
- * its usage is charged an estimate (its whole share), marked as one. An unknown
- * model is priced at the most expensive rate in the table, so a model change
+ * its usage is charged an estimate (its whole share), marked as one, unless the
+ * API rejected it outright (HTTP 4xx, no credit included): that costs nothing.
+ * An unknown model is priced at the most expensive rate in the table, so a model change
  * can only make the cap stricter, never looser.
  *
  * The caps fail closed. A monthly cap of 0 — the value the office ships with —
@@ -203,5 +204,10 @@ export class Budget {
     this.spentRun += usd;
     this.spentMonth += usd;
     this.onSpend(usd, { estimado });
+  }
+
+  /** A call rejected because the Anthropic account has no credit: nothing is charged, but the board must say so. */
+  sinSaldo() {
+    this.onSpend(0, { sinSaldo: true });
   }
 }

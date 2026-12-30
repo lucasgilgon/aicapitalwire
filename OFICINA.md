@@ -174,6 +174,8 @@ Además del hilo de cada artículo, la cuenta de X publica tres cosas más (`scr
 
 El **tablero** es un issue fijado con la etiqueta `oficina-estado`. Lo reescribe cada ejecución: modo de cada departamento (🟢 trabaja solo, 🟠 te necesita/parado, ⚪ apagado, ⏸️ pausa), gasto del mes contra el tope, PR esperando, salud de cada fuente, mantenimiento y los últimos movimientos. Debajo, en un comentario HTML, va la memoria de la oficina (lo gastado y lo ya visto). **No lo edites**: si se rompe ese bloque, la oficina se para en vez de olvidar lo que lleva gastado.
 
+**💳 Sin saldo.** Si la cuenta de Anthropic se queda sin saldo, lo dicen el estado del tablero y la primera línea de «Lo que necesita tu decisión». Se arregla recargando en [platform.claude.com](https://platform.claude.com/settings/billing) (Settings → Billing); el aviso se quita solo con la primera respuesta de Claude.
+
 Los lunes, «Oficina · Dirección» deja en el tablero el **informe semanal**: publicados, descartados, bloqueados, coste y la racha para la autopublicación. Con Search Console conectado (arriba, «Lo que se lee») añade clics e impresiones de los artículos de la oficina, de las dos ediciones, frente al resto.
 
 ## Autopublicación de notas de datos (nace apagada)
@@ -264,6 +266,8 @@ Las órdenes que lanza el reloj aparecen en Actions como lanzadas a mano por ti 
 | Textos para redes | 0,06 $ | Con el principio del artículo, no entero. |
 
 Suman 1,99 $ (con las dos verificaciones). Los reintentos y las verificaciones repetidas cuentan dentro del mismo tope: un reintento solo gasta lo que le queda a su paso. Lo único que no se puede acotar al céntimo antes de llamar es la investigación, porque las páginas se releen en cada búsqueda: por eso va con esos límites y con el freno entre tandas. Tampoco empieza un artículo si al mes no le queda para uno entero.
+
+Una llamada que se corta a medias se apunta como estimación (su parte entera), porque puede que Anthropic la cobre. Una que la API **rechaza** sin empezar (error 4xx: sin saldo, demasiadas peticiones, clave caducada) no se apunta: no ha costado nada.
 
 Lo normal debería quedar bastante por debajo, hacia 1 $ por artículo. Datos reales de las pruebas en seco del 18-dic-2026: una nota de datos completa, 0,51 $; una noticia que se cortó en la ficha, 0,84 $ hasta ahí; otra que se cortó en Redacción, 1,03 $ hasta ahí (planificar 0,10 $, investigar y hacer la ficha 0,63 $). Después de esas dos se rehízo el reparto de arriba, y la cuarta prueba escribió la noticia entera de la subida de la Fed (comunicado, rueda de prensa, «dots» y reacción del mercado) por 1,30 $; quedó bloqueada por dos frases sin respaldo que una segunda ronda de corrección habría arreglado. Una tirada que decide no escribir cuesta céntimos. Un mes con artículo cada laborable costaría 45 $ como mucho; con el tope en 20 $, la oficina para al llegar y no escribe más hasta el mes siguiente. La cifra que vale es la de la consola de Anthropic; el tablero lleva la estimación de la oficina, que cobra cada respuesta al precio del modelo más caro entre el pedido y el que respondió.
 
