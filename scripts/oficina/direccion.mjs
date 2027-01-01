@@ -102,7 +102,7 @@ export function vigiaLine(state, config) {
  * @param {object} config
  * @param {object} extra  { pendientes: [{number,title,html_url,created_at,labels}], ejecucionUrl, now }
  */
-const GUARDIA_ICON = { bloqueada: '⛔', revisar: '📝', redes: '📣', fallo: '❌', fuente: '🔎', seguimiento: '🗓️', gasto: '💶' };
+const GUARDIA_ICON = { saldo: '💳', bloqueada: '⛔', revisar: '📝', redes: '📣', fallo: '❌', fuente: '🔎', seguimiento: '🗓️', gasto: '💶' };
 
 /** What needs Lucas first (the Editor de guardia), then the stories in flight, each with its state and next step. */
 export function atencionLines(state) {
@@ -146,6 +146,7 @@ export function renderDashboard(state, config, { pendientes = null, ejecucionUrl
   if (config.pausa) status = '⏸️ En pausa (`pausa: true` en oficina/config.json)';
   else if (cap <= 0) status = '💤 Tope mensual a 0 $: la oficina mira las fuentes pero no escribe. Súbelo en oficina/config.json.';
   else if (keyMissing) status = '🔌 Falta el secreto ANTHROPIC_API_KEY: la oficina mira las fuentes pero no escribe.';
+  else if (state.sin_saldo) status = `💳 La cuenta de Anthropic está sin saldo desde el ${shortTime(state.sin_saldo.desde)} UTC: la oficina mira las fuentes pero no escribe. Recárgala en platform.claude.com → Settings → Billing.`;
 
   const lastBy = {};
   for (const e of state.eventos) lastBy[e.dep] = e;

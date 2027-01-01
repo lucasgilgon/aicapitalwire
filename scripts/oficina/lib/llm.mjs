@@ -26,6 +26,32 @@ export class TruncatedError extends Error {
   }
 }
 
+/** The Anthropic account has run out of credit: nothing works until Lucas tops it up. */
+export class SinSaldoError extends Error {
+  constructor(cause) {
+    super('La cuenta de la API de Claude (Anthropic) no tiene saldo: recárgala en platform.claude.com → Settings → Billing. La llamada no se ha cobrado.', { cause });
+    this.name = 'SinSaldoError';
+  }
+}
+
+/**
+ * Whether the API turned the request away (HTTP 4xx) instead of working on it:
+ * no answer was started, so there is nothing to bill. An error in the middle of
+ * an answer has no status, and a 5xx or a dropped connection may come after some
+ * work: those are not rejections, and stay charged as an estimate.
+ */
+export const rechazada = (err) =>
+  err instanceof Anthropic.APIError && err.status >= 400 && err.status < 500 && err.status !== 408 && err.status !== 499;
+
+/**
+ * Whether the rejection is for lack of credit. The documented form is a 402
+ * `billing_error`; what the API really sent in December 2026 is a 400
+ * `invalid_request_error` with no error code, so its message is the only sign.
+ * If the wording changes, the call is still not charged: only the clear notice is lost.
+ */
+export const sinSaldo = (err) =>
+  rechazada(err) && (err.status === 402 || err.type === 'billing_error' || (err.status === 400 && /credit balance/i.test(err.apiMessage ?? '')));
+
 const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 const MAX_RESUMES = 6;
 
@@ -171,9 +197,14 @@ export async function ask({
         .stream({ ...params, ...(container ? { container } : {}), messages })
         .finalMessage();
     } catch (err) {
+      if (sinSaldo(err)) {
+        budget.sinSaldo();
+        throw new SinSaldoError(err);
+      }
       // Failed before returning its usage (network, overload): the provider may
-      // still bill what it did, so the share is charged as an estimate.
-      if (!(err instanceof BudgetError)) {
+      // still bill what it did, so the share is charged as an estimate. A request
+      // it rejected outright costs nothing.
+      if (!(err instanceof BudgetError) && !rechazada(err)) {
         const est = Math.max(0, hold - usd);
         if (est > 0) budget.charge(est, { estimado: true });
       }

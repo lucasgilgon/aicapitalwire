@@ -108,14 +108,22 @@ export function estadoHistoria(h, estado, { siguiente = '', motivo = '', ...extr
 
 /**
  * What needs Lucas, most urgent first. Each entry: { tipo, que, porque, enlace }
- * (state.guardia, read by roiblaze-leads), tipo ∈ bloqueada | revisar | redes |
+ * (state.guardia, read by roiblaze-leads), tipo ∈ saldo | bloqueada | revisar | redes |
  * fallo | fuente | seguimiento | gasto; a reader should show an unknown tipo
  * as a plain item. Built from the state alone (stories, sources, social posts
  * waiting, changed sources, follow-ups due, spend) and the open PRs.
  */
-export const TIPOS_GUARDIA = ['bloqueada', 'revisar', 'redes', 'fallo', 'fuente', 'seguimiento', 'gasto'];
+export const TIPOS_GUARDIA = ['saldo', 'bloqueada', 'revisar', 'redes', 'fallo', 'fuente', 'seguimiento', 'gasto'];
 export function guardia(state, { pendientes = [], spent = 0, cap = 0, now = new Date() } = {}) {
   const out = [];
+  if (state.sin_saldo) {
+    out.push({
+      tipo: 'saldo',
+      que: 'Recargar el saldo de la API de Claude',
+      porque: `La cuenta de Anthropic está sin saldo desde el ${state.sin_saldo.desde.slice(0, 10)}: no se escribe nada hasta que la recargues (Settings → Billing). Este aviso se quita solo en cuanto Claude vuelva a responder.`,
+      enlace: 'https://platform.claude.com/settings/billing',
+    });
+  }
   for (const p of pendientes ?? []) {
     const blocked = (p.labels ?? []).some((l) => (l.name ?? l) === 'oficina:bloqueado');
     const dias = p.created_at ? Math.floor((now - new Date(p.created_at)) / 864e5) : 0;
@@ -160,6 +168,6 @@ export function guardia(state, { pendientes = [], spent = 0, cap = 0, now = new 
   if (cap > 0 && spent >= cap * 0.85) {
     out.push({ tipo: 'gasto', que: `Gasto del mes: ${spent.toFixed(2)} $ de ${cap} $`, porque: spent >= cap ? 'Tope alcanzado: la oficina no escribe hasta el mes que viene salvo que lo subas.' : 'Queda poco: la oficina espaciará los artículos.', enlace: '' });
   }
-  const orden = { bloqueada: 0, revisar: 1, redes: 2, fallo: 3, fuente: 4, seguimiento: 5, gasto: 6 };
+  const orden = { saldo: -1, bloqueada: 0, revisar: 1, redes: 2, fallo: 3, fuente: 4, seguimiento: 5, gasto: 6 };
   return out.sort((a, b) => orden[a.tipo] - orden[b.tipo]).slice(0, 12);
 }

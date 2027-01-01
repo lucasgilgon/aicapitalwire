@@ -1,8 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import Anthropic from '@anthropic-ai/sdk';
 import { Budget, BudgetError, inputCost, priceFor, REPARTO, share } from '../../scripts/oficina/lib/gasto.mjs';
-import { ask, setClientForTests, WEB_FETCH, WEB_SEARCH } from '../../scripts/oficina/lib/llm.mjs';
+import { ask, setClientForTests, SinSaldoError, WEB_FETCH, WEB_SEARCH } from '../../scripts/oficina/lib/llm.mjs';
+import { addSpend, decodeState, emptyState, encodeState } from '../../scripts/oficina/lib/estado.mjs';
+import { guardia } from '../../scripts/oficina/lib/historias.mjs';
+import { renderDashboard } from '../../scripts/oficina/direccion.mjs';
+import { loadConfig } from '../../scripts/oficina/lib/config.mjs';
 
 const MODEL = 'claude-opus-5-5';
 const budgetOf = (cap = 2) => new Budget({ monthlyCap: 100, runCap: cap, spentMonth: 0 });
@@ -119,9 +124,96 @@ test('a call that fails before reporting its usage is charged its share, marked 
   assert.deepEqual(charges, [{ usd: 0.36, estimado: true }]);
   assert.equal(b.reservado, 0, 'the hold is released');
   // And the month records which part was estimated.
-  const { addSpend } = await import('../../scripts/oficina/lib/estado.mjs');
   const state = { gasto: {} };
   addSpend(state, 0.5, new Date('2026-12-01'));
   addSpend(state, 0.36, new Date('2026-12-02'), { estimado: true });
   assert.deepEqual(state.gasto['2026-12'], { usd: 0.86, llamadas: 2, estimado: 0.36 });
+});
+
+// --- Calls the API rejects --------------------------------------------------------------
+
+const NOW = new Date('2026-12-25T06:18:57Z');
+
+/** The real SDK over a network that answers this: what `ask` sees is what the SDK really throws. */
+function red(status, body, { type = 'application/json' } = {}) {
+  let n = 0;
+  setClientForTests(
+    new Anthropic({
+      apiKey: 'test',
+      maxRetries: 0,
+      fetch: async () => {
+        n += 1;
+        return new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'content-type': type } });
+      },
+    }),
+  );
+  return () => n;
+}
+const fallo = (type, message) => ({ type: 'error', error: { type, message } });
+const SIN_SALDO = fallo('invalid_request_error', 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.');
+
+/** A budget wired to a board's state, as every department does it. */
+function mesConEstado(spentMonth = 0) {
+  const state = emptyState();
+  const b = new Budget({ monthlyCap: 20, runCap: 2, spentMonth, onSpend: (usd, o) => addSpend(state, usd, NOW, o) });
+  return { state, b, pide: () => ask({ label: 'Planificación', model: MODEL, budget: b, system: 's', user: 'u', maxUsd: 0.16 }) };
+}
+
+test('without credit nothing is charged, however many times it is tried, and the board remembers since when', async () => {
+  for (const [status, body] of [[400, SIN_SALDO], [402, fallo('billing_error', 'Payment required')]]) {
+    const llamadas = red(status, body);
+    const { state, b, pide } = mesConEstado();
+    for (let i = 0; i < 27; i++) await assert.rejects(pide(), (e) => e instanceof SinSaldoError && /no tiene saldo/.test(e.message) && e.cause.status === status);
+    assert.equal(llamadas(), 27, 'every call reached the API');
+    assert.equal(b.spentMonth, 0);
+    assert.equal(b.reservado, 0, 'the hold is released');
+    assert.deepEqual(state.gasto, {});
+    assert.deepEqual(state.sin_saldo, { desde: NOW.toISOString() });
+  }
+});
+
+test('a request the API rejects costs nothing; one that breaks after starting is still charged', async () => {
+  for (const [status, type] of [[400, 'invalid_request_error'], [401, 'authentication_error'], [429, 'rate_limit_error']]) {
+    red(status, fallo(type, 'no'));
+    const { state, pide } = mesConEstado();
+    await assert.rejects(pide(), (e) => e.status === status && !(e instanceof SinSaldoError));
+    assert.deepEqual(state.gasto, {}, `${status} is not charged`);
+    assert.equal(state.sin_saldo, undefined, `${status} is not a lack of credit`);
+  }
+  const cobrada = { '2026-12': { usd: 0.16, llamadas: 1, estimado: 0.16 } };
+  // The answer had started (HTTP 200) when the error came: some of it may be billed.
+  red(200, `event: error\ndata: ${JSON.stringify(fallo('overloaded_error', 'Overloaded'))}\n\n`, { type: 'text/event-stream' });
+  let m = mesConEstado();
+  await assert.rejects(m.pide(), /Overloaded/);
+  assert.deepEqual(m.state.gasto, cobrada);
+  red(529, fallo('overloaded_error', 'Overloaded'));
+  m = mesConEstado();
+  await assert.rejects(m.pide(), (e) => e.status === 529);
+  assert.deepEqual(m.state.gasto, cobrada);
+});
+
+test('the board asks for the top-up first, and stops asking once Claude answers', async () => {
+  red(400, SIN_SALDO);
+  const { state, pide } = mesConEstado();
+  await assert.rejects(pide(), SinSaldoError);
+  const pr = { number: 5, title: 'x', labels: [{ name: 'oficina:bloqueado' }], head: {}, created_at: NOW.toISOString(), html_url: 'u' };
+  const g = guardia(state, { pendientes: [pr], spent: 19, cap: 20, now: NOW });
+  assert.deepEqual(g.map((x) => x.tipo), ['saldo', 'bloqueada', 'gasto']);
+  assert.match(g[0].porque, /desde el 2026-12-25/);
+
+  // The notice survives the board's round trip through the issue.
+  const leido = decodeState(encodeState(state));
+  const config = await loadConfig();
+  const md = renderDashboard(leido, config, { pendientes: [], now: NOW });
+  assert.match(md, /\*\*Estado:\*\* 💳 .*sin saldo desde el 25 dic 06:18 UTC/);
+  assert.match(md, /- 💳 \[Recargar el saldo de la API de Claude\]/);
+  assert.match(md, /0\.00 \$ de 20 \$/);
+
+  // An estimate is not an answer; a real one is.
+  addSpend(leido, 0.16, NOW, { estimado: true });
+  assert.ok(leido.sin_saldo);
+  addSpend(leido, 0.02, NOW);
+  assert.equal(leido.sin_saldo, undefined);
+  assert.doesNotMatch(renderDashboard(leido, config, { pendientes: [], now: NOW }), /💳/);
+  setClientForTests(null);
 });
